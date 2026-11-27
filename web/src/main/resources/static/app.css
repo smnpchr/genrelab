@@ -171,3 +171,37 @@ dd { margin: 0; }
 .chip.origin {
   background: transparent; border-style: dashed; color: var(--muted);
 }
+
+/* ---- diagrams --------------------------------------------------------------------- */
+
+.kinds, .entitytabs { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1rem; }
+.kinds a, .entitytabs a {
+  padding: .2rem .55rem; border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--text); font-size: .85rem; background: var(--surface);
+}
+.kinds a.current, .entitytabs a.current {
+  background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600;
+}
+.kinds a:hover, .entitytabs a:hover { text-decoration: none; border-color: var(--accent); }
+
+.swatch {
+  width: .8rem; height: .8rem; border-radius: 3px; display: inline-block;
+  background: var(--sys, var(--surface)); border: 1px solid rgba(0,0,0,.2); flex: none;
+}
+.modes { margin: .1rem 0 .3rem 1.2rem; }
+.modes a { font-size: .82rem; }
+
+.diagram {
+  margin: 0; padding: 1rem; overflow: auto;
+  border: 1px solid var(--border); border-radius: var(--radius); background: #fff;
+}
+/*
+ * PlantUML draws on a white canvas with dark ink, so the figure keeps a light background in
+ * dark mode rather than rendering dark-on-dark. Inverting the SVG would wreck the system
+ * colours, which carry meaning here.
+ */
+.diagram svg { max-width: 100%; height: auto; display: block; }
+.diagram a:hover text { text-decoration: underline; }
+
+.exports { margin: .6rem 0 0; display: flex; gap: 1rem; font-size: .85rem; }
+.diagram-error { color: #c92a2a; }

@@ -46,6 +46,9 @@ public record Chrome(
         var nav = List.of(
                 new NavItem("catalog", "de".equals(resolved) ? "Attribute" : "Attributes",
                         Links.catalog(CatalogFilter.NONE, resolved), "catalog".equals(current)),
+                new NavItem("diagrams", Messages.forLang(resolved).get("diagrams"),
+                        Links.diagram("/diagrams", null, null, CatalogFilter.NONE, resolved, null, null),
+                        "diagrams".equals(current)),
                 new NavItem("domain", "de".equals(resolved) ? "Modell" : "Model",
                         Links.domain(resolved), "domain".equals(current)));
 

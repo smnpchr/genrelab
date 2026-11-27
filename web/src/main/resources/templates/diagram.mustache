@@ -1,0 +1,73 @@
+{{>header}}
+{{#content}}
+<div class="layout">
+
+  <aside class="filters">
+    <nav class="kinds">
+      {{#kinds}}<a href="{{href}}" class="{{#current}}current{{/current}}">{{label}}</a>{{/kinds}}
+    </nav>
+
+    {{#filtered}}<a class="clear" href="{{clearHref}}">{{chrome.t.clearFilters}}</a>{{/filtered}}
+
+    <section class="facet">
+      <h2>{{chrome.t.highlight}}</h2>
+      <ul>
+        {{#highlights}}
+        <li>
+          <a href="{{href}}" class="{{#selected}}selected{{/selected}}">
+            <span class="swatch" style="--sys:{{system.color}}"></span>
+            <span class="name">{{system.label}}</span>
+          </a>
+          {{#selected}}{{#hasModes}}
+          <ul class="modes">
+            {{#modes}}<li><a href="{{href}}" class="{{#current}}selected{{/current}}">{{label}}</a></li>{{/modes}}
+          </ul>
+          {{/hasModes}}{{/selected}}
+        </li>
+        {{/highlights}}
+      </ul>
+      {{#highlighting}}<a class="clear" href="{{clearHighlightHref}}">{{chrome.t.clearHighlight}}</a>{{/highlighting}}
+    </section>
+
+    {{#facets}}
+    <section class="facet">
+      <h2>{{label}}</h2>
+      <ul>
+        {{#options}}
+        <li>
+          <a href="{{href}}" class="{{#selected}}selected{{/selected}}">
+            {{#hasIcon}}<span class="icon">{{ref.icon}}</span>{{/hasIcon}}
+            <span class="name">{{ref.label}}</span>
+            <span class="count">{{count}}</span>
+          </a>
+        </li>
+        {{/options}}
+      </ul>
+    </section>
+    {{/facets}}
+  </aside>
+
+  <section class="results">
+    {{#hasEntities}}
+    <nav class="entitytabs">
+      {{#entities}}<a href="{{href}}" class="{{#current}}current{{/current}}">{{label}}</a>{{/entities}}
+    </nav>
+    {{/hasEntities}}
+
+    {{#empty}}<p class="empty">{{message}}</p>{{/empty}}
+    {{#failed}}<p class="empty diagram-error">{{message}}</p>{{/failed}}
+
+    {{#hasDiagram}}
+    <figure class="diagram">
+      {{{svg}}}
+    </figure>
+    <p class="exports">
+      <a href="{{svgHref}}" download>{{chrome.t.downloadSvg}}</a>
+      <a href="{{pumlHref}}">{{chrome.t.showSource}}</a>
+    </p>
+    {{/hasDiagram}}
+  </section>
+
+</div>
+{{/content}}
+{{>footer}}

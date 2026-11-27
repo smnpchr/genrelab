@@ -119,11 +119,19 @@ biobank domain extracted from the enums into `data/example`.
 Serve the catalog: browse, filter, search, attribute detail. JSON alongside HTML from the
 first endpoint. First point at which the owner can see a real catalog in something new.
 
-**Stage 3 -- diagrams.**
-Port the WBS, mindmap and JSON generators; add the system-flow view with Smetana. SVG inlined
-into the page rather than `<img src>`, so elements are clickable and styleable. The disk SVG
-cache, the tag bitmask in filenames and `storeAndClear()` are all replaced by an in-memory
-cache.
+**Stage 3 -- diagrams. (done)**
+`diagram/`: the WBS, mind map and JSON views per root entity, plus the system-flow view, all
+driven by the same `CatalogFilter` as the browse list. Colouring by system -- 1.x's
+"Einfärben" -- works against any declared system rather than a compiled-in enum.
+
+SVG is **inlined** into the page, not referenced with `<img src>`, so the links PlantUML puts
+in the diagram work as ordinary page links: click an attribute in the picture and you land on
+its page. `/diagram.svg` and `/diagram.puml` export the same thing for a report or for pasting
+into PlantUML.
+
+The disk cache is gone: no `svg/` tree, no tag bitmask in filenames, no `storeAndClear()`
+deleting everything on each write. An in-memory map keyed by the request replaces all of it,
+and is rebuilt when the data reloads so a cached picture cannot outlive its data.
 
 **Stage 4 -- editing.**
 Write back to the data directory, validating before every write so an invalid catalog can never
@@ -132,9 +140,14 @@ be saved. Optionally commit each change, making the audit trail automatic.
 **Stage 5 -- retire `legacy-app/`.**
 Once the generators are ported and the owner signs off.
 
-## Known gaps after stage 2
+## Known gaps after stage 3
 
 - The UI is read-only; editing is stage 4.
+- Diagrams are static layouts. Nodes cannot be dragged and layouts cannot animate; that would
+  need a client-side renderer against the JSON endpoint, which is the reason the endpoint
+  exists. What is here is clickable and filterable, which covers the documentation job.
+- The flow view caps each box at twelve attributes. Beyond that the picture stops being
+  readable, so it says "+N" and expects the filter to be used.
 - `Messages` covers German and English. A domain declaring another language gets English
   chrome with localised content, which is correct but not complete.
 - No pagination. At 78 attributes the full list is fine; a catalog in the thousands would want

@@ -26,6 +26,32 @@ public final class Links {
         return "/items/" + encode(id) + query(List.<String[]>of(new String[] {"lang", lang}));
     }
 
+    /** The diagram page, or one of its export endpoints when {@code path} differs. */
+    public static String diagram(
+            String path,
+            String kind,
+            String entity,
+            CatalogFilter filter,
+            String lang,
+            String highlightSystem,
+            String highlightMode) {
+
+        var params = new ArrayList<String[]>();
+        add(params, "kind", kind);
+        add(params, "entity", entity);
+        add(params, "q", filter.text());
+        add(params, "fentity", filter.entity());
+        add(params, "system", filter.system());
+        add(params, "mode", filter.mode());
+        for (var tag : filter.tags().stream().sorted().toList()) {
+            params.add(new String[] {"tag", tag});
+        }
+        add(params, "hs", highlightSystem);
+        add(params, "hm", highlightMode);
+        add(params, "lang", lang);
+        return path + query(params);
+    }
+
     public static String domain(String lang) {
         return "/domain" + query(List.<String[]>of(new String[] {"lang", lang}));
     }

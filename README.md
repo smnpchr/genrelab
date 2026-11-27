@@ -7,8 +7,8 @@ Written for biobanking -- patients, samples, aliquots, diagnoses, consent -- but
 itself is data, so it describes any domain with the same shape: things, attributes of those
 things, and systems those attributes move between.
 
-> **Status: rewrite in progress.** The metamodel (`model/`) and a read-only browse UI with a
-> JSON API (`web/`) are current and tested. Diagrams and editing are not built yet;
+> **Status: rewrite in progress.** The metamodel (`model/`), diagrams (`diagram/`) and a
+> read-only UI with a JSON API (`web/`) are current and tested. Editing is not built yet;
 > `legacy-app/` is the 1.x Groovy prototype, kept as a reference. See
 > [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the plan.
 
@@ -22,10 +22,16 @@ Needs a JDK 21. Nothing else -- no Node, no npm, no database, no Graphviz.
 ./gradlew :model:run --args="validate data/example"    # validate one data directory
 ```
 
-The browse UI gives you faceted filtering over entity, tag, system and transfer mode,
-full-text search, an attribute page showing where each value comes from and goes to, and a
-page describing the domain's own vocabulary. Every one of those URLs also serves JSON --
-append `?format=json` or send `Accept: application/json`.
+The UI gives you faceted filtering over entity, tag, system and transfer mode, full-text
+search, an attribute page showing where each value comes from and goes to, a page describing
+the domain's own vocabulary, and **diagrams**: a work-breakdown tree, a mind map, a JSON view
+and a system data-flow picture, all driven by the same filter as the list and all clickable.
+Every one of those URLs also serves JSON -- append `?format=json` or send
+`Accept: application/json` -- and diagrams additionally export as `/diagram.svg` and
+`/diagram.puml`.
+
+Diagrams are PlantUML, rendered in-process with `!pragma layout smetana`, so **no Graphviz
+install is needed**.
 
 ## What it models
 

@@ -14,6 +14,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
+import org.genrelab.diagram.DiagramKind;
+import org.genrelab.diagram.DiagramSpec;
+import org.genrelab.diagram.Diagrams;
+import org.genrelab.diagram.PlantUml;
 import org.genrelab.model.CatalogFilter;
 import org.genrelab.model.DataDirectory;
 
@@ -30,6 +34,7 @@ public final class Server implements AutoCloseable {
 
     private final HttpServer http;
     private final AtomicReference<AppModel> model;
+    private final AtomicReference<Diagrams> diagramEngine = new AtomicReference<>();
     private final Renderer renderer;
 
     public Server(AppModel initial, String host, int port, boolean cacheTemplates) {
@@ -58,9 +63,25 @@ public final class Server implements AutoCloseable {
         http.stop(0);
     }
 
-    /** Re-read the data directory; the next request sees the new snapshot. */
+    /** Re-read the data directory; the next request sees the new snapshot and a fresh cache. */
     public void reload() {
         model.set(model.get().reload());
+        diagramEngine.set(null);
+    }
+
+    /**
+     * The diagram engine for the current snapshot. Rebuilt lazily after a reload rather than
+     * flushed, so a cached SVG can never outlive the data it was drawn from -- which is the
+     * bug 1.x worked around by deleting its whole SVG directory on every write.
+     */
+    private Diagrams diagrams(AppModel snapshot) {
+        var engine = diagramEngine.get();
+        if (engine == null || engine.context().catalog() != snapshot.catalog()) {
+            engine = new Diagrams(
+                    org.genrelab.diagram.DiagramContext.of(snapshot.domain(), snapshot.catalog()));
+            diagramEngine.set(engine);
+        }
+        return engine;
     }
 
     private void dispatch(HttpExchange exchange) throws IOException {
@@ -119,6 +140,26 @@ public final class Server implements AutoCloseable {
             return;
         }
 
+        if (path.equals("/diagrams")) {
+            respond(exchange, params, DiagramView.build(
+                    snapshot, diagrams(snapshot),
+                    DiagramKind.of(first(params, "kind"), DiagramKind.WBS),
+                    first(params, "entity"),
+                    diagramFilter(params),
+                    lang,
+                    first(params, "hs"),
+                    first(params, "hm")));
+            return;
+        }
+
+        // Exports, not views: a raw file to download, embed in a report, or paste into
+        // PlantUML. The rule that a *view* serves HTML and JSON alike does not make an
+        // SVG download into a view.
+        if (path.equals("/diagram.svg") || path.equals("/diagram.puml")) {
+            export(exchange, params, snapshot, lang, path.endsWith(".svg"));
+            return;
+        }
+
         if (path.equals("/domain")) {
             respond(exchange, params, DomainView.build(snapshot, lang));
             return;
@@ -136,6 +177,50 @@ public final class Server implements AutoCloseable {
         }
 
         notFound(exchange, params, snapshot, lang, path);
+    }
+
+    private static CatalogFilter diagramFilter(Map<String, List<String>> params) {
+        return new CatalogFilter(
+                first(params, "q"),
+                // `fentity` so the filter's entity cannot collide with the diagram's root
+                // entity, which is a different thing that happens to share a name.
+                first(params, "fentity"),
+                new java.util.LinkedHashSet<>(params.getOrDefault("tag", List.of())),
+                first(params, "system"),
+                first(params, "mode"));
+    }
+
+    private void export(
+            HttpExchange exchange, Map<String, List<String>> params, AppModel snapshot, String lang, boolean svg)
+            throws IOException {
+
+        var kind = DiagramKind.of(first(params, "kind"), DiagramKind.WBS);
+        var engine = diagrams(snapshot);
+        var entity = first(params, "entity");
+        if (kind.isPerEntity() && (entity == null || !snapshot.index().entities().containsKey(entity))) {
+            entity = snapshot.index().roots().isEmpty() ? null : snapshot.index().roots().get(0);
+        }
+
+        var spec = new DiagramSpec(kind, entity, diagramFilter(params), lang,
+                first(params, "hs"), first(params, "hm"));
+
+        if (engine.isEmpty(spec)) {
+            send(exchange, 404, "text/plain; charset=utf-8",
+                    "nothing to draw".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+
+        try {
+            var body = svg ? engine.svg(spec) : engine.source(spec);
+            send(exchange, 200,
+                    svg ? "image/svg+xml; charset=utf-8" : "text/plain; charset=utf-8",
+                    body.getBytes(StandardCharsets.UTF_8));
+        } catch (PlantUml.RenderException failure) {
+            System.err.printf("export %s failed: %s%n--- source ---%n%s%n",
+                    kind.id(), failure.getMessage(), failure.source());
+            send(exchange, 500, "text/plain; charset=utf-8",
+                    "diagram could not be generated".getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     private void notFound(

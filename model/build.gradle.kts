@@ -16,7 +16,11 @@ java {
 }
 
 dependencies {
-    implementation(libs.jackson.databind)
+    // `api`, not `implementation`: the public model types carry Jackson annotations and
+    // DataDirectory hands out configured ObjectMappers, so Jackson is part of this module's
+    // surface. Declaring it as implementation made consumers compile with the annotations
+    // missing, which -Xlint flags.
+    api(libs.jackson.databind)
     implementation(libs.jackson.yaml)
 
     testImplementation(libs.junit.jupiter)

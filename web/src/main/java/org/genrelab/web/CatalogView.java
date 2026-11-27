@@ -66,7 +66,7 @@ public final class CatalogView {
 
         var content = new Content(
                 filter.text() == null ? "" : filter.text(),
-                facets(model, filter, lang),
+                Facets.build(model, filter, lang, f -> Links.catalog(f, lang)),
                 summaries,
                 model.catalog().items().size(),
                 summaries.size(),
@@ -135,74 +135,6 @@ public final class CatalogView {
         return null;
     }
 
-    private static List<Facet> facets(AppModel model, CatalogFilter filter, String lang) {
-        var facets = new ArrayList<Facet>();
-        var all = model.catalog().items();
-
-        facets.add(new Facet("entity", label(model, "Entität", "Entity", lang),
-                model.domain().entities().stream()
-                        .map(def -> option(
-                                model.entity(def.id(), lang),
-                                (int) all.stream().filter(i -> i.entities().contains(def.id())).count(),
-                                def.id().equals(filter.entity()),
-                                Links.catalog(
-                                        filter.withEntity(def.id().equals(filter.entity()) ? null : def.id()),
-                                        lang)))
-                        .filter(o -> o.count() > 0)
-                        .toList()));
-
-        facets.add(new Facet("tag", label(model, "Tag", "Tag", lang),
-                model.domain().tags().stream()
-                        .map(def -> option(
-                                model.tag(def.id(), lang),
-                                (int) all.stream().filter(i -> i.tags().contains(def.id())).count(),
-                                filter.tags().contains(def.id()),
-                                Links.catalog(filter.toggleTag(def.id()), lang)))
-                        .filter(o -> o.count() > 0)
-                        .toList()));
-
-        facets.add(new Facet("system", label(model, "System", "System", lang),
-                model.domain().systems().stream()
-                        .map(def -> option(
-                                model.system(def.id(), lang),
-                                (int) all.stream()
-                                        .filter(i -> i.flows().stream().anyMatch(f -> f.system().equals(def.id())))
-                                        .count(),
-                                def.id().equals(filter.system()),
-                                Links.catalog(
-                                        filter.withSystem(def.id().equals(filter.system()) ? null : def.id()),
-                                        lang)))
-                        .filter(o -> o.count() > 0)
-                        .toList()));
-
-        facets.add(new Facet("mode", label(model, "Transfer", "Transfer", lang),
-                model.domain().transferModes().stream()
-                        .map(def -> option(
-                                model.transferMode(def.id(), lang),
-                                (int) all.stream()
-                                        .filter(i -> i.flows().stream().anyMatch(f -> f.mode().equals(def.id())))
-                                        .count(),
-                                def.id().equals(filter.mode()),
-                                Links.catalog(
-                                        filter.withMode(def.id().equals(filter.mode()) ? null : def.id()),
-                                        lang)))
-                        .filter(o -> o.count() > 0)
-                        .toList()));
-
-        return facets.stream().filter(Facet::hasOptions).toList();
-    }
-
-    private static Facet.Option option(Ref ref, int count, boolean selected, String href) {
-        return new Facet.Option(ref, count, selected, href);
-    }
-
-    /**
-     * UI chrome wording. Kept to the two languages the fixtures declare; a domain with more
-     * would need a message bundle, which is noted in docs/ARCHITECTURE.md as outstanding.
-     */
-    private static String label(AppModel model, String de, String en, String lang) {
-        return "de".equals(model.resolveLang(lang)) ? de : en;
-    }
 
     private static String title(AppModel model, String lang) {
         return model.text(model.domain().label(), lang, model.domain().id());

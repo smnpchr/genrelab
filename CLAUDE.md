@@ -41,12 +41,22 @@ model/                 the metamodel: records, loading, validation, migration
   Cli.java             validate + migrate commands
   Flows.java           resolving a flow's edge types and entity wildcard
   CatalogFilter.java   selecting a subset of a catalog
+diagram/               PlantUML generation and rendering
+  DiagramKind.java     WBS, mind map, JSON, flow -- the one enum that still names things
+  WbsSource.java       \
+  MindMapSource.java    > PlantUML text for a root entity and its nested entities
+  JsonSource.java      /
+  FlowSource.java      systems and what moves between them
+  PlantUml.java        source -> SVG, refusing to return a picture of a failure
+  Diagrams.java        the facade, with an in-memory cache
 web/                   the read-only UI and JSON API
   Server.java          routing on the JDK's own HTTP server
   Renderer.java        one Page rendered as HTML (Mustache) or JSON
   CatalogView.java     browse: facets + attribute list
   ItemView.java        one attribute: documentation and data flow
   DomainView.java      the vocabulary itself
+  DiagramView.java     the picture, with inline SVG
+  Facets.java          the filter sidebar, shared by list and diagram
   Messages.java        fixed interface wording, per language
   resources/templates  Mustache templates
   resources/static     the one stylesheet, served from the jar
@@ -97,6 +107,15 @@ Nothing is ever loaded from a CDN. Reasoning in `docs/ARCHITECTURE.md`.
 9. **Interface wording goes in `Messages`, domain wording in the domain file.** Column headings
    belong to the application; entity and system names belong to the catalog. Do not put either
    in the other.
+10. **Never serve a PlantUML error image.** PlantUML draws failures *into* the picture instead
+    of throwing, so a broken diagram looks like a successful render of an apology. `PlantUml`
+    checks for both shapes of failure -- a `PSystemError` diagram, and the "Cannot find
+    Graphviz" text that a *successful* render can contain -- and throws. Do not relax that.
+11. **Any graph-layout diagram emits `!pragma layout smetana`.** Without it PlantUML shells out
+    to a native `dot`, which is not installed and need not be. This is why 1.x's system-flow
+    view was a picture of an error on most machines.
+12. **Diagrams filter with `CatalogFilter`, the same object the list uses.** A facet count and
+    the picture beside it must never disagree.
 
 ## Conventions
 

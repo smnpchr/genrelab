@@ -14,6 +14,7 @@ java {
 
 dependencies {
     implementation(project(":model"))
+    implementation(project(":diagram"))
     implementation(libs.jackson.databind)
 
     // Logic-less templates, one jar with no transitive dependencies. Logic-less on purpose:
