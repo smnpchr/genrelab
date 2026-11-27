@@ -11,84 +11,116 @@ mechanically over a change that needs someone to eyeball a screen.
 ## The one command
 
 ```
-npm run check      # typecheck + tests + validate the example data
+./gradlew check      # compile + tests + validate the example data
 ```
 
-Run it before claiming any change works. It takes a couple of seconds. There is deliberately
-one gate rather than several, so there is no question about what "green" means.
+Run it before claiming any change works. It takes a second or two. There is deliberately one
+gate rather than several, so there is no question about what "green" means.
 
-Individually: `npm run typecheck`, `npm test`, `npm run validate`.
+Useful extras:
+
+```
+./gradlew :model:run --args="validate <data-dir>"
+./gradlew :model:run --args="migrate <metaData.json> <out.catalog.json> [DOMAIN_ID]"
+```
 
 ## Layout
 
 ```
-packages/model/        the metamodel: schemas, loading, validation, migration
-  src/common.ts        shared primitives (ids, localized text, colours)
-  src/domain.ts        a domain definition -- the vocabulary (was Groovy enums)
-  src/catalog.ts       an attribute catalog -- the documented data
-  src/validate.ts      cross-document invariants, by rule code
-  src/load.ts          reads a data directory
-  src/migrate.ts       converts a 1.x metaData.json
-  src/cli.ts           `validate` command
+model/                 the metamodel: records, loading, validation, migration
+  Domain.java          a domain definition -- the vocabulary (was Groovy enums)
+  Catalog.java         an attribute catalog -- the documented data
+  Validator.java       cross-document invariants, by rule code
+  Rules.java           the rule catalogue; codes are permanent
+  DataDirectory.java   reads a data directory
+  LegacyMigration.java converts a 1.x metaData.json
+  Cli.java             validate + migrate commands
 data/example/          a runnable example domain + catalog, used by tests
-app/                   LEGACY GenreLab 1.x (Groovy/Jetty). Reference only -- see below.
+legacy-app/            LEGACY GenreLab 1.x (Groovy/Jetty). Reference only -- see below.
 docs/                  architecture, metamodel, data handling
 ```
 
+`legacy-app/` is deliberately **not** a Gradle module. Do not add it to `settings.gradle.kts`.
+
+## The stack, in one paragraph
+
+Java 21, Gradle, no Node, no npm, no database. PlantUML in-process for diagrams, with
+`!pragma layout smetana` so no native Graphviz install is needed. Server-rendered HTML with
+JMustache templates; HTMX vendored as a single committed file when partial updates are needed.
+Nothing is ever loaded from a CDN. Reasoning in `docs/ARCHITECTURE.md`.
+
 ## Rules that are not negotiable
 
-1. **Rule codes in `validate.ts` are permanent.** `D1`..`D6` and `C1`..`C9` are referenced by
-   tests, CI output and commit messages. Add new codes; never renumber or reuse one. Retire a
-   rule by leaving a comment where it was.
-2. **Zod schemas are the single source of truth** for shape. Do not hand-write a parallel
-   TypeScript interface for something a schema already describes -- derive it with
-   `z.infer`. If validation and types can drift, they will.
-3. **Errors block, warnings do not.** A rule is an error when the data cannot work (a
-   reference that does not resolve, a flow that can never render). It is a warning when the
-   data is merely incomplete (a missing translation). Do not promote a warning to an error to
-   make a catalog look tidy -- it makes the tool hostile to curate with.
-4. **Migration is faithful.** `migrate.ts` must not repair suspect data. It converts, reports
-   what looks wrong, and lets the validator and the maintainer decide. Silent repair hides
-   exactly the modelling bugs the validator exists to find.
-5. **Never commit a real catalog.** See `docs/DATA.md`. `data/example/` is synthetic and
-   public; anything real lives outside this repository.
-6. **New domain concepts go in the domain file, not in code.** If you find yourself adding a
-   TypeScript union of entity names, system names, tags or interface kinds, you are
-   reintroducing the 1.x mistake this rewrite exists to undo.
+1. **Rule codes in `Rules.java` are permanent.** `D1`..`D9` and `C1`..`C12` appear in tests, in
+   CI output and in commit messages. Add new codes; never renumber or reuse one. Retire a rule
+   by leaving its entry in `Rules.java` with a note rather than deleting it.
+2. **Errors block, warnings do not.** A rule is an error when the data cannot work (a reference
+   that does not resolve, a flow that can never render). It is a warning when the data is
+   merely incomplete (a missing translation). Do not promote a warning to an error to make a
+   catalog look tidy -- it makes the tool hostile to curate with.
+3. **Migration is faithful.** `LegacyMigration` must not repair suspect data. It converts,
+   reports what looks wrong, and lets the validator and the maintainer decide.
+4. **Never commit a real catalog.** See `docs/DATA.md`. `data/example/` is synthetic and public;
+   anything real lives outside this repository.
+5. **New domain concepts go in the domain file, not in code.** No enum, no constant, no switch,
+   and **no template branch** keyed to a specific entity, system, tag or interface kind. The UI
+   iterates what the domain declares. A per-concept code path reintroduces the exact mistake
+   this rewrite exists to undo -- 1.x had both the generic loop *and* leftovers like
+   `FrontendConstants.KEY_ITEM_ENTITY_CHECKBOX_PATIENT`.
+6. **Every view that serves HTML also serves JSON.** Same view model, two serialisations. This
+   is what keeps a richer frontend (an interactive lineage canvas, say) an addition rather than
+   a rewrite. Do not add an HTML-only endpoint.
+7. **Nothing is fetched from a CDN at runtime.** Vendor it, commit it, and record where it came
+   from. 1.x pulled Font Awesome from `cdnjs.cloudflare.com` on every page; that is the habit
+   being broken.
 
 ## Conventions
 
-- TypeScript is `strict`, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`.
-  Do not loosen `tsconfig.base.json` to make code compile; fix the code.
-- No `any`. Parse unknown input through a schema at the boundary and work with typed data
-  inside.
+- Compilation runs with `-Xlint:all -Werror`. Fix warnings; do not suppress them to get green.
+- Records are the default for model types. Normalise nulls to empty collections in the compact
+  constructor (see `Records`), so nothing downstream null-checks a collection. That discipline
+  is what stands in for Kotlin's null safety here.
+- Parse unknown input through Jackson at the boundary; work with typed records inside.
+- The validator **collects** findings, never throws. One run must report every problem in a
+  file, which is what makes a freshly migrated catalog fixable in one pass.
 - Tests assert on rule codes, not on message wording, so messages stay editable.
-- Comments explain *why*, especially where the shape differs from 1.x. The 1.x behaviour is
-  often the reason a rule exists.
+- Comments explain *why*, especially where the shape differs from 1.x.
 
-## Dependency versions are pinned on purpose
+## Dependencies
 
-TypeScript 5.x, Vitest 3.x and Zod 3.x are chosen over the newest available majors because
-this codebase is maintained by models, and those lines have far more settled documentation.
-This is a deliberate trade, not neglect. Revisit it consciously, not incidentally while
-doing something else.
+Versions live in `gradle/libs.versions.toml`, nowhere else.
+
+`gradle/verification-metadata.xml` pins a SHA-256 for every artifact in the build; a changed
+or substituted jar fails the build. After deliberately adding or upgrading a dependency,
+regenerate it:
+
+```
+./gradlew --write-verification-metadata sha256 check
+```
+
+Review the resulting diff before committing -- that review is the point of the file.
+
+Keep the dependency count small and justify additions. Current runtime set: PlantUML, Jackson
+(databind, yaml) and snakeyaml.
 
 ## The legacy app
 
-`app/` is GenreLab 1.x: Groovy, Jetty 12 on the `ee8` servlet shim, HTML assembled with
+`legacy-app/` is GenreLab 1.x: Groovy, Jetty 12 on the `ee8` servlet shim, HTML assembled with
 `MarkupBuilder`, PlantUML rendered to SVG files on disk. It is kept only as a behavioural
 reference for the diagram generators, which have not been ported yet.
 
-It does not build here: `app/build.gradle` requires a Java 25 toolchain with no download
-repository configured. Do not invest in fixing it. Known defects, for reference when porting:
+It does not build: it requires a Java 25 toolchain with no download repository configured. Do
+not invest in fixing it. Known defects, for reference when porting:
 
 - every page loads `res/js/_doc.js`, but the file is `js/bbd_doc.js`, so no page's JavaScript
   has ever run
 - `ResourceServlet` passes `request.pathInfo` straight to `new File(...)` (path traversal) and
   strips newlines while reading
 - no `svg/` directory is created, so diagram generation throws on a clean checkout
-- `DataProperty` and `DataNode.STANDARD_OUT_TYPES` are dead; `AttributeDocServlet` is a
-  copy of `TagServlet`; `DataItemDocServlet` is registered nowhere
+- `DataNodeGenerator` emits a component diagram, which needs Graphviz; without it PlantUML
+  renders an *error image* rather than failing. Use `!pragma layout smetana` when porting.
+- `DataProperty` and `DataNode.STANDARD_OUT_TYPES` are dead; `AttributeDocServlet` is a copy of
+  `TagServlet`; `DataItemDocServlet` is registered nowhere
 - there is no `messages_en.properties`, so the English UI renders raw message keys
 
-Delete `app/` once the diagram generators are ported and the owner has signed off.
+Delete `legacy-app/` once the diagram generators are ported and the owner has signed off.

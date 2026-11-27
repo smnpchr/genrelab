@@ -2,59 +2,65 @@
 
 ## Why a rewrite rather than a port
 
-GenreLab 1.x works as a prototype but three of its properties block the stated goal of an
-agent-maintained, open-source tool:
+GenreLab 1.x works as a prototype, but three properties block the goal of an agent-maintained,
+open-source tool:
 
-1. **The domain is compiled in.** Entities, source systems, interface kinds and tags were
+1. **The domain was compiled in.** Entities, source systems, interface kinds and tags were
    Groovy enums, so the one thing the project promises -- describing *any* domain -- required
    editing source and rebuilding.
-2. **The build does not run.** `app/build.gradle` pins a Java 25 toolchain with no download
-   repository, so a fresh machine cannot build it. A project an agent cannot build is a
-   project an agent cannot maintain.
-3. **The frontend is server-assembled markup.** ~1,500 of 3,400 lines are `MarkupBuilder`
-   closures inside servlets. There is no seam to test against and no way to verify a change
-   except by looking at a page -- which is precisely what the owner cannot do.
+2. **The build did not run.** It pinned a Java 25 toolchain with no download repository, so a
+   fresh machine could not build it. A project an agent cannot build is one an agent cannot
+   maintain.
+3. **The frontend was server-assembled markup with no seam.** ~1,500 of 3,400 lines were
+   `MarkupBuilder` closures inside servlets, which both queried the model and emitted HTML in
+   the same closure. Nothing to test, and no way to verify a change except by looking at a
+   page -- exactly what the owner cannot do.
 
 ## The stack, and why
 
-**TypeScript end to end, Node 22, npm workspaces.**
+**Java 21, Gradle, PlantUML in-process, server-rendered HTML. No Node, no npm, no database.**
 
-The deciding constraint is agent maintainability, and it favours different things than a
-human-maintained project would:
+The deciding constraints were, in order: a small and auditable dependency surface; nothing
+fetched from third-party CDNs at runtime; PlantUML stays, because its concise text syntax
+handles dense data well; and the whole thing has to be maintainable by models.
 
-- **One language, one toolchain, one test runner.** A single `npm run check` means there is
-  no ambiguity about whether a change is good. Mixed-toolchain projects (Gradle + npm, or
-  Python + npm) double the number of ways an agent's feedback loop silently breaks.
-- **Seconds, not minutes.** The full gate runs in about two seconds. Agentic iteration is
-  dominated by loop latency, and a Gradle cold start is a different order of magnitude.
-- **One schema, three uses.** Zod produces runtime validation, TypeScript types and
-  (later) JSON Schema from one definition. The metamodel-as-data problem and the type-safety
-  problem get solved by the same artifact, so they cannot drift.
-- **The frontend is TypeScript whichever way we go**, and it is where the real work is. A
-  TypeScript backend means a field rename is one edit with the compiler checking both ends.
+- **PlantUML is a JVM library.** Keeping it in-process means no subprocess, no second runtime,
+  no PlantUML server. Any other backend language would need a JVM alongside it anyway --
+  strictly more moving parts.
+- **Dependency verification is real.** `gradle/verification-metadata.xml` pins a SHA-256 for
+  every artifact; a substituted jar fails the build. That is a concrete answer to supply-chain
+  risk rather than a preference between package managers, and the risk was never npm-specific
+  -- Maven is equally exposed.
+- **A small surface.** Runtime: PlantUML, Jackson (databind + yaml), snakeyaml. The web layer
+  is the JDK's own `com.sun.net.httpserver`, not a servlet container -- 1.x ran Jetty 12 on the
+  `ee8` compatibility shim with the `javax.servlet` 3.0 API, which is a dead end.
+- **No build step for the frontend**, so there is no bundler, transpiler or package manager
+  between a change and seeing it.
 
 Rejected, with reasons:
 
-- **Grails** -- would reuse the Groovy model almost verbatim, and that is its only argument.
-  Against: fading ecosystem, GORM wants a database we do not need, and it delivers GSP
-  server-side templates, i.e. the architecture we are leaving, with a framework around it.
-- **Ktor** -- Kotlin is a real improvement over Groovy, but Ktor is backend-only and solves a
-  concurrency problem this project does not have, while leaving the frontend question open.
-- **Spring Boot** -- the sensible JVM default if we stayed on the JVM, but it keeps the slow
-  loop and still needs a separate frontend toolchain.
-- **Django** -- the admin is genuinely attractive for curating a small catalog, but it forces
-  an ORM and a database, which costs the property below.
+- **TypeScript/Node** -- was the earlier recommendation here, on the grounds of one toolchain
+  and a fast loop. Withdrawn once the constraints above were clear: it cannot hold PlantUML,
+  and the supply-chain concern it was partly chosen to address turned out not to be
+  npm-specific.
+- **Kotlin** -- nicer language, and the natural pick if a type-safe markup DSL were needed. It
+  is not: the model is parsed data, PlantUML source is string assembly, and diagrams arrive as
+  SVG. That left only one more compiler in the chain and tighter Gradle-plugin coupling.
+- **Python/Go** -- both would need a JVM beside them for PlantUML.
+- **Grails** -- fading, wants a database, and delivers GSP templates: the architecture being
+  left, with a framework around it.
+- **Django** -- the admin is attractive for curating a small catalog, but it forces an ORM and
+  a database, which costs the property below.
 
 ## No database. Git is the store.
 
-A database was offered and is being declined, for reasons that would have to change before
-it is worth revisiting:
+A database was offered and declined. What would have to change before revisiting:
 
-- **Migrations are the single riskiest thing for an unattended agent to get right.** No
-  schema in a database means no migration to get wrong.
-- **Reviewable diffs are the point.** This is a documentation tool. A metadata change
-  arriving as a pull request -- readable, attributable, revertable, with `git blame` on a
-  definition -- is more valuable here than any query capability.
+- **Migrations are the riskiest thing for an unattended agent to get right.** No schema in a
+  database means no migration to get wrong.
+- **Reviewable diffs are the point.** This is a documentation tool. A metadata change arriving
+  as a pull request -- readable, attributable, revertable, with `git blame` on a definition --
+  is worth more here than query capability.
 - **The scale does not ask for one.** Hundreds to low thousands of attributes is tens to
   hundreds of kilobytes.
 
@@ -62,33 +68,68 @@ Revisit if concurrent multi-user editing with locking becomes a real requirement
 
 ## Tool and data are separate
 
-1.x kept `metaData.json` in `app/src/main/resources`, baking the documented data into the
-build artifact -- which is why the committed copy had to be stripped before it could be
-published. The data directory is now a runtime input. See `docs/DATA.md`.
+1.x kept `metaData.json` in `src/main/resources`, baking the documented data into the build
+artifact -- which is why the committed copy had to be stripped before it could be published.
+The data directory is now a runtime input. See `docs/DATA.md`.
+
+## Keeping the frontend extensible rather than merely ported
+
+Server-rendered HTML plus PlantUML SVG is, on its face, close to what 1.x did. Two commitments
+are what make this a staging post rather than a nicer-looking port:
+
+1. **Every view serves JSON as well as HTML** -- the same view model, two serialisations. The
+   HTMX UI consumes the HTML; a future interactive view (a draggable lineage canvas, say)
+   consumes the JSON. Both coexist and neither is a rewrite of the other. This costs almost
+   nothing now and is expensive to retrofit.
+2. **PlantUML is one serialiser, not the rendering engine.** Domain data to PlantUML text is a
+   function; domain data to a node/edge graph is another, added later without disturbing the
+   first. 1.x had a `Generator` abstraction, but it was welded to PlantUML, to file output and
+   to the enum model.
+
+The honest limit: PlantUML SVG is a static layout. Elements can be made clickable and
+styleable, and regenerating on filter change feels responsive, but nodes cannot be dragged and
+layouts cannot animate. If that is eventually wanted, it arrives as one additional view against
+the JSON endpoint -- which is precisely why the endpoint exists from the start.
+
+## Diagrams: PlantUML without Graphviz
+
+Verified against PlantUML 1.2023.10 on a machine with no `dot` installed:
+
+| Diagram type | Needs Graphviz? |
+| --- | --- |
+| WBS, mindmap, JSON (the entity views) | No -- PlantUML's own layout |
+| component/deployment (the system-flow view, 1.x's `DataNodeGenerator`) | Yes, **or** Smetana |
+
+Without Graphviz the component diagram does not fail -- it renders an *error image* saying
+"Cannot find Graphviz". So 1.x has an undeclared native dependency, and its most interesting
+view silently produces a broken picture wherever `dot` is absent.
+
+`!pragma layout smetana` selects PlantUML's bundled pure-Java port of dot and removes the
+dependency entirely. It was tested against the full nested shape `DataNodeGenerator` produces
+(clouds containing folders containing json nodes, with labelled bidirectional arrows) and lays
+it out correctly. **Use it on every graph-layout diagram.**
 
 ## Staged plan
 
 **Stage 1 -- the metamodel becomes data. (done)**
-`packages/model`: schemas, a loader, invariant checking by rule code, a faithful migration
-from 1.x, and the biobank domain extracted from the enums into `data/example`.
+`model/`: records, a loader, invariant checking by rule code, a faithful 1.x migration, and the
+biobank domain extracted from the enums into `data/example`.
 
-**Stage 2 -- read-only API and the catalog view.**
-Serve `{ domain, catalog }` over HTTP (it is kilobytes; no pagination, no caching tier) plus
-a browse/filter/search UI. First point at which the owner can see their real catalog in
-something new.
+**Stage 2 -- read-only views, HTML and JSON.**
+Serve the catalog: browse, filter, search, attribute detail. JSON alongside HTML from the
+first endpoint. First point at which the owner can see a real catalog in something new.
 
-**Stage 3 -- diagrams, rendered client-side.**
-Interactive lineage: click an attribute to see where it comes from and goes, filter by tag
-live, follow a flow between systems. Cytoscape.js or ELK for layout; D3 Sankey for volume.
-This deletes the SVG file cache, the tag bitmask in filenames, `storeAndClear()` and
-`checkAndCreateEntityDiagram` -- and replaces static images with something you can interrogate.
-PlantUML stays, but only as an **export** (emit `.puml` text; no JVM at runtime).
+**Stage 3 -- diagrams.**
+Port the WBS, mindmap and JSON generators; add the system-flow view with Smetana. SVG inlined
+into the page rather than `<img src>`, so elements are clickable and styleable. The disk SVG
+cache, the tag bitmask in filenames and `storeAndClear()` are all replaced by an in-memory
+cache.
 
 **Stage 4 -- editing.**
-Write back to the data directory, validating before every write so an invalid catalog can
-never be saved. Optionally commit each change to Git, making the audit trail automatic.
+Write back to the data directory, validating before every write so an invalid catalog can never
+be saved. Optionally commit each change, making the audit trail automatic.
 
-**Stage 5 -- retire `app/`.**
+**Stage 5 -- retire `legacy-app/`.**
 Once the generators are ported and the owner signs off.
 
 ## Candidate rules not yet implemented

@@ -10,3 +10,7 @@ dist
 # committed to this repository -- see docs/DATA.md.
 /data/local/
 /data/private/
+
+# Gradle writes report HTML and the verification keyring here; neither belongs in git.
+gradle/verification-keyring.gpg
+gradle/verification-keyring.keys

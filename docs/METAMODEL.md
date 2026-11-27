@@ -53,7 +53,7 @@ declares -- rule C5 below.
 
 ## Rules
 
-Checked by `validate.ts`, beyond what the schemas can express. Codes are permanent: tests and
+Checked by `Validator`, beyond what binding a document can express. Codes are permanent: tests and
 CI output reference them, so they are never renumbered or reused.
 
 ### Domain
@@ -66,6 +66,9 @@ CI output reference them, so they are never renumbered or reused.
 | D4 | `defaultEdges` names a declared transfer mode and a declared edge type |
 | D5 | every label covers every declared language |
 | D6 | `defaultLanguage` is one of `languages` |
+| D7 | concept ids are UPPER_SNAKE_CASE |
+| D8 | system colours are 6-digit hex |
+| D9 | language codes look like `de` or `de-AT` |
 
 ### Catalog
 
@@ -80,15 +83,25 @@ CI output reference them, so they are never renumbered or reused.
 | C7 | the catalog's `domain` matches the loaded domain | error |
 | C8 | item labels cover every declared language | **warning** |
 | C9 | no two flows share a mode and system | error |
+| C10 | item ids start with a letter and use only letters, digits, `_`, `.`, `-` | error |
+| C11 | a documentation entry has text | error |
+| C12 | an item declares at least one entity | error |
 
 C8 is a warning on purpose: a catalog is curated over time, and failing a build over an
 untranslated attribute would make the tool unpleasant to actually use. Errors mean the data
 cannot work; warnings mean it is merely incomplete.
 
-### C5 is not hypothetical
+### Format rules live here, not in the parser
 
-The 1.x sample catalog declared `SAMPLE_ID` on `MASTER_SAMPLE` and `ALIQUOT`, but scoped all
+D7, D8, D9 and C10 check shapes a schema language would normally enforce while parsing. They
+are rules instead, because the validator **collects** every finding in one pass while a parser
+dies on the first. Fixing a freshly migrated catalog one error per run would be miserable.
+
+### Why C5 exists
+
+The 1.x sample catalog declared `SAMPLE_ID` on `MASTER_SAMPLE` and `ALIQUOT` but scoped all
 three of its flows to `PATIENT`. Because `hasEntity` only matched the entity being rendered,
-**none of those flows ever appeared anywhere** -- a copy-paste from the item above it that the
-old code had no way to detect. The migration preserves it and reports it; the test suite pins
-the shape so the rule cannot regress.
+none of those flows could ever appear. That particular file was stripped-down dummy data, so it
+is not evidence of anything in a real catalog -- but it is the shape of mistake that
+accumulates in any hand-curated catalog, it is invisible without a checker, and it costs
+nothing to detect. The migration preserves and reports it; a test pins the shape.
