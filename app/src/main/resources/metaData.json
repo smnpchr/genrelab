@@ -1,0 +1,279 @@
+{
+  "items": [
+    {
+      "name": "PATIENTID",
+      "descriptions": [
+        {
+          "lang": "de",
+          "desc": "PATIENTID"
+        },
+        {
+          "lang": "en",
+          "desc": "PATIENTID"
+        }
+      ],
+      "aliases": [
+        "PID"
+      ],
+      "entities": [
+        "PATIENT"
+      ],
+      "documentation": [
+        {
+          "lang": "de",
+          "docItems": [
+            {
+              "type": "DESC_SHORT",
+              "value": "Id des Patienten im KIS",
+              "tags": []
+            },
+            {
+              "type": "DESC",
+              "value": "Eine längere Beschreibung der ID, insbesondere4 was es in der Domäne zu bedeuten hat.",
+              "tags": []
+            },
+            {
+              "type": "NOTE",
+              "value": "Es bedarf zwar theoretisch nicht dieser ID um den Patienten im System anlegen zu können, es ist jedoch sinnvoll.",
+              "tags": []
+            }
+          ]
+        }
+      ],
+      "dataNodes": {
+        "IN": [
+          {
+            "type": "KIS",
+            "descriptions": [],
+            "entities": [],
+            "from": "PROP_INTERFACE",
+            "to": "NONE"
+          },
+          {
+            "type": "LIQUID_LIMS",
+            "descriptions": [],
+            "entities": [
+              "PATIENT"
+            ]
+          }
+        ],
+        "OUT": [
+          {
+            "type": "FORSCHUNGSNETZ",
+            "descriptions": [],
+            "entities": [
+              "PATIENT"
+            ],
+            "from": "NONE",
+            "to": "DIZ"
+          }
+        ],
+        "MANUAL_IN": []
+      },
+      "tags": [
+        "TISSUE",
+        "LIQUID",
+        "CORE"
+      ]
+    },
+    {
+      "name": "PAT_SURNAME",
+      "descriptions": [
+        {
+          "lang": "de",
+          "desc": "Nachname"
+        },
+        {
+          "lang": "en",
+          "desc": "Last name"
+        }
+      ],
+      "aliases": [],
+      "entities": [
+        "PATIENT"
+      ],
+      "documentation": [
+        {
+          "lang": "de",
+          "docItems": [
+            {
+              "type": "DESC_SHORT",
+              "value": "Nachname des Patienten",
+              "tags": []
+            }
+          ]
+        }
+      ],
+      "dataNodes": {
+        "IN": [
+          {
+            "type": "KIS",
+            "descriptions": [],
+            "entities": [],
+            "from": "PROP_INTERFACE",
+            "to": "NONE"
+          },
+          {
+            "type": "LIQUID_LIMS",
+            "descriptions": [],
+            "entities": [
+              "PATIENT"
+            ]
+          }
+        ],
+        "OUT": [
+          {
+            "type": "FORSCHUNGSNETZ",
+            "descriptions": [],
+            "entities": [
+              "PATIENT"
+            ],
+            "from": "NONE",
+            "to": "DIZ"
+          }
+        ],
+        "MANUAL_IN": []
+      },
+      "tags": [
+        "TISSUE",
+        "LIQUID",
+        "CORE"
+      ]
+    },
+    {
+      "name": "SAMPLE_ID",
+      "descriptions": [
+        {
+          "lang": "de",
+          "desc": "Proben-ID"
+        },
+        {
+          "lang": "en",
+          "desc": "Sample ID"
+        }
+      ],
+      "aliases": [
+        "SAMPLEID"
+      ],
+      "entities": [
+        "MASTER_SAMPLE",
+        "ALIQUOT"
+      ],
+      "documentation": [
+        {
+          "lang": "de",
+          "docItems": [
+            {
+              "type": "DESC_SHORT",
+              "value": "Eindeutige Proben-ID",
+              "tags": []
+            },
+            {
+              "type": "NOTE",
+              "value": "Dieses Kombination ist für einen bestimmten Zeitpunkt innerhalb vom KIS eindeutig.",
+              "tags": []
+            },
+            {
+              "type": "DESC",
+              "value": "Proben-ID (eindeutig), Format: <Auftrag:9-stellig><Materialcode:5-stellig>jjMMTT",
+              "reference": "MASTER_SAMPLE",
+              "tags": []
+            },
+            {
+              "type": "NOTE",
+              "value": "Über HL7 wird eine Auftragsnummer vorgegeben.",
+              "reference": "MASTER_SAMPLE",
+              "tags": []
+            }
+          ]
+        }
+      ],
+      "dataNodes": {
+        "IN": [
+          {
+            "type": "KIS",
+            "descriptions": [],
+            "entities": [],
+            "from": "PROP_INTERFACE",
+            "to": "NONE"
+          },
+          {
+            "type": "LIQUID_LIMS",
+            "descriptions": [],
+            "entities": [
+              "PATIENT"
+            ]
+          }
+        ],
+        "OUT": [
+          {
+            "type": "FORSCHUNGSNETZ",
+            "descriptions": [],
+            "entities": [
+              "PATIENT"
+            ],
+            "from": "NONE",
+            "to": "DIZ"
+          }
+        ],
+        "MANUAL_IN": []
+      },
+      "tags": [
+        "TISSUE",
+        "LIQUID",
+        "CORE"
+      ]
+    },
+    {
+      "name": "SARS_COV_2_TESTING_QPCR_KIT_SARS_COV_2",
+      "descriptions": [
+        {
+          "lang": "de",
+          "desc": "qPCR-Kit (SARS-CoV-2)"
+        },
+        {
+          "lang": "en",
+          "desc": "QPCR-kit (SARS-CoV-2)"
+        }
+      ],
+      "aliases": [],
+      "entities": [
+        "SARS_COV_2_TESTING"
+      ],
+      "documentation": [],
+      "dataNodes": {
+        "IN": [],
+        "OUT": [],
+        "MANUAL_IN": []
+      },
+      "tags": []
+    },
+    {
+      "name": "METASTASIS_ASSESSMENT",
+      "descriptions": [
+        {
+          "lang": "de",
+          "desc": "Beurteilung"
+        },
+        {
+          "lang": "en",
+          "desc": "Assessment"
+        }
+      ],
+      "aliases": [],
+      "entities": [
+        "METASTASIS"
+      ],
+      "documentation": [],
+      "dataNodes": {
+        "IN": [],
+        "OUT": [],
+        "MANUAL_IN": []
+      },
+      "tags": [
+        "TISSUE",
+        "STUDIE_Y"
+      ]
+    }
+  ]
+}

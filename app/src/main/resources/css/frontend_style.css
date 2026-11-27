@@ -1,0 +1,251 @@
+:root {
+    --m-border-radius: 6px;
+    --m-border-line-width: 2px;
+    --m-border-line-style: solid;
+    --panel-background: GhostWhite;
+    --menu-item-background: LightSteelBlue;
+    --menu-item-selected-background: Lavender;
+    --menu-item-width: 180px;
+    --anchor-padding: 100px;
+}
+
+body * {
+    font-family: sans-serif;
+    font-size: 11pt;
+}
+
+h1 {
+    font-size: 20pt;
+}
+
+h2 {
+    font-size: 16pt;
+}
+
+a {
+    color: black;
+    text-decoration: none;
+    text-style: thin;
+    font-size: 14pt;
+ }
+
+fieldset {
+    width: 900px;
+    border-radius: var(--m-border-radius);
+}
+
+a.transferMode {
+    color: black;
+    text-decoration: none;
+    text-style: thin;
+    font-size: 14pt;
+}
+
+ a:link {
+   color: black;
+   text-decoration: none;
+ }
+
+ a:visited {
+   color: black;
+   text-decoration: none;
+ }
+
+a:hover {
+   color: white;
+   background-color: black;
+   text-decoration: none;
+ }
+
+#newItemOpt {
+    font-style: italic;
+}
+
+label::after {
+	content: "";
+	display: block;
+}
+
+input:checked + label {
+  font-weight: bold;
+}
+
+.node-cell {
+    border-radius: var(--m-border-radius);
+    border: var(--m-border-line-width) var(--m-border-line-style);
+}
+
+.start {
+    border-radius: var(--m-border-radius);
+    border: 2px solid;
+    font-size: 14pt;
+}
+
+.sideBarLeft {
+    position: fixed;
+    height: 100%;
+    width: 260px;
+    top: 0;
+    left: 0;
+    padding-top: 20px;
+}
+
+.sideBarRight {
+    position: fixed;
+    height: 100%;
+    width: 260px;
+    top: 0;
+    right: 0;
+    padding-top: 20px;
+}
+
+.menuPanel {
+    margin: 20px;
+    padding: 5px;
+    border-radius: var(--m-border-radius);
+    width: 200px;
+    border: var(--m-border-line-width) var(--m-border-line-style);
+    background-color: var(--panel-background);
+}
+
+ul {
+    padding: 0px;
+    list-style-type: none;
+}
+
+ul li span {
+    border: var(--m-border-line-width) var(--m-border-line-style);
+    border-radius: var(--m-border-radius);
+    background-color: var(--menu-item-background);
+    font-size: 15pt;
+    padding: 2px;
+    margin: 2px;
+    display: inline-block;
+}
+
+.main {
+    margin-top: 50px;
+    margin-left: 240px;
+    padding: 0px 10px;
+}
+
+#tagClick {
+    margin-top: 5px;
+    text-align: center;
+}
+
+.tagPanel h2:hover {
+    color: white;
+    background-color: black;
+}
+
+.tagPanel ul li {
+    list-style-type: none;
+    margin: 1px;
+    padding: 1px;
+    text-align: center;
+}
+
+.menuPanel ul li span.singleSelection {
+    width: 180px;
+}
+
+.menuPanel ul li span.multiSelection {
+    width: 14px;
+}
+
+.menuPanel ul li span.singleSelected {
+    width: 80px;
+    background-color: var(--menu-item-selected-background);
+}
+
+.menuPanel ul li span.multiSelected {
+    width: 14px;
+    background-color: var(--menu-item-selected-background);
+}
+
+.menuItem {
+    width: var(--menu-item-width);
+}
+
+.menuItemSelected {
+    width: var(--menu-item-width);
+    background-color: var(--menu-item-selected-background);
+}
+
+.entityGraphic {
+    padding-top: var(--anchor-padding);
+}
+
+.checkFieldSection {
+    padding-top: var(--anchor-padding);
+}
+
+table {
+    border-collapse: separate;
+    margin-top: 1px;
+    width: var(--menu-item-width);
+}
+
+.warning {
+    font-size: 18pt;
+    font-family: sans-serif;
+}
+
+/* Add a black background color to the top navigation */
+.topnav {
+    background-color: var(--panel-background);
+    font-size: 18pt;
+    position: fixed;
+    left: 300px;
+    top: 0px;
+    border: var(--m-border-line-width) var(--m-border-line-style);
+    border-radius: var(--m-border-radius);
+    padding: 10px;
+}
+
+.topnav ul li {
+    float: left;
+}
+
+#topNodeImg {
+    padding-top: var(--anchor-padding);
+}
+
+.dropdown-content {
+    display: none;
+    position: absolute;
+    background-color: var(--panel-background);
+}
+
+.dropdown-content-block {
+    display: none;
+    position: absolute;
+    background-color: var(--panel-background);
+}
+
+#entityBarDropdown:hover .dropdown-content {
+    display: block;
+    min-width: 700px;
+}
+
+.panelDropdown {
+    border-radius: var(--m-border-radius);
+    border: var(--m-border-line-width) var(--m-border-line-style);
+    width: var(--menu-item-width);
+}
+
+.panelDropdown {
+    display: inline-block;
+    width: var(--menu-item-width);
+}
+
+.menuLink {
+    display: inline-block;
+    width: var(--menu-item-width);
+}
+
+.panelDropdown:hover .dropdown-content {
+    display: inline;
+}
+
