@@ -120,6 +120,12 @@ public final class Validator {
             labelCoverage(found, domain, "docTypes[%d].label".formatted(i), def.id(), def.label());
         }
 
+        // D10 -- the documented system must exist, or IN/OUT have no referent.
+        if (!index.systems().containsKey(domain.centralSystem())) {
+            found.error("D10", "centralSystem",
+                    "'%s' is not a declared system".formatted(domain.centralSystem()));
+        }
+
         // D6 -- the fallback language has to be one we actually have.
         if (!domain.languages().contains(domain.defaultLanguage())) {
             found.error("D6", "defaultLanguage",

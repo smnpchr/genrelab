@@ -20,6 +20,7 @@ final class Fixtures {
                 Localized.of("de", "Test", "en", "Test"),
                 List.of("de", "en"),
                 "de",
+                "SOURCE",
                 List.of(
                         new Domain.EntityDef("ROOT", Localized.of("de", "Wurzel", "en", "Root"), List.of(), null),
                         new Domain.EntityDef("CHILD", Localized.of("de", "Kind", "en", "Child"), List.of("ROOT"), null)),
@@ -67,7 +68,7 @@ final class Fixtures {
     static Domain withEntities(Domain domain, List<Domain.EntityDef> entities) {
         return new Domain(
                 domain.id(), domain.schemaVersion(), domain.label(), domain.languages(), domain.defaultLanguage(),
-                entities, domain.transferModes(), domain.edgeTypes(), domain.systems(), domain.tags(),
+                domain.centralSystem(), entities, domain.transferModes(), domain.edgeTypes(), domain.systems(), domain.tags(),
                 domain.docTypes());
     }
 

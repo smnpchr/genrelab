@@ -38,7 +38,7 @@ class DomainValidationTest {
         edges.add(new Domain.EdgeTypeDef("SHARED", Fixtures.labels("de", "s", "en", "s"), null));
 
         var domain = new Domain(base.id(), base.schemaVersion(), base.label(), base.languages(),
-                base.defaultLanguage(), base.entities(), modes, edges, base.systems(), base.tags(), base.docTypes());
+                base.defaultLanguage(), base.centralSystem(), base.entities(), modes, edges, base.systems(), base.tags(), base.docTypes());
 
         assertFalse(Validator.validateDomain(domain).errorCodes().contains("D1"));
     }
@@ -79,7 +79,8 @@ class DomainValidationTest {
                 "SOURCE", base.systems().get(0).label(), "#112233",
                 Map.of("GHOST_MODE", "WIRE", "IN", "GHOST_EDGE"), null));
         var domain = new Domain(base.id(), base.schemaVersion(), base.label(), base.languages(),
-                base.defaultLanguage(), base.entities(), base.transferModes(), base.edgeTypes(), systems,
+                base.defaultLanguage(), base.centralSystem(), base.entities(), base.transferModes(),
+                base.edgeTypes(), systems,
                 base.tags(), base.docTypes());
 
         var result = Validator.validateDomain(domain);
@@ -108,7 +109,7 @@ class DomainValidationTest {
     void d6UnknownDefaultLanguage() {
         var base = Fixtures.validDomain();
         var domain = new Domain(base.id(), base.schemaVersion(), base.label(), base.languages(), "fr",
-                base.entities(), base.transferModes(), base.edgeTypes(), base.systems(), base.tags(),
+                base.centralSystem(), base.entities(), base.transferModes(), base.edgeTypes(), base.systems(), base.tags(),
                 base.docTypes());
         assertTrue(Validator.validateDomain(domain).errorCodes().contains("D6"));
     }
@@ -128,7 +129,8 @@ class DomainValidationTest {
         var systems = List.of(new Domain.SystemDef(
                 "SOURCE", base.systems().get(0).label(), "MistyRose", Map.of(), null));
         var domain = new Domain(base.id(), base.schemaVersion(), base.label(), base.languages(),
-                base.defaultLanguage(), base.entities(), base.transferModes(), base.edgeTypes(), systems,
+                base.defaultLanguage(), base.centralSystem(), base.entities(), base.transferModes(),
+                base.edgeTypes(), systems,
                 base.tags(), base.docTypes());
         assertTrue(Validator.validateDomain(domain).errorCodes().contains("D8"));
     }
@@ -138,9 +140,19 @@ class DomainValidationTest {
     void d9BadLanguageCode() {
         var base = Fixtures.validDomain();
         var domain = new Domain(base.id(), base.schemaVersion(), base.label(), List.of("de", "English"), "de",
-                base.entities(), base.transferModes(), base.edgeTypes(), base.systems(), base.tags(),
+                base.centralSystem(), base.entities(), base.transferModes(), base.edgeTypes(), base.systems(), base.tags(),
                 base.docTypes());
         assertTrue(Validator.validateDomain(domain).errorCodes().contains("D9"));
+    }
+
+    @Test
+    @DisplayName("D10: a centralSystem that is not a declared system is reported")
+    void d10UnknownCentralSystem() {
+        var base = Fixtures.validDomain();
+        var domain = new Domain(base.id(), base.schemaVersion(), base.label(), base.languages(),
+                base.defaultLanguage(), "GHOST", base.entities(), base.transferModes(), base.edgeTypes(),
+                base.systems(), base.tags(), base.docTypes());
+        assertTrue(Validator.validateDomain(domain).errorCodes().contains("D10"));
     }
 
     @Test

@@ -16,8 +16,8 @@ things, and systems those attributes move between.
 Needs a JDK 21. Nothing else -- no Node, no npm, no database, no Graphviz.
 
 ```bash
-./gradlew check                                        # compile + tests + validate the example
-./gradlew :model:run --args="validate data/example"    # validate a data directory
+./gradlew check                                        # compile + tests + validate the fixtures
+./gradlew :model:run --args="validate data/example"    # validate one data directory
 ```
 
 ## What it models
@@ -27,7 +27,7 @@ data moves between, the interface kinds those transfers use, and the tags you fi
 **catalog** is the documented attributes, written in that vocabulary.
 
 ```yaml
-# data/example/biobank.domain.yaml  (excerpt)
+# data/example/mii.domain.yaml  (excerpt)
 entities:
   - id: MASTER_SAMPLE
     label: { de: Stammprobe, en: Master sample }
@@ -35,22 +35,36 @@ systems:
   - id: KIS
     label: { de: KIS, en: HIS }
     color: "#FFE4E1"
-    defaultEdges: { IN: PROP_INTERFACE, OUT: NONE }
+    defaultEdges: { IN: HL7_V2, OUT: NONE }
+centralSystem: BIOBANK_LIMS   # IN and OUT are relative to this
 ```
 
 ```json
-// data/example/biobank.catalog.json  (excerpt)
+// data/example/mii.catalog.json  (excerpt)
 {
-  "id": "SAMPLE_ID",
-  "label": { "de": "Proben-ID", "en": "Sample ID" },
-  "entities": ["MASTER_SAMPLE", "ALIQUOT"],
-  "flows": [{ "mode": "IN", "system": "KIS", "from": "PROP_INTERFACE", "to": "NONE" }]
+  "id": "SPECIMEN_TYPE",
+  "label": { "de": "Probenart", "en": "Specimen type" },
+  "entities": ["SPECIMEN", "ALIQUOT"],
+  "tags": ["KDS_EXTENSION", "MANDATORY", "TISSUE", "LIQUID"],
+  "flows": [{ "mode": "OUT", "system": "DIZ", "from": "NONE", "to": "FHIR_REST" }]
 }
 ```
 
 Everything in the domain file was a compiled-in Groovy `enum` in 1.x. Both documents are
 validated, and cross-references between them are checked by rule -- see
 [docs/METAMODEL.md](docs/METAMODEL.md).
+
+## The shipped fixtures
+
+Two, both synthetic and safe to publish:
+
+- **`data/example/`** -- ~78 attributes over 16 entities and 9 systems, modelled on the
+  publicly documented [MII Kerndatensatz](https://www.medizininformatik-initiative.de/):
+  person, encounter, diagnosis, oncology, laboratory, medication, consent and biospecimen,
+  flowing between a hospital information system, laboratory and pathology systems, a cancer
+  registry, consent management, a data integration centre (DIZ) and the national research data
+  portal. Illustrative, not a normative reproduction of the standard.
+- **`data/minimal/`** -- five items, for debugging the loader.
 
 ## Your own data
 

@@ -38,24 +38,44 @@ tasks.test {
     // Tests read the shipped example, which lives outside the module. Passed as a property
     // rather than a relative path so the suite does not depend on the working directory.
     systemProperty(
-        "genrelab.exampleDir",
-        rootProject.layout.projectDirectory.dir("data/example").asFile.absolutePath,
+        "genrelab.dataDir",
+        rootProject.layout.projectDirectory.dir("data").asFile.absolutePath,
     )
 }
 
 /**
- * `./gradlew check` is the single gate: compile, test, and validate the example data.
- * Keeping validation inside `check` means the shipped example can never drift from the rules
- * without CI noticing.
+ * Relative paths in `--args` should mean what the person typing them means: relative to the
+ * repository, not to this module's directory.
  */
-val validateExample by tasks.registering(JavaExec::class) {
-    group = "verification"
-    description = "Validate the example data directory against the metamodel rules."
-    classpath = sourceSets["main"].runtimeClasspath
-    mainClass = "org.genrelab.model.Cli"
-    args("validate", rootProject.layout.projectDirectory.dir("data/example").asFile.absolutePath)
+tasks.named<JavaExec>("run") {
+    workingDir = rootProject.layout.projectDirectory.asFile
 }
 
+/**
+ * `./gradlew check` is the single gate: compile, test, and validate every shipped data
+ * directory. Keeping validation inside `check` means a fixture can never drift from the rules
+ * without CI noticing.
+ */
+val validateData by tasks.registering {
+    group = "verification"
+    description = "Validate every data directory under data/."
+}
+
+rootProject.layout.projectDirectory.dir("data").asFile
+    .listFiles { file: java.io.File -> file.isDirectory }
+    .orEmpty()
+    .sortedBy { it.name }
+    .forEach { dir ->
+        val task = tasks.register<JavaExec>("validate${dir.name.replaceFirstChar { it.uppercase() }}") {
+            group = "verification"
+            description = "Validate data/${dir.name} against the metamodel rules."
+            classpath = sourceSets["main"].runtimeClasspath
+            mainClass = "org.genrelab.model.Cli"
+            args("validate", dir.absolutePath)
+        }
+        validateData.configure { dependsOn(task) }
+    }
+
 tasks.check {
-    dependsOn(validateExample)
+    dependsOn(validateData)
 }

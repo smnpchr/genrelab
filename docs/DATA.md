@@ -22,10 +22,28 @@ problem.
 
 Now:
 
-- `data/example/` is synthetic, public, and what the tests run against. Keep it that way.
+- `data/example/` and `data/minimal/` are synthetic, public, and what the tests run against.
+  Keep them that way. Every directory under `data/` is validated by `./gradlew check`, so a
+  new fixture is covered automatically.
 - A real catalog lives **outside this repository**: a private Git repository, or a local
   folder. `data/local/` and `data/private/` are gitignored for convenience.
 - Nothing in `model/` may hard-code a path to, or an assumption about, a real catalog.
+
+## The two shipped fixtures
+
+| | |
+| --- | --- |
+| `data/minimal/` | Five items: the output of migrating the 1.x sample. Small enough to read in full when debugging the loader. |
+| `data/example/` | ~78 attributes over 16 entities and 9 systems, modelled on the publicly documented MII Kerndatensatz. The realistic development posture: big enough to exercise filtering, diagram layout and performance. |
+
+`data/example/` is **illustrative, not normative**. It is built from public MII concepts and
+contains nothing from any real installation, but it is not generated from the official FHIR
+profiles, and module coverage and element names are approximations. For anything
+authoritative, see the MII implementation guides and the FHIR packages published under
+`de.medizininformatikinitiative.kerndatensatz.*`.
+
+It deliberately leaves three items with German-only labels, so the `C8` warning path stays
+visible while developing the UI. Those items say so in their `meta`.
 
 Check before committing:
 

@@ -18,6 +18,13 @@ public record Domain(
         /** Every label in the domain and the catalog is expected to cover these (rule D5). */
         List<String> languages,
         String defaultLanguage,
+        /**
+         * The system this catalog documents, as a {@code SystemDef.id}. Transfer direction is
+         * meaningful only relative to it: {@code IN} means into this system, {@code OUT} means
+         * out of it. 1.x hardcoded the string "LIMS" inside {@code DataNodeGenerator}, which is
+         * why the tool could only ever document one system.
+         */
+        String centralSystem,
         List<EntityDef> entities,
         List<TransferModeDef> transferModes,
         List<EdgeTypeDef> edgeTypes,

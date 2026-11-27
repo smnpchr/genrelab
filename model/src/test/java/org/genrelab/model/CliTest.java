@@ -19,7 +19,8 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class CliTest {
 
-    private static final Path EXAMPLE = Path.of(System.getProperty("genrelab.exampleDir", "../data/example"));
+    private static final Path EXAMPLE = ShippedDataTest.DATA.resolve("example");
+    private static final Path MINIMAL = ShippedDataTest.DATA.resolve("minimal");
 
     private record Run(int code, String out, String err) {}
 
@@ -35,7 +36,7 @@ class CliTest {
     }
 
     private static Path brokenData(Path dir) throws Exception {
-        Files.copy(EXAMPLE.resolve("biobank.domain.yaml"), dir.resolve("biobank.domain.yaml"));
+        Files.copy(MINIMAL.resolve("biobank.domain.yaml"), dir.resolve("biobank.domain.yaml"));
         Files.writeString(dir.resolve("biobank.catalog.json"), """
                 {"domain": "BIOBANK", "schemaVersion": 1,
                  "items": [{"id": "A", "label": {"de": "a", "en": "a"}, "entities": ["GHOST"]}]}
@@ -101,7 +102,7 @@ class CliTest {
                 """);
 
         var data = Files.createDirectory(dir.resolve("data"));
-        Files.copy(EXAMPLE.resolve("biobank.domain.yaml"), data.resolve("biobank.domain.yaml"));
+        Files.copy(MINIMAL.resolve("biobank.domain.yaml"), data.resolve("biobank.domain.yaml"));
 
         var migrate = cli("migrate", legacy.toString(), data.resolve("out.catalog.json").toString(), "BIOBANK");
         assertEquals(0, migrate.code(), migrate.err());

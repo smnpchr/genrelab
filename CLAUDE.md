@@ -11,7 +11,7 @@ mechanically over a change that needs someone to eyeball a screen.
 ## The one command
 
 ```
-./gradlew check      # compile + tests + validate the example data
+./gradlew check      # compile + tests + validate every fixture under data/
 ```
 
 Run it before claiming any change works. It takes a second or two. There is deliberately one
@@ -35,7 +35,8 @@ model/                 the metamodel: records, loading, validation, migration
   DataDirectory.java   reads a data directory
   LegacyMigration.java converts a 1.x metaData.json
   Cli.java             validate + migrate commands
-data/example/          a runnable example domain + catalog, used by tests
+data/minimal/          five items: the migrated 1.x sample, for debugging the loader
+data/example/          ~78 attributes modelled on the MII Kerndatensatz: the dev posture
 legacy-app/            LEGACY GenreLab 1.x (Groovy/Jetty). Reference only -- see below.
 docs/                  architecture, metamodel, data handling
 ```
@@ -60,8 +61,10 @@ Nothing is ever loaded from a CDN. Reasoning in `docs/ARCHITECTURE.md`.
    catalog look tidy -- it makes the tool hostile to curate with.
 3. **Migration is faithful.** `LegacyMigration` must not repair suspect data. It converts,
    reports what looks wrong, and lets the validator and the maintainer decide.
-4. **Never commit a real catalog.** See `docs/DATA.md`. `data/example/` is synthetic and public;
-   anything real lives outside this repository.
+4. **Never commit a real catalog.** See `docs/DATA.md`. Everything under `data/` is synthetic
+   and public; anything real lives outside this repository. `data/example/` is modelled on the
+   public MII Kerndatensatz and is illustrative, not a normative reproduction -- do not
+   present it as one.
 5. **New domain concepts go in the domain file, not in code.** No enum, no constant, no switch,
    and **no template branch** keyed to a specific entity, system, tag or interface kind. The UI
    iterates what the domain declares. A per-concept code path reintroduces the exact mistake

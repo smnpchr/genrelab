@@ -151,7 +151,8 @@ class LegacyMigrationTest {
         }
 
         var domain = new Domain(base.id(), base.schemaVersion(), base.label(), base.languages(),
-                base.defaultLanguage(), entities, base.transferModes(), edges, systems, tags, docTypes);
+                base.defaultLanguage(), base.centralSystem(), entities, base.transferModes(), edges, systems,
+                tags, docTypes);
 
         assertTrue(Validator.validateCatalog(migrate(LEGACY_ITEM).catalog(), domain).errorCodes().contains("C5"));
     }

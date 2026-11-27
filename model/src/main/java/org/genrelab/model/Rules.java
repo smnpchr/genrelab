@@ -25,6 +25,7 @@ public final class Rules {
         TEXT.put("D7", "concept ids must be UPPER_SNAKE_CASE");
         TEXT.put("D8", "system colours must be 6-digit hex");
         TEXT.put("D9", "language codes must look like 'de' or 'de-AT'");
+        TEXT.put("D10", "centralSystem must reference a declared system");
 
         // Catalog rules.
         TEXT.put("C1", "item ids must be unique");

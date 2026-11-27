@@ -19,6 +19,11 @@ label:
 languages: [de, en]
 defaultLanguage: de
 
+# The system this catalog documents. IN and OUT are relative to it: data flows INTO this
+# system or OUT of it. 1.x hardcoded the string "LIMS" inside DataNodeGenerator, which is one
+# reason the tool could only ever document a single installation.
+centralSystem: LIQUID_LIMS
+
 # ----------------------------------------------------------------------------------------
 # Entities -- what an attribute can describe.   (1.x: enum DataEntity)
 #

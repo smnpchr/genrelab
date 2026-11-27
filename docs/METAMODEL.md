@@ -16,7 +16,14 @@ domain definition  (*.domain.yaml)      catalog  (*.catalog.json)
                     from and goes to
   tags ............ cross-cutting filters
   docTypes ........ kinds of prose
+  centralSystem ... the system
+                    being documented
 ```
+
+`centralSystem` names the system this catalog is about. Transfer direction only means
+anything relative to it: `IN` is into that system, `OUT` is out of it. 1.x hardcoded the
+string `"LIMS"` inside `DataNodeGenerator`, which is one reason it could only ever document
+a single installation.
 
 ## Where it came from
 
@@ -69,6 +76,7 @@ CI output reference them, so they are never renumbered or reused.
 | D7 | concept ids are UPPER_SNAKE_CASE |
 | D8 | system colours are 6-digit hex |
 | D9 | language codes look like `de` or `de-AT` |
+| D10 | `centralSystem` references a declared system |
 
 ### Catalog
 
