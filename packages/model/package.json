@@ -1,0 +1,15 @@
+{
+  "name": "@genrelab/model",
+  "version": "2.0.0-dev",
+  "private": true,
+  "type": "module",
+  "description": "Metamodel schemas, loading and validation for GenreLab domain definitions and attribute catalogs.",
+  "main": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --build"
+  },
+  "dependencies": {
+    "yaml": "^2.8.1",
+    "zod": "^3.25.76"
+  }
+}

@@ -1,3 +1,12 @@
+# build tooling
 .gradle
 .idea
 build
+node_modules
+dist
+*.tsbuildinfo
+
+# Local data directories. A real catalog may name internal systems and must never be
+# committed to this repository -- see docs/DATA.md.
+/data/local/
+/data/private/
