@@ -1,0 +1,68 @@
+{{>header}}
+{{#content}}
+<article class="detail">
+
+  <header class="detailhead">
+    <h1>{{label}}</h1>
+    <code class="itemid">{{id}}</code>
+    {{#hasAliases}}<p class="aliases">{{chrome.t.alsoKnownAs}} <code>{{aliasText}}</code></p>{{/hasAliases}}
+    <p class="meta">
+      {{#entities}}<span class="chip entity">{{label}}</span>{{/entities}}
+      {{#hasTags}}{{#tags}}<span class="chip tag">{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</span>{{/tags}}{{/hasTags}}
+    </p>
+  </header>
+
+  {{#hasDocumentation}}
+  <section class="docs">
+    {{#documentation}}
+    <div class="docgroup">
+      <h2>{{#type.hasIcon}}<span class="icon">{{type.icon}}</span> {{/type.hasIcon}}{{type.label}}</h2>
+      {{#entries}}
+      <div class="docline">
+        <span class="lang">{{lang}}</span>
+        <p>{{value}}</p>
+        {{#hasEntity}}<span class="chip entity small">{{entity.label}}</span>{{/hasEntity}}
+        {{#hasTags}}{{#tags}}<span class="chip tag small">{{label}}</span>{{/tags}}{{/hasTags}}
+      </div>
+      {{/entries}}
+    </div>
+    {{/documentation}}
+  </section>
+  {{/hasDocumentation}}
+
+  {{#hasFlows}}
+  <section class="flows">
+    <h2>{{chrome.t.dataFlow}}</h2>
+    <table>
+      <thead>
+        <tr><th>{{chrome.t.transfer}}</th><th></th><th>{{chrome.t.system}}</th><th>{{chrome.t.from}}</th><th>{{chrome.t.to}}</th><th>{{chrome.t.entities}}</th></tr>
+      </thead>
+      <tbody>
+        {{#flows}}
+        <tr class="flow-{{direction}}">
+          <td>{{mode.label}}</td>
+          <td class="arrow">{{arrow}}</td>
+          <td><span class="chip sys" style="--sys:{{system.color}}">{{system.label}}</span></td>
+          <td>{{#hasFrom}}{{from.label}}{{/hasFrom}}</td>
+          <td>{{#hasTo}}{{to.label}}{{/hasTo}}</td>
+          <td>
+            {{#wildcard}}<span class="muted" title="applies to every entity this attribute declares">{{chrome.t.all}}</span>{{/wildcard}}
+            {{^wildcard}}{{#entities}}<span class="chip entity small">{{label}}</span>{{/entities}}{{/wildcard}}
+          </td>
+        </tr>
+        {{/flows}}
+      </tbody>
+    </table>
+  </section>
+  {{/hasFlows}}
+
+  {{#hasMeta}}
+  <section class="metadata">
+    <h2>{{chrome.t.notes}}</h2>
+    <dl>{{#meta}}<dt>{{key}}</dt><dd>{{value}}</dd>{{/meta}}</dl>
+  </section>
+  {{/hasMeta}}
+
+</article>
+{{/content}}
+{{>footer}}

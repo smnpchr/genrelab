@@ -132,6 +132,16 @@ be saved. Optionally commit each change, making the audit trail automatic.
 **Stage 5 -- retire `legacy-app/`.**
 Once the generators are ported and the owner signs off.
 
+## Known gaps after stage 2
+
+- The UI is read-only; editing is stage 4.
+- `Messages` covers German and English. A domain declaring another language gets English
+  chrome with localised content, which is correct but not complete.
+- No pagination. At 78 attributes the full list is fine; a catalog in the thousands would want
+  it, and the facet counts already give the shape of the data.
+- Filtering recomputes facet counts per request. Trivial at this size; memoise if it ever
+  shows up in a profile, not before.
+
 ## Candidate rules not yet implemented
 
 - translation coverage per item across `documentation` (warning), so gaps are visible

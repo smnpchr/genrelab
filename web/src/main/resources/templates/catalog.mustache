@@ -1,0 +1,62 @@
+{{>header}}
+{{#content}}
+<div class="layout">
+
+  <aside class="filters">
+    <form method="get" action="/catalog" class="search">
+      <input type="search" name="q" value="{{query}}" placeholder="{{chrome.t.search}}" aria-label="{{chrome.t.search}}">
+      <input type="hidden" name="lang" value="{{chrome.lang}}">
+      <button type="submit">{{chrome.t.searchButton}}</button>
+    </form>
+
+    {{#filtered}}<a class="clear" href="{{clearHref}}">{{chrome.t.clearFilters}}</a>{{/filtered}}
+
+    {{#facets}}
+    <section class="facet">
+      <h2>{{label}}</h2>
+      <ul>
+        {{#options}}
+        <li>
+          <a href="{{href}}" class="{{#selected}}selected{{/selected}}">
+            {{#hasIcon}}<span class="icon">{{ref.icon}}</span>{{/hasIcon}}
+            <span class="name">{{ref.label}}</span>
+            <span class="count">{{count}}</span>
+          </a>
+        </li>
+        {{/options}}
+      </ul>
+    </section>
+    {{/facets}}
+  </aside>
+
+  <section class="results">
+    <p class="resultcount">
+      {{#filtered}}<strong>{{shown}}</strong> {{chrome.t.of}} {{total}} {{chrome.t.attributes}}{{/filtered}}{{^filtered}}<strong>{{total}}</strong> {{chrome.t.attributes}}{{/filtered}}
+    </p>
+
+    {{^hasItems}}<p class="empty">{{chrome.t.nothingMatches}}</p>{{/hasItems}}
+
+    <ul class="items">
+      {{#items}}
+      <li class="item">
+        <a class="itemname" href="{{href}}">{{label}}</a>
+        <code class="itemid">{{id}}</code>
+        {{#hasShortText}}<p class="short">{{shortText}}</p>{{/hasShortText}}
+        <p class="meta">
+          {{#entities}}<span class="chip entity">{{label}}</span>{{/entities}}
+          {{#tags}}<span class="chip tag">{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</span>{{/tags}}
+        </p>
+        <p class="lineage">
+          {{#hasSources}}{{#sources}}<span class="chip sys" style="--sys:{{color}}">{{label}}</span>{{/sources}} <span class="arrow">&rarr;</span>{{/hasSources}}
+          <span class="chip sys central">{{chrome.centralSystem.label}}</span>
+          {{#hasOrigins}}{{#origins}}<span class="chip origin">{{label}}</span>{{/origins}}{{/hasOrigins}}
+          {{#hasTargets}}<span class="arrow">&rarr;</span> {{#targets}}<span class="chip sys" style="--sys:{{color}}">{{label}}</span>{{/targets}}{{/hasTargets}}
+        </p>
+      </li>
+      {{/items}}
+    </ul>
+  </section>
+
+</div>
+{{/content}}
+{{>footer}}

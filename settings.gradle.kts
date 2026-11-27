@@ -4,6 +4,7 @@ rootProject.name = "genrelab"
 // behavioural reference for the diagram generators and nothing more; including it would put
 // a build that cannot run back into the critical path. See CLAUDE.md.
 include("model")
+include("web")
 
 dependencyResolutionManagement {
     // Declared once, here, rather than per module: a module cannot quietly add a repository

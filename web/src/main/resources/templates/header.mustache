@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="{{chrome.lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{chrome.homeHref}}">{{chrome.domain.label}}</a>
+  <nav class="mainnav">
+    {{#chrome.nav}}<a href="{{href}}" class="{{#current}}current{{/current}}">{{label}}</a>{{/chrome.nav}}
+  </nav>
+  <div class="spacer"></div>
+  <div class="langs">
+    {{#chrome.languages}}<a href="{{href}}" class="{{#current}}current{{/current}}">{{label}}</a>{{/chrome.languages}}
+  </div>
+</header>
+{{#chrome.hasFindings}}
+<div class="banner {{#chrome.hasErrors}}banner-error{{/chrome.hasErrors}}{{^chrome.hasErrors}}banner-warn{{/chrome.hasErrors}}">
+  {{#chrome.hasErrors}}<strong>{{chrome.errorCount}}</strong> {{chrome.t.errorsInData}}{{/chrome.hasErrors}}{{#chrome.hasWarnings}}{{#chrome.hasErrors}} &middot; {{/chrome.hasErrors}}<strong>{{chrome.warningCount}}</strong> {{chrome.t.warningsInData}}{{/chrome.hasWarnings}}
+</div>
+{{/chrome.hasFindings}}
+<main>

@@ -20,9 +20,13 @@ gate rather than several, so there is no question about what "green" means.
 Useful extras:
 
 ```
+./gradlew :web:run                       # serve data/example on http://127.0.0.1:8080
+./gradlew :web:run --args="--data <dir> --port 9000 --no-cache"
 ./gradlew :model:run --args="validate <data-dir>"
 ./gradlew :model:run --args="migrate <metaData.json> <out.catalog.json> [DOMAIN_ID]"
 ```
+
+`--no-cache` recompiles templates per request, which is what you want while editing them.
 
 ## Layout
 
@@ -35,6 +39,17 @@ model/                 the metamodel: records, loading, validation, migration
   DataDirectory.java   reads a data directory
   LegacyMigration.java converts a 1.x metaData.json
   Cli.java             validate + migrate commands
+  Flows.java           resolving a flow's edge types and entity wildcard
+  CatalogFilter.java   selecting a subset of a catalog
+web/                   the read-only UI and JSON API
+  Server.java          routing on the JDK's own HTTP server
+  Renderer.java        one Page rendered as HTML (Mustache) or JSON
+  CatalogView.java     browse: facets + attribute list
+  ItemView.java        one attribute: documentation and data flow
+  DomainView.java      the vocabulary itself
+  Messages.java        fixed interface wording, per language
+  resources/templates  Mustache templates
+  resources/static     the one stylesheet, served from the jar
 data/minimal/          five items: the migrated 1.x sample, for debugging the loader
 data/example/          ~78 attributes modelled on the MII Kerndatensatz: the dev posture
 legacy-app/            LEGACY GenreLab 1.x (Groovy/Jetty). Reference only -- see below.
@@ -70,12 +85,18 @@ Nothing is ever loaded from a CDN. Reasoning in `docs/ARCHITECTURE.md`.
    iterates what the domain declares. A per-concept code path reintroduces the exact mistake
    this rewrite exists to undo -- 1.x had both the generic loop *and* leftovers like
    `FrontendConstants.KEY_ITEM_ENTITY_CHECKBOX_PATIENT`.
-6. **Every view that serves HTML also serves JSON.** Same view model, two serialisations. This
-   is what keeps a richer frontend (an interactive lineage canvas, say) an addition rather than
-   a rewrite. Do not add an HTML-only endpoint.
+6. **Every view that serves HTML also serves JSON.** A route returns a `Page`, never a string;
+   `Renderer` decides. That is what keeps a richer frontend (an interactive lineage canvas,
+   say) an addition rather than a rewrite. Do not add a route that writes a response directly.
 7. **Nothing is fetched from a CDN at runtime.** Vendor it, commit it, and record where it came
    from. 1.x pulled Font Awesome from `cdnjs.cloudflare.com` on every page; that is the habit
-   being broken.
+   being broken. There is no icon font: icons are the literal glyphs declared in the domain.
+8. **Static assets are classpath resources, never a path from the request.** `StaticFiles`
+   accepts one plain filename with a known extension. 1.x's `ResourceServlet` handed
+   `request.pathInfo` to `new File(...)` and served whatever was above the resource directory.
+9. **Interface wording goes in `Messages`, domain wording in the domain file.** Column headings
+   belong to the application; entity and system names belong to the catalog. Do not put either
+   in the other.
 
 ## Conventions
 

@@ -1,5 +1,7 @@
 package org.genrelab.model;
 
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -34,7 +36,11 @@ public final class Cli {
             """;
 
     public static void main(String[] args) {
-        System.exit(run(args, System.out, System.err));
+        // System.out's encoding comes from the platform locale, which in a container is often
+        // ASCII; catalog text is UTF-8, so set it explicitly rather than mangling umlauts.
+        var out = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
+        var err = new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8);
+        System.exit(run(args, out, err));
     }
 
     /** Separated from {@link #main} so tests can drive it without spawning a JVM. */

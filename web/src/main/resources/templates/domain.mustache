@@ -1,0 +1,98 @@
+{{>header}}
+{{#content}}
+<div class="modelpage">
+
+  <p class="lead">
+    {{chrome.t.declaredInDomain}}
+    <strong>{{itemCount}}</strong> {{chrome.t.documentedFor}}
+    <span class="chip sys central">{{centralSystem.label}}</span>.
+  </p>
+
+  <section>
+    <h2>{{chrome.t.entitiesHeading}}</h2>
+    <ul class="tree">
+      {{#entities}}
+      <li>
+        <a href="{{href}}">{{ref.label}}</a> <span class="count">{{itemCount}}</span>
+        <code class="itemid">{{ref.id}}</code>
+        {{#hasChildren}}
+        <ul>
+          {{#children}}
+          <li>
+            <a href="{{href}}">{{ref.label}}</a> <span class="count">{{itemCount}}</span>
+            <code class="itemid">{{ref.id}}</code>
+            {{#hasChildren}}
+            <ul>
+              {{#children}}
+              <li><a href="{{href}}">{{ref.label}}</a> <span class="count">{{itemCount}}</span>
+                  <code class="itemid">{{ref.id}}</code></li>
+              {{/children}}
+            </ul>
+            {{/hasChildren}}
+          </li>
+          {{/children}}
+        </ul>
+        {{/hasChildren}}
+      </li>
+      {{/entities}}
+    </ul>
+  </section>
+
+  <section>
+    <h2>{{chrome.t.systemsHeading}}</h2>
+    <table>
+      <thead><tr><th>{{chrome.t.system}}</th><th>{{chrome.t.attributes}}</th><th>{{chrome.t.inbound}}</th><th>{{chrome.t.outbound}}</th></tr></thead>
+      <tbody>
+        {{#systems}}
+        <tr>
+          <td>
+            <a href="{{href}}"><span class="chip sys" style="--sys:{{ref.color}}">{{ref.label}}</span></a>
+            {{#central}}<span class="badge">{{chrome.t.documentedSystem}}</span>{{/central}}
+          </td>
+          <td>{{itemCount}}</td>
+          <td>{{inbound}}</td>
+          <td>{{outbound}}</td>
+        </tr>
+        {{/systems}}
+      </tbody>
+    </table>
+  </section>
+
+  <div class="columns">
+    <section>
+      <h2>{{chrome.t.tagsHeading}}</h2>
+      <ul class="plain">
+        {{#tags}}
+        <li><a href="{{href}}">{{#ref.hasIcon}}{{ref.icon}} {{/ref.hasIcon}}{{ref.label}}</a>
+            <span class="count">{{count}}</span></li>
+        {{/tags}}
+      </ul>
+    </section>
+
+    <section>
+      <h2>{{chrome.t.transferModesHeading}}</h2>
+      <ul class="plain">
+        {{#transferModes}}
+        <li><a href="{{href}}">{{ref.label}}</a> <span class="count">{{count}}</span></li>
+        {{/transferModes}}
+      </ul>
+    </section>
+
+    <section>
+      <h2>{{chrome.t.edgeTypesHeading}}</h2>
+      <ul class="plain">
+        {{#edgeTypes}}<li>{{ref.label}} <span class="count">{{count}}</span></li>{{/edgeTypes}}
+      </ul>
+    </section>
+
+    <section>
+      <h2>{{chrome.t.docTypesHeading}}</h2>
+      <ul class="plain">
+        {{#docTypes}}<li>{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</li>{{/docTypes}}
+      </ul>
+    </section>
+  </div>
+
+</div>
+{{/content}}
+{{>footer}}

@@ -6,6 +6,7 @@ java = "21"
 plantuml = "1.2024.8"
 jackson = "2.18.2"
 junit = "5.11.4"
+jmustache = "1.16"
 
 [libraries]
 plantuml = { module = "net.sourceforge.plantuml:plantuml", version.ref = "plantuml" }
@@ -13,3 +14,4 @@ jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", ver
 jackson-yaml = { module = "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml", version.ref = "jackson" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+jmustache = { module = "com.samskivert:jmustache", version.ref = "jmustache" }

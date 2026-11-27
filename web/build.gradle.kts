@@ -1,0 +1,49 @@
+plugins {
+    `java-library`
+    application
+}
+
+group = "org.genrelab"
+version = "2.0.0-SNAPSHOT"
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(libs.versions.java.get())
+    }
+}
+
+dependencies {
+    implementation(project(":model"))
+    implementation(libs.jackson.databind)
+
+    // Logic-less templates, one jar with no transitive dependencies. Logic-less on purpose:
+    // anything a template cannot express has to live in a view model, where it is testable.
+    implementation(libs.jmustache)
+
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.launcher)
+}
+
+application {
+    mainClass = "org.genrelab.web.Main"
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+}
+
+tasks.test {
+    useJUnitPlatform()
+    testLogging { events("failed") }
+    systemProperty(
+        "genrelab.dataDir",
+        rootProject.layout.projectDirectory.dir("data").asFile.absolutePath,
+    )
+}
+
+/** `./gradlew :web:run` serves data/example on http://127.0.0.1:8080 by default. */
+tasks.named<JavaExec>("run") {
+    workingDir = rootProject.layout.projectDirectory.asFile
+    args("--data", "data/example")
+}

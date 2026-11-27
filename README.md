@@ -7,9 +7,10 @@ Written for biobanking -- patients, samples, aliquots, diagnoses, consent -- but
 itself is data, so it describes any domain with the same shape: things, attributes of those
 things, and systems those attributes move between.
 
-> **Status: rewrite in progress.** The metamodel (`model/`) is current and tested. The HTTP
-> layer, the UI and the diagrams are not built yet; `legacy-app/` is the 1.x Groovy prototype,
-> kept as a reference. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the plan.
+> **Status: rewrite in progress.** The metamodel (`model/`) and a read-only browse UI with a
+> JSON API (`web/`) are current and tested. Diagrams and editing are not built yet;
+> `legacy-app/` is the 1.x Groovy prototype, kept as a reference. See
+> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the plan.
 
 ## Quick start
 
@@ -17,8 +18,14 @@ Needs a JDK 21. Nothing else -- no Node, no npm, no database, no Graphviz.
 
 ```bash
 ./gradlew check                                        # compile + tests + validate the fixtures
+./gradlew :web:run                                     # browse at http://127.0.0.1:8080
 ./gradlew :model:run --args="validate data/example"    # validate one data directory
 ```
+
+The browse UI gives you faceted filtering over entity, tag, system and transfer mode,
+full-text search, an attribute page showing where each value comes from and goes to, and a
+page describing the domain's own vocabulary. Every one of those URLs also serves JSON --
+append `?format=json` or send `Accept: application/json`.
 
 ## What it models
 
