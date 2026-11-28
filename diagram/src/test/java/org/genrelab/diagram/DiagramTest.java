@@ -274,6 +274,66 @@ class DiagramTest {
         assertFalse(source.contains("as SYS_KIS "), "KIS has no outbound flows to draw");
     }
 
+    /** The PlantUML block opened by a line containing {@code header}, up to its closing brace. */
+    private static String block(String source, String header) {
+        var lines = source.lines().toList();
+        var start = -1;
+        for (var i = 0; i < lines.size(); i++) {
+            if (lines.get(i).contains(header)) {
+                start = i;
+                break;
+            }
+        }
+        assertTrue(start >= 0, "no block " + header + " in\n" + source);
+        var depth = 0L;
+        var out = new StringBuilder();
+        for (var i = start; i < lines.size(); i++) {
+            var line = lines.get(i);
+            out.append(line).append('\n');
+            depth += line.chars().filter(c -> c == '{').count() - line.chars().filter(c -> c == '}').count();
+            if (depth == 0 && i > start) {
+                break;
+            }
+        }
+        return out.toString();
+    }
+
+    @Test
+    @DisplayName("what is typed into the KIS sits inside the KIS, with no arrow of its own")
+    void originInAnotherSystem() {
+        var source = DIAGRAMS.source(asking(DiagramKind.FLOW, null, null, "KIS"));
+        var kis = block(source, "as SYS_KIS ");
+
+        assertTrue(kis.contains("as SYS_KIS_MANUAL_IN "), "a manual-input folder inside the KIS");
+        assertTrue(kis.contains(CONTEXT.itemLabel(CONTEXT.catalog().items().stream()
+                .filter(i -> i.id().equals("ENC_WARD")).findFirst().orElseThrow(), "de")));
+        assertFalse(source.contains("CENTRAL <-- SYS_KIS_MANUAL_IN"), "nothing moves, so no arrow");
+        assertTrue(source.contains("CENTRAL <-- SYS_KIS_IN "), "the transfer keeps its arrow");
+    }
+
+    @Test
+    @DisplayName("the documented system's own origins are listed inside it, not as a bare note")
+    void originInDocumentedSystem() {
+        var source = DIAGRAMS.source(asking(DiagramKind.FLOW, null, null, "BIOBANK_LIMS"));
+        var central = block(source, "as CENTRAL ");
+
+        assertTrue(central.contains("as CENTRAL_MANUAL_IN "));
+        assertTrue(central.contains("as CENTRAL_DERIVED "));
+        assertFalse(source.contains("note "), "the attribute-less note is gone");
+        assertTrue(DIAGRAMS.svg(asking(DiagramKind.FLOW, null, null, "BIOBANK_LIMS")).startsWith("<svg"));
+    }
+
+    @Test
+    @DisplayName("asking for manual input shows every system it happens in, and nothing else")
+    void manualInputAcrossSystems() {
+        var source = DIAGRAMS.source(asking(DiagramKind.FLOW, null, "MANUAL_IN"));
+        assertTrue(source.contains("as CENTRAL_MANUAL_IN "));
+        assertTrue(source.contains("as SYS_KIS_MANUAL_IN "));
+        assertFalse(source.contains("as SYS_KIS_IN "), "no transfers when only manual input is asked for");
+        assertFalse(source.contains("CENTRAL <--"), "and so no arrows");
+        assertTrue(DIAGRAMS.svg(asking(DiagramKind.FLOW, null, "MANUAL_IN")).startsWith("<svg"));
+    }
+
     @Test
     @DisplayName("a pastel marker is darkened until it is visible, a strong one is kept")
     void markerColours() {

@@ -259,13 +259,16 @@ class DiagramRouteTest {
     }
 
     @Test
-    @DisplayName("the flow page offers systems and modes only, never the documented system")
+    @DisplayName("the flow page offers systems and modes only, the documented system first")
     void flowSidebar() throws Exception {
         var content = content("/flow");
         assertFalse(content.has("facets"), "entity and tag filters do not apply to the flow");
         var offered = new ArrayList<String>();
         content.get("systems").forEach(c -> offered.add(c.get("system").get("id").asText()));
-        assertFalse(offered.contains("BIOBANK_LIMS"), "the documented system is always drawn");
+        // The documented system is offered first and flagged: ticking it asks for what
+        // originates in it, which no arrow can show.
+        assertEquals("BIOBANK_LIMS", offered.get(0));
+        assertTrue(content.get("systems").get(0).get("central").asBoolean());
         assertTrue(offered.containsAll(List.of("KIS", "LIS", "DIZ", "FDPG")), offered.toString());
     }
 

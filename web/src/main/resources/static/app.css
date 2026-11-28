@@ -148,6 +148,7 @@ th, td { padding: .4rem .5rem; border-bottom: 1px solid var(--border); vertical-
 td.arrow { font-size: 1.1rem; text-align: center; }
 tr.flow-in td.arrow { color: #2f9e44; }
 tr.flow-out td.arrow { color: #e8590c; }
+tr.flow-origin td.arrow { color: var(--muted); font-size: .8rem; }
 
 dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: 0; }
 dt { color: var(--muted); }

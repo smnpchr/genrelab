@@ -191,7 +191,7 @@ public final class Validator {
             }
 
             var declared = new HashSet<>(item.entities());
-            validateFlows(found, item, at, index, declared);
+            validateFlows(found, item, at, index, declared, domain);
             validateDocumentation(found, item, at, index, declared, domain);
         }
 
@@ -203,7 +203,8 @@ public final class Validator {
             Catalog.Item item,
             String at,
             DomainIndex index,
-            Set<String> declared) {
+            Set<String> declared,
+            Domain domain) {
 
         for (var j = 0; j < item.flows().size(); j++) {
             var flow = item.flows().get(j);
@@ -236,6 +237,28 @@ public final class Validator {
                                      + "(declares: %s) -- this flow can never render")
                                     .formatted(entity, item.id(), String.join(", ", item.entities())));
                 }
+            }
+        }
+
+        // C13 -- a value typed into or computed in another system, which then never reaches the
+        // documented system, is documented as originating somewhere it has no route from.
+        // Usually the inbound flow has not been entered yet: incomplete, so a warning.
+        for (var j = 0; j < item.flows().size(); j++) {
+            var flow = item.flows().get(j);
+            var mode = index.transferModes().get(flow.mode());
+            if (mode == null || !mode.origin() || flow.system().equals(domain.centralSystem())) {
+                continue;
+            }
+            var arrives = item.flows().stream().anyMatch(other -> {
+                var otherMode = index.transferModes().get(other.mode());
+                return other.system().equals(flow.system())
+                        && otherMode != null && !otherMode.origin()
+                        && otherMode.direction() == Direction.IN;
+            });
+            if (!arrives) {
+                found.warn("C13", "%s.flows[%d]".formatted(at, j),
+                        "item '%s' originates in '%s' (%s) but has no inbound flow from it"
+                                .formatted(item.id(), flow.system(), flow.mode()));
             }
         }
 

@@ -72,9 +72,12 @@ public final class FlowView {
         }
 
         var items = model.catalog().items();
-        var systems = model.domain().systems().stream()
-                // The documented system is always in the middle; it is not something to pick.
-                .filter(system -> !system.id().equals(central))
+        // The documented system is always drawn. Ticking it as well asks for what originates
+        // in it -- manual input, derived values -- which is the one thing it cannot show
+        // through an arrow; listed first, because it is the centre of the picture.
+        var ordered = new java.util.ArrayList<>(model.domain().systems());
+        ordered.sort(java.util.Comparator.comparing(system -> !system.id().equals(central)));
+        var systems = ordered.stream()
                 .map(system -> new SystemChoice(
                         model.system(system.id(), lang),
                         system.color(),
@@ -83,7 +86,8 @@ public final class FlowView {
                                         && (q.mode() == null || f.mode().equals(q.mode()))))
                                 .count(),
                         q.systems().contains(system.id()),
-                        q.toggleSystem(system.id()).href()))
+                        q.toggleSystem(system.id()).href(),
+                        system.id().equals(central)))
                 .toList();
 
         var modes = model.domain().transferModes().stream()

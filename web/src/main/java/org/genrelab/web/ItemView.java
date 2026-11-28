@@ -128,11 +128,13 @@ public final class ItemView {
         for (var flow : item.flows()) {
             var modeDef = model.index().transferModes().get(flow.mode());
             var direction = modeDef == null ? Direction.NONE : modeDef.direction();
+            // An origin does not move anywhere, so it gets no arrow: a dot for "starts here".
+            var origin = modeDef != null && modeDef.origin();
 
             rows.add(new FlowRow(
                     model.transferMode(flow.mode(), lang),
-                    direction.name().toLowerCase(java.util.Locale.ROOT),
-                    switch (direction) {
+                    origin ? "origin" : direction.name().toLowerCase(java.util.Locale.ROOT),
+                    origin ? "●" : switch (direction) {
                         case IN -> "←";
                         case OUT -> "→";
                         case NONE -> "·";
@@ -143,8 +145,10 @@ public final class ItemView {
                     Flows.resolvedEntities(flow, item).stream().map(e -> model.entity(e, lang)).toList(),
                     flow.entities().isEmpty()));
         }
-        // Group by direction so inbound and outbound read as two blocks, then by system.
-        rows.sort(java.util.Comparator.comparing(FlowRow::direction).thenComparing(r -> r.system().label()));
+        // Read in the order a value lives: where it starts, how it arrives, where it goes.
+        var order = List.of("origin", "in", "none", "out");
+        rows.sort(java.util.Comparator.<FlowRow>comparingInt(r -> order.indexOf(r.direction()))
+                .thenComparing(r -> r.system().label()));
         return List.copyOf(rows);
     }
 

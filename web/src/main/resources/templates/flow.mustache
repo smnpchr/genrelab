@@ -11,7 +11,7 @@
           <a href="{{href}}" class="toggle {{#selected}}selected{{/selected}}" aria-pressed="{{#selected}}true{{/selected}}{{^selected}}false{{/selected}}">
             <span class="check" aria-hidden="true"></span>
             <span class="swatch" style="--sys:{{system.color}}" aria-hidden="true"></span>
-            <span class="name">{{system.label}}</span>
+            <span class="name">{{system.label}}{{#central}} <span class="badge">{{chrome.t.documentedSystem}}</span>{{/central}}</span>
             <span class="count">{{count}}</span>
           </a>
         </li>

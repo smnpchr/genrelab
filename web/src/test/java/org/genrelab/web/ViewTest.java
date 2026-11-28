@@ -226,4 +226,15 @@ class ViewTest {
     private static void assertNotEquals(Object a, Object b) {
         org.junit.jupiter.api.Assertions.assertNotEquals(a, b);
     }
+
+    @Test
+    @DisplayName("an origin flow on the item page has no arrow and comes first")
+    void originRow() {
+        var model = AppModel.load(DATA.resolve("example"));
+        var content = (ItemView.Content) ItemView.build(model, model.item("ENC_WARD"), "de").content();
+        var first = content.flows().get(0);
+        assertEquals("origin", first.direction());
+        assertEquals("KIS", first.system().id());
+        assertEquals("MANUAL_IN", first.mode().id());
+    }
 }

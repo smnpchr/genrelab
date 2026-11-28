@@ -10,5 +10,7 @@ package org.genrelab.web;
  * @param marker the colour its marker is drawn in, which differs from the declared colour
  *     for pastels; see {@link org.genrelab.diagram.Colors#marker}
  * @param count attributes that move to or from it, in the current selection
+ * @param central whether it is the documented system, which the page labels as such
  */
-public record SystemChoice(Ref system, String marker, int count, boolean selected, String href) {}
+public record SystemChoice(
+        Ref system, String marker, int count, boolean selected, String href, boolean central) {}

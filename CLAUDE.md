@@ -90,7 +90,7 @@ Nothing is ever loaded from a CDN. Reasoning in `docs/ARCHITECTURE.md`.
 
 ## Rules that are not negotiable
 
-1. **Rule codes in `Rules.java` are permanent.** `D1`..`D9` and `C1`..`C12` appear in tests, in
+1. **Rule codes in `Rules.java` are permanent.** `D1`..`D10` and `C1`..`C13` appear in tests, in
    CI output and in commit messages. Add new codes; never renumber or reuse one. Retire a rule
    by leaving its entry in `Rules.java` with a note rather than deleting it.
 2. **Errors block, warnings do not.** A rule is an error when the data cannot work (a reference

@@ -169,7 +169,8 @@ public final class DiagramView {
                                 .filter(i -> i.flows().stream().anyMatch(f -> f.system().equals(system.id())))
                                 .count(),
                         q.systems().contains(system.id()),
-                        q.toggleSystem(system.id()).href()))
+                        q.toggleSystem(system.id()).href(),
+                        system.id().equals(model.domain().centralSystem())))
                 .filter(choice -> choice.count() > 0 || choice.selected())
                 .toList();
     }

@@ -136,10 +136,16 @@ transferModes:
   - id: MANUAL_IN
     label: { de: Manuelle Eingabe, en: Manual input }
     direction: in
+    origin: true
+    # An origin, not a transfer: the flow names the system the value is typed *into*. That can
+    # be the LIMS itself or any other system -- a ward typed into the KIS and then sent over
+    # HL7 is MANUAL_IN on the KIS plus IN on the KIS. "Copied by hand from the KIS into the
+    # LIMS" would be a transfer, and is not what this mode means.
 
   - id: DERIVED
     label: { de: Abgeleitet, en: Derived }
     direction: none
+    origin: true
     # Computed inside the documented system rather than transferred, e.g. a pseudonym or an
     # aliquot count. Modelled because "where does this come from" has a third answer besides
     # "another system" and "a human".
