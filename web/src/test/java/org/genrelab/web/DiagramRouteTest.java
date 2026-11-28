@@ -342,6 +342,44 @@ class DiagramRouteTest {
         assertEquals(offered, content("/diagrams?sys=KIS&tm=MANUAL_IN").get("systems").size());
     }
 
+    @Test
+    @DisplayName("a mode left in the URL with no system ticked does not narrow the counts")
+    void strayModeIgnored() throws Exception {
+        var plain = content("/diagrams").get("systems");
+        var stray = content("/diagrams?tm=MANUAL_IN").get("systems");
+        assertEquals(plain, stray);
+        // And ticking a system from there does not bring the stray mode back.
+        for (var choice : stray) {
+            assertFalse(choice.get("href").asText().contains("tm="), choice.get("href").asText());
+        }
+    }
+
+    @Test
+    @DisplayName("the counts follow the focused entities: what the trees on screen mark")
+    void countsFollowFocus() throws Exception {
+        var model = AppModel.load(ViewTest.DATA.resolve("example"));
+        var tree = new java.util.HashSet<String>();
+        var pending = new java.util.ArrayDeque<>(List.of("PATIENT"));
+        while (!pending.isEmpty()) {
+            var e = pending.pop();
+            if (tree.add(e)) {
+                pending.addAll(model.index().children().getOrDefault(e, List.of()));
+            }
+        }
+        var expected = model.catalog().items().stream()
+                .filter(i -> i.entities().stream().anyMatch(tree::contains))
+                .filter(i -> i.flows().stream().anyMatch(f -> f.system().equals("KIS")))
+                .count();
+
+        var focused = count(content("/diagrams?sys=KIS&entity=PATIENT").get("systems"), "KIS");
+        assertEquals(expected, focused);
+        assertTrue(focused < count(content("/diagrams?sys=KIS").get("systems"), "KIS"),
+                "focusing one tree counts less than all of them");
+        // The list offered stays the same.
+        assertEquals(content("/diagrams").get("systems").size(),
+                content("/diagrams?entity=PATIENT").get("systems").size());
+    }
+
     private static long count(com.fasterxml.jackson.databind.JsonNode systems, String id) {
         for (var choice : systems) {
             if (choice.get("system").get("id").asText().equals(id)) {

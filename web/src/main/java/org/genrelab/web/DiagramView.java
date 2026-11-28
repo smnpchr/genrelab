@@ -8,6 +8,8 @@ import org.genrelab.diagram.DiagramKind;
 import org.genrelab.diagram.DiagramSpec;
 import org.genrelab.diagram.Diagrams;
 import org.genrelab.diagram.PlantUml;
+import org.genrelab.model.Catalog;
+import org.genrelab.model.Flows;
 
 /**
  * The attribute diagrams, and the application's home page.
@@ -101,8 +103,11 @@ public final class DiagramView {
 
     public static Page build(AppModel model, Diagrams diagrams, DiagramQuery query) {
         var lang = model.resolveLang(query.lang());
+        // Modes narrow the marked systems and are only shown once one is marked. A URL with
+        // modes and no system -- hand-edited, or an old bookmark -- would narrow the counts
+        // with no visible mode to explain it or untick, so they go, as toggleSystem drops them.
         var q = new DiagramQuery(query.kind(), roots(model, query.entities()), query.filter(),
-                query.systems(), query.modes(), lang);
+                query.systems(), query.systems().isEmpty() ? List.of() : query.modes(), lang);
         var t = Messages.forLang(lang);
         var roots = model.index().roots();
 
@@ -182,21 +187,59 @@ public final class DiagramView {
         return items;
     }
 
+    /**
+     * The systems the sidebar offers, each with how many attributes the diagrams on screen
+     * mark for it.
+     *
+     * <p>Which systems are offered depends on the filter alone: ticking a mode or focusing an
+     * entity should not make systems vanish from the list being picked from. The count follows
+     * everything that narrows the picture -- the filter, the selected modes, and the focused
+     * root entities -- so it is the number of attributes marked on screen. It once ignored the
+     * focus, and showed 29 for the KIS beside a Person tree marking 9.
+     */
     private static List<SystemChoice> systems(AppModel model, DiagramQuery q, String lang) {
-        var items = q.filter().apply(model.catalog());
+        var filtered = q.filter().apply(model.catalog());
+        var drawn = q.focused() ? inTrees(model, filtered, q.entities()) : filtered;
         return model.domain().systems().stream()
-                // Which systems are offered does not depend on the modes, only the counts do:
-                // ticking a mode should not make systems vanish from the list being picked from.
                 .filter(system -> q.systems().contains(system.id())
-                        || SystemChoice.count(items, system.id(), java.util.List.of()) > 0)
+                        || SystemChoice.count(filtered, system.id(), List.of()) > 0)
                 .map(system -> new SystemChoice(
                         model.system(system.id(), lang),
                         Colors.marker(system.color()),
-                        SystemChoice.count(items, system.id(), q.modes()),
+                        SystemChoice.count(drawn, system.id(), q.modes()),
                         q.systems().contains(system.id()),
                         q.toggleSystem(system.id()).href(),
                         system.id().equals(model.domain().centralSystem())))
                 .toList();
+    }
+
+    /**
+     * The items as the given root entities' trees draw them: only the entities inside those
+     * trees, and only the flows that apply to one of them. A flow scoped to an entity outside
+     * the trees marks nothing there, so it must not count either.
+     */
+    static List<Catalog.Item> inTrees(AppModel model, List<Catalog.Item> items, List<String> roots) {
+        var inside = new java.util.HashSet<String>();
+        var pending = new java.util.ArrayDeque<>(roots);
+        while (!pending.isEmpty()) {
+            var entity = pending.pop();
+            if (inside.add(entity)) {
+                pending.addAll(model.index().children().getOrDefault(entity, List.of()));
+            }
+        }
+        var out = new ArrayList<Catalog.Item>();
+        for (var item : items) {
+            var entities = item.entities().stream().filter(inside::contains).toList();
+            if (entities.isEmpty()) {
+                continue;
+            }
+            var flows = item.flows().stream()
+                    .filter(flow -> entities.stream().anyMatch(e -> Flows.appliesTo(flow, item, e)))
+                    .toList();
+            out.add(new Catalog.Item(item.id(), item.label(), item.aliases(), entities, item.tags(),
+                    item.documentation(), flows, item.meta()));
+        }
+        return List.copyOf(out);
     }
 
     /** The state the search box must carry, so searching does not reset everything else. */
