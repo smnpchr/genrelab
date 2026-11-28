@@ -60,6 +60,12 @@ public final class Messages {
                     "diagramFailed", "Das Diagramm konnte nicht erzeugt werden. Details stehen im Log.",
                     "downloadSvg", "SVG",
                     "showSource", "PlantUML-Quelltext",
+                                        "bulk", "Mehrfachzuweisung",
+                    "applyTo", "Anwenden auf",
+                    "selected", "ausgewählte",
+                    "allMatching", "alle {n} der aktuellen Auswahl",
+                    "bulkApplied", "{n} Attribut(e) geändert.",
+                    "nothingSelected", "Nichts ausgewählt.",
                     "documentation", "Dokumentation",
                     "edit", "Bearbeiten",
                     "newAttribute", "Neues Attribut",
@@ -109,10 +115,70 @@ public final class Messages {
                     "nothingHereFor", "Nothing here for",
                     "backToList", "Back to the attribute list",
                     "errorsInData", "error(s) in the loaded data",
-                    "warningsInData", "warning(s) in the loaded data"));
+                    "warningsInData", "warning(s) in the loaded data",
+                    "diagrams", "Diagrams",
+                    "diagram.wbs", "Structure",
+                    "diagram.mindmap", "Mind map",
+                    "diagram.json", "JSON",
+                    "diagram.flow", "Data flow",
+                    "highlight", "Colour by",
+                    "clearHighlight", "Clear colouring",
+                    "nothingToDraw", "Nothing to draw for this selection.",
+                    "diagramFailed", "The diagram could not be generated. Details are in the log.",
+                    "downloadSvg", "SVG",
+                    "showSource", "PlantUML source",
+                    "bulk", "Bulk assignment",
+                    "applyTo", "Apply to",
+                    "selected", "ticked",
+                    "allMatching", "all {n} matching the filter",
+                    "bulkApplied", "{n} attribute(s) changed.",
+                    "nothingSelected", "Nothing was selected.",
+                    "documentation", "Documentation",
+                    "edit", "Edit",
+                    "newAttribute", "New attribute",
+                    "save", "Save",
+                    "cancel", "Cancel",
+                    "delete", "Delete",
+                    "add", "Add",
+                    "identifier", "Identifier",
+                    "label", "Label",
+                    "aliases", "Aliases",
+                    "aliasesHint", "comma separated",
+                    "saved", "Saved.",
+                    "deleted", "Attribute deleted.",
+                    "readOnly", "This server is read-only. Start it with --writable to edit.",
+                    "conflict", "The file changed in the meantime. Please reload.",
+                    "invalid", "Not saved: the change would break these rules.",
+                    "wildcardHint", "empty = every entity the attribute declares"));
 
+    /**
+     * Wording for a language: the English set with that language's overrides applied.
+     *
+     * <p>Layered rather than independent so a key added to one language cannot be missing
+     * from another -- a null from this map reaches a template as a blank or, worse, an NPE in
+     * code that formats it. English is the base because it is the one set that is complete.
+     */
     public static Map<String, String> forLang(String lang) {
-        return BY_LANG.getOrDefault(lang, BY_LANG.get("en"));
+        return COMPLETE.getOrDefault(lang, COMPLETE.get("en"));
+    }
+
+    /** The declared languages, for tests and for anyone adding one. */
+    public static java.util.Set<String> languages() {
+        return COMPLETE.keySet();
+    }
+
+    /** English first, then each language layered over it; see {@link #forLang}. */
+    private static final Map<String, Map<String, String>> COMPLETE = complete();
+
+    private static Map<String, Map<String, String>> complete() {
+        var english = BY_LANG.get("en");
+        var out = new LinkedHashMap<String, Map<String, String>>();
+        BY_LANG.forEach((lang, overrides) -> {
+            var merged = new LinkedHashMap<>(english);
+            merged.putAll(overrides);
+            out.put(lang, Map.copyOf(merged));
+        });
+        return Map.copyOf(out);
     }
 
     private static Map<String, String> build(String... pairs) {

@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import org.genrelab.diagram.DiagramKind;
@@ -22,6 +23,7 @@ import org.genrelab.model.CatalogFilter;
 import org.genrelab.model.Catalog;
 import org.genrelab.model.CatalogEdit;
 import org.genrelab.model.DataDirectory;
+import org.genrelab.model.Finding;
 
 /**
  * The HTTP layer, on the JDK's own server.
@@ -225,6 +227,12 @@ public final class Server implements AutoCloseable {
         var lang = snapshot.resolveLang(firstOf(form, params, "lang"));
         var t = Messages.forLang(lang);
 
+        // Before the per-item branch: "/items/bulk" is an operation, not an attribute id.
+        if (path.equals("/items/bulk")) {
+            bulk(exchange, form, snapshot, lang, t);
+            return;
+        }
+
         var creating = path.equals("/items");
         if (!creating && !path.startsWith("/items/")) {
             send(exchange, 405, "text/plain; charset=utf-8",
@@ -321,6 +329,95 @@ public final class Server implements AutoCloseable {
         }
     }
 
+    /**
+     * Apply one change to many attributes at once.
+     *
+     * <p>The selection is either the boxes that were ticked, or everything the current filter
+     * matches -- recomputed here from the filter rather than trusted from the form, so
+     * "all 23 matching" means the 23 the server can see and not whatever a stale page sent.
+     */
+    private void bulk(
+            HttpExchange exchange,
+            Map<String, List<String>> form,
+            AppModel snapshot,
+            String lang,
+            Map<String, String> t)
+            throws IOException {
+
+        var filter = new CatalogFilter(
+                first(form, "q"),
+                first(form, "entity"),
+                new java.util.LinkedHashSet<>(form.getOrDefault("tag", List.of())),
+                first(form, "system"),
+                first(form, "mode"));
+
+        var ids = "filtered".equals(first(form, "scope"))
+                ? filter.apply(snapshot.catalog()).stream().map(Catalog.Item::id)
+                        .collect(java.util.stream.Collectors.toSet())
+                : Set.copyOf(form.getOrDefault("item", List.of()));
+
+        var action = first(form, "action");
+        var tag = first(form, "bulkTag");
+        var mode = first(form, "bulkMode");
+        var system = first(form, "bulkSystem");
+
+        java.util.function.UnaryOperator<Catalog> edit = switch (action == null ? "" : action) {
+            case "addTag" -> catalog -> CatalogEdit.addTag(catalog, ids, tag);
+            case "removeTag" -> catalog -> CatalogEdit.removeTag(catalog, ids, tag);
+            case "addFlow" -> catalog -> CatalogEdit.addFlow(catalog, ids, mode, system);
+            case "removeFlow" -> catalog -> CatalogEdit.removeFlow(catalog, ids, mode, system);
+            default -> null;
+        };
+
+        if (edit == null) {
+            send(exchange, 400, "text/plain; charset=utf-8", "unknown action".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+
+        var back = Links.catalog(filter, lang);
+        if (ids.isEmpty()) {
+            redirect(exchange, Links.withParam(back, "m", "nothingSelected"));
+            return;
+        }
+
+        var summary = switch (action) {
+            case "addTag" -> "tag %d attribute(s) with %s".formatted(ids.size(), tag);
+            case "removeTag" -> "remove tag %s from %d attribute(s)".formatted(tag, ids.size());
+            case "addFlow" -> "add flow %s/%s to %d attribute(s)".formatted(mode, system, ids.size());
+            default -> "remove flow %s/%s from %d attribute(s)".formatted(mode, system, ids.size());
+        };
+
+        // One validation and one write for the whole batch, so a bulk change is one commit
+        // and one all-or-nothing decision rather than thirty partial ones.
+        var before = snapshot.catalog();
+        var outcome = editor.apply(summary, edit);
+
+        switch (outcome) {
+            case CatalogEditor.Outcome.Saved saved -> {
+                var changed = CatalogEdit.changedItems(before, saved.model().catalog());
+                redirect(exchange, Links.withParam(
+                        Links.withParam(back, "m", "bulkApplied"), "n", String.valueOf(changed)));
+                if (saved.note() != null) {
+                    System.err.printf("git: %s%n", saved.note());
+                }
+            }
+            case CatalogEditor.Outcome.Invalid invalid -> {
+                System.err.printf("bulk rejected: %s%n", Finding.format(invalid.errors()));
+                send(exchange, 422, "text/plain; charset=utf-8",
+                        (t.get("invalid") + "\n" + Finding.format(invalid.errors()))
+                                .getBytes(StandardCharsets.UTF_8));
+            }
+            case CatalogEditor.Outcome.Conflict conflict -> {
+                System.err.printf("write conflict: %s%n", conflict.message());
+                send(exchange, 409, "text/plain; charset=utf-8",
+                        t.get("conflict").getBytes(StandardCharsets.UTF_8));
+            }
+            case CatalogEditor.Outcome.ReadOnly ignored ->
+                send(exchange, 403, "text/plain; charset=utf-8",
+                        t.get("readOnly").getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
     private static String firstOf(Map<String, List<String>> a, Map<String, List<String>> b, String key) {
         var value = first(a, key);
         return value != null ? value : first(b, key);
@@ -387,7 +484,7 @@ public final class Server implements AutoCloseable {
 
     private void respond(HttpExchange exchange, Map<String, List<String>> params, Page page, int status)
             throws IOException {
-        var notice = noticeFor(first(params, "m"), page.chrome().t());
+        var notice = noticeFor(first(params, "m"), first(params, "n"), page.chrome().t());
         var decorated = decorate(page, notice, editor.isWritable());
         var json = renderer.wantsJson(exchange.getRequestHeaders().getFirst("Accept"), first(params, "format"));
         send(exchange, status, renderer.contentType(json), renderer.render(decorated, json));
@@ -403,6 +500,15 @@ public final class Server implements AutoCloseable {
      */
     private static String noticeFor(String key, Map<String, String> t) {
         return key == null ? null : t.get(key);
+    }
+
+    /** Like {@link #noticeFor}, but fills in how many attributes a bulk edit touched. */
+    private static String noticeFor(String key, String count, Map<String, String> t) {
+        var message = noticeFor(key, t);
+        if (message == null || count == null) {
+            return message;
+        }
+        return message.replace("{n}", count);
     }
 
     private static void redirect(HttpExchange exchange, String location) throws IOException {

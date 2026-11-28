@@ -1,3621 +1,2557 @@
 {
-  "domain": "MII_BIOBANK",
-  "schemaVersion": 1,
-  "items": [
-    {
-      "id": "PATIENT_ID",
-      "label": {
-        "de": "Patienten-Identifikator",
-        "en": "Patient identifier"
-      },
-      "aliases": [
-        "PID",
-        "Patientennummer"
-      ],
-      "entities": [
-        "PATIENT"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "IDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Lokaler Identifikator des Patienten im KIS"
-        },
-        {
-          "lang": "en",
-          "type": "DESC_SHORT",
-          "value": "Local patient identifier in the hospital information system"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Patient.identifier (Typ MR)"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Verlässt den Standort nie unpseudonymisiert."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "PSEUDONYM_SERVICE",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PAT_NAME_FAMILY",
-      "label": {
-        "de": "Familienname",
-        "en": "Family name"
-      },
-      "entities": [
-        "PATIENT"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "IDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Nachname des Patienten"
-        },
-        {
-          "lang": "en",
-          "type": "DESC_SHORT",
-          "value": "Patient's family name"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Patient.name.family"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "PSEUDONYM_SERVICE",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PAT_NAME_GIVEN",
-      "label": {
-        "de": "Vorname",
-        "en": "Given name"
-      },
-      "entities": [
-        "PATIENT"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "IDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Vorname des Patienten"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Patient.name.given"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "PSEUDONYM_SERVICE",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PAT_BIRTH_DATE",
-      "label": {
-        "de": "Geburtsdatum",
-        "en": "Date of birth"
-      },
-      "entities": [
-        "PATIENT"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "IDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Geburtsdatum; im Forschungsdatensatz meist auf das Jahr reduziert"
-        },
-        {
-          "lang": "en",
-          "type": "DESC_SHORT",
-          "value": "Date of birth; usually reduced to the year for research use"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Patient.birthDate"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Die Reduktion auf das Geburtsjahr geschieht im DIZ, nicht hier."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "PSEUDONYM_SERVICE",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PAT_GENDER",
-      "label": {
-        "de": "Administratives Geschlecht",
-        "en": "Administrative gender"
-      },
-      "entities": [
-        "PATIENT"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Verwaltungsgeschlecht"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "HL7 administrative-gender, erweitert um 'divers' und 'unbestimmt'"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Patient.gender"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PAT_POSTAL_CODE",
-      "label": {
-        "de": "Postleitzahl",
-        "en": "Postal code"
-      },
-      "entities": [
-        "PATIENT"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "IDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Postleitzahl des Wohnorts"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Patient.address.postalCode"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Für regionale Auswertungen häufig auf drei Stellen gekürzt."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PAT_INSURANCE_NUMBER",
-      "label": {
-        "de": "Krankenversichertennummer",
-        "en": "Health insurance number"
-      },
-      "aliases": [
-        "KVNR"
-      ],
-      "entities": [
-        "PATIENT"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "IDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Unveränderliche Versichertennummer (KVNR)"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Coverage.subscriberId"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "PSEUDONYM_SERVICE",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PAT_VITAL_STATUS",
-      "label": {
-        "de": "Vitalstatus",
-        "en": "Vital status"
-      },
-      "entities": [
-        "PATIENT"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Lebend oder verstorben"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Patient.deceased[x]"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PAT_DEATH_DATE",
-      "label": {
-        "de": "Sterbedatum",
-        "en": "Date of death"
-      },
-      "entities": [
-        "PATIENT"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Sterbedatum, sofern im KIS dokumentiert"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Patient.deceasedDateTime"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PAT_PSEUDONYM",
-      "label": {
-        "de": "Pseudonym",
-        "en": "Pseudonym"
-      },
-      "entities": [
-        "PATIENT"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Standortpseudonym; ersetzt den Patienten-Identifikator nach außen"
-        },
-        {
-          "lang": "en",
-          "type": "DESC_SHORT",
-          "value": "Site pseudonym; replaces the patient identifier downstream"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Wird beim Export angefordert, nicht dauerhaft neben den IDAT gehalten."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "PSEUDONYM_SERVICE",
-          "from": "FHIR_REST",
-          "to": "NONE"
-        },
-        {
-          "mode": "DERIVED",
-          "system": "BIOBANK_LIMS",
-          "from": "COMPUTED",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "ENC_ID",
-      "label": {
-        "de": "Fallnummer",
-        "en": "Encounter number"
-      },
-      "aliases": [
-        "Aufnahmenummer"
-      ],
-      "entities": [
-        "ENCOUNTER"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "IDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Aufnahmenummer des Behandlungsfalls"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Encounter.identifier (Typ VN)"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "ENC_CLASS",
-      "label": {
-        "de": "Fallklasse",
-        "en": "Encounter class"
-      },
-      "entities": [
-        "ENCOUNTER"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Stationär, teilstationär oder ambulant"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "EncounterClassDE"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Encounter.class"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "ENC_ADMISSION_DATE",
-      "label": {
-        "de": "Aufnahmedatum",
-        "en": "Admission date"
-      },
-      "entities": [
-        "ENCOUNTER"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Beginn des Behandlungsfalls"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Encounter.period.start"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "ENC_DISCHARGE_DATE",
-      "label": {
-        "de": "Entlassungsdatum",
-        "en": "Discharge date"
-      },
-      "entities": [
-        "ENCOUNTER"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Ende des Behandlungsfalls"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Encounter.period.end"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "ENC_ADMISSION_REASON",
-      "label": {
-        "de": "Aufnahmeanlass",
-        "en": "Admission reason"
-      },
-      "entities": [
-        "ENCOUNTER"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Anlass der Aufnahme nach §301"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "§301 Aufnahmeanlass"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "ENC_DISCHARGE_DISPOSITION",
-      "label": {
-        "de": "Entlassungsgrund",
-        "en": "Discharge disposition"
-      },
-      "entities": [
-        "ENCOUNTER"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Grund der Entlassung nach §301"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "§301 Entlassungsgrund"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "ENC_DEPARTMENT",
-      "label": {
-        "de": "Fachabteilung",
-        "en": "Department"
-      },
-      "entities": [
-        "ENCOUNTER"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Behandelnde Fachabteilung"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "Fachabteilungsschlüssel nach §301 SGB V"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Encounter.serviceType"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "DIAG_ICD10_CODE",
-      "label": {
-        "de": "ICD-10-GM Kode",
-        "en": "ICD-10-GM code"
-      },
-      "entities": [
-        "DIAGNOSIS"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Kodierte Diagnose"
-        },
-        {
-          "lang": "en",
-          "type": "DESC_SHORT",
-          "value": "Coded diagnosis"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "ICD-10-GM, jahresbezogene Version"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Condition.code.coding"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Die ICD-Version wechselt jährlich; Auswertungen über mehrere Jahre müssen das berücksichtigen."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "TUMOR_REGISTRY",
-          "from": "NONE",
-          "to": "FILE_EXPORT"
-        }
-      ]
-    },
-    {
-      "id": "DIAG_CERTAINTY",
-      "label": {
-        "de": "Diagnosesicherheit",
-        "en": "Diagnostic certainty"
-      },
-      "entities": [
-        "DIAGNOSIS"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Gesichert, Verdacht, Zustand nach oder ausgeschlossen"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "ICD-10-GM Zusatzkennzeichen G, V, Z, A"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "DIAG_LATERALITY",
-      "label": {
-        "de": "Seitenlokalisation",
-        "en": "Laterality"
-      },
-      "entities": [
-        "DIAGNOSIS"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Rechts, links oder beidseitig"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "ICD-10-GM Seitenlokalisation R, L, B"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "DIAG_DOCUMENTATION_DATE",
-      "label": {
-        "de": "Dokumentationsdatum",
-        "en": "Documentation date"
-      },
-      "entities": [
-        "DIAGNOSIS"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Zeitpunkt der Diagnosedokumentation"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Condition.recordedDate"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "DIAG_ONSET",
-      "label": {
-        "de": "Zeitpunkt des Auftretens",
-        "en": "Onset"
-      },
-      "entities": [
-        "DIAGNOSIS"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Beginn der Erkrankung, soweit bekannt"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Condition.onset[x]"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "TUMOR_ICDO3_TOPOGRAPHY",
-      "label": {
-        "de": "ICD-O-3 Topographie",
-        "en": "ICD-O-3 topography"
-      },
-      "entities": [
-        "TUMOR"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Lokalisation des Primärtumors"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "ICD-O-3"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "TUMOR_REGISTRY",
-          "from": "FILE_EXPORT",
-          "to": "NONE"
-        },
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "TUMOR_ICDO3_MORPHOLOGY",
-      "label": {
-        "de": "ICD-O-3 Morphologie",
-        "en": "ICD-O-3 morphology"
-      },
-      "entities": [
-        "TUMOR"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Histologischer Typ des Tumors"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "ICD-O-3 Morphologie"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "TUMOR_REGISTRY",
-          "from": "FILE_EXPORT",
-          "to": "NONE"
-        },
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "TUMOR_GRADING",
-      "label": {
-        "de": "Grading",
-        "en": "Grading"
-      },
-      "entities": [
-        "TUMOR"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Differenzierungsgrad des Tumors"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "oBDS Grading"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "IN",
-          "system": "TUMOR_REGISTRY",
-          "from": "FILE_EXPORT",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "TUMOR_DIAGNOSIS_DATE",
-      "label": {
-        "de": "Diagnosedatum",
-        "en": "Diagnosis date"
-      },
-      "entities": [
-        "TUMOR"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Datum der Tumordiagnose"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "TUMOR_REGISTRY",
-          "from": "FILE_EXPORT",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "TNM_T",
-      "label": {
-        "de": "T-Kategorie",
-        "en": "T category"
-      },
-      "entities": [
-        "TNM_CLASSIFICATION"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Ausdehnung des Primärtumors"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "UICC TNM"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "TUMOR_REGISTRY",
-          "from": "FILE_EXPORT",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "TNM_N",
-      "label": {
-        "de": "N-Kategorie",
-        "en": "N category"
-      },
-      "entities": [
-        "TNM_CLASSIFICATION"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Regionäre Lymphknoten"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "UICC TNM"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "TUMOR_REGISTRY",
-          "from": "FILE_EXPORT",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "TNM_M",
-      "label": {
-        "de": "M-Kategorie",
-        "en": "M category"
-      },
-      "entities": [
-        "TNM_CLASSIFICATION"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Fernmetastasen"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "UICC TNM"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "TUMOR_REGISTRY",
-          "from": "FILE_EXPORT",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "TNM_VERSION",
-      "label": {
-        "de": "TNM-Version",
-        "en": "TNM version"
-      },
-      "entities": [
-        "TNM_CLASSIFICATION"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Zugrunde liegende UICC-Auflage"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Ohne die Version sind T-, N- und M-Kategorie über Jahre hinweg nicht vergleichbar."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "TUMOR_REGISTRY",
-          "from": "FILE_EXPORT",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "UICC_STAGE",
-      "label": {
-        "de": "UICC-Stadium",
-        "en": "UICC stage"
-      },
-      "entities": [
-        "TNM_CLASSIFICATION"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Aus T, N und M abgeleitetes Gesamtstadium"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Wird vom Register geliefert und hier gegengerechnet."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "TUMOR_REGISTRY",
-          "from": "FILE_EXPORT",
-          "to": "NONE"
-        },
-        {
-          "mode": "DERIVED",
-          "system": "BIOBANK_LIMS",
-          "from": "COMPUTED",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "METASTASIS_SITE",
-      "label": {
-        "de": "Lokalisation der Fernmetastase",
-        "en": "Metastasis site"
-      },
-      "entities": [
-        "METASTASIS"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Organ der Fernmetastasierung"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "oBDS Lokalisation Fernmetastasen"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "TUMOR_REGISTRY",
-          "from": "FILE_EXPORT",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "METASTASIS_DATE",
-      "label": {
-        "de": "Datum der Feststellung",
-        "en": "Date observed"
-      },
-      "entities": [
-        "METASTASIS"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Zeitpunkt der Feststellung der Metastase"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "TUMOR_REGISTRY",
-          "from": "FILE_EXPORT",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PROC_OPS_CODE",
-      "label": {
-        "de": "OPS-Kode",
-        "en": "OPS code"
-      },
-      "entities": [
-        "PROCEDURE"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Kodierte Prozedur"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "OPS, jahresbezogene Version"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Procedure.code"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PROC_DATE",
-      "label": {
-        "de": "Durchführungsdatum",
-        "en": "Performed date"
-      },
-      "entities": [
-        "PROCEDURE"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Zeitpunkt der Durchführung"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Procedure.performed[x]"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PROC_BODY_SITE",
-      "label": {
-        "de": "Körperstelle",
-        "en": "Body site"
-      },
-      "entities": [
-        "PROCEDURE"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Ort des Eingriffs"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "SNOMED CT Body Structure"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "LAB_LOINC_CODE",
-      "label": {
-        "de": "LOINC-Kode",
-        "en": "LOINC code"
-      },
-      "entities": [
-        "LAB_FINDING"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Analyt der Laboruntersuchung"
-        },
-        {
-          "lang": "en",
-          "type": "DESC_SHORT",
-          "value": "The laboratory analyte"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "LOINC"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Observation.code"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Die lokale Methodenkennung muss auf LOINC gemappt werden; das Mapping ist nicht vollständig."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "LIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "LAB_VALUE",
-      "label": {
-        "de": "Messwert",
-        "en": "Measured value"
-      },
-      "entities": [
-        "LAB_FINDING"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Numerischer oder kodierter Messwert"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Observation.value[x]"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "LIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "LAB_UNIT",
-      "label": {
-        "de": "Einheit",
-        "en": "Unit"
-      },
-      "entities": [
-        "LAB_FINDING"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Maßeinheit des Messwerts"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "UCUM"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "LIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "LAB_REFERENCE_RANGE",
-      "label": {
-        "de": "Referenzbereich",
-        "en": "Reference range"
-      },
-      "entities": [
-        "LAB_FINDING"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Laborspezifischer Normbereich"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Observation.referenceRange"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Laborspezifisch; standortübergreifend nicht ohne Weiteres vergleichbar."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "LIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "LAB_COLLECTION_DATETIME",
-      "label": {
-        "de": "Abnahmezeitpunkt",
-        "en": "Collection date and time"
-      },
-      "entities": [
-        "LAB_FINDING"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Zeitpunkt der Probenabnahme"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Observation.effective[x]"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "LIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "LAB_STATUS",
-      "label": {
-        "de": "Befundstatus",
-        "en": "Result status"
-      },
-      "entities": [
-        "LAB_FINDING"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Vorläufig, endgültig oder korrigiert"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "FHIR observation-status"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "LIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "MICRO_ORGANISM",
-      "label": {
-        "de": "Nachgewiesener Erreger",
-        "en": "Detected organism"
-      },
-      "entities": [
-        "MICROBIOLOGY"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Identifizierter Mikroorganismus"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "SNOMED CT Organism"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "LIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "MICRO_RESISTANCE",
-      "label": {
-        "de": "Resistenzbefund",
-        "en": "Resistance result"
-      },
-      "entities": [
-        "MICROBIOLOGY"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Antibiogramm-Ergebnis je Wirkstoff"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "EUCAST S/I/R"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "LIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "MOL_GENE",
-      "label": {
-        "de": "Gen",
-        "en": "Gene"
-      },
-      "entities": [
-        "MOLECULAR_FINDING"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Untersuchtes Gen"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "HGNC"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "LIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "MOL_VARIANT",
-      "label": {
-        "de": "Variante",
-        "en": "Variant"
-      },
-      "entities": [
-        "MOLECULAR_FINDING"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT",
-        "BROAD_CONSENT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Nachgewiesene genetische Variante"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "HGVS-Nomenklatur"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Genetische Daten unterliegen zusätzlichen Anforderungen des GenDG."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "LIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "MED_ATC_CODE",
-      "label": {
-        "de": "ATC-Kode",
-        "en": "ATC code"
-      },
-      "entities": [
-        "MEDICATION"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Wirkstoffklassifikation"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "ATC (amtliche deutsche Fassung)"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "MED_PZN",
-      "label": {
-        "de": "Pharmazentralnummer",
-        "en": "Central pharmaceutical number"
-      },
-      "aliases": [
-        "PZN"
-      ],
-      "entities": [
-        "MEDICATION"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Handelspräparat"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "PZN"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "MED_DOSE",
-      "label": {
-        "de": "Dosis",
-        "en": "Dose"
-      },
-      "entities": [
-        "MEDICATION"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Verabreichte Menge je Gabe"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "UCUM"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "MED_ADMIN_DATETIME",
-      "label": {
-        "de": "Verabreichungszeitpunkt",
-        "en": "Administration time"
-      },
-      "entities": [
-        "MEDICATION"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Zeitpunkt der Gabe"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "MedicationAdministration.effective[x]"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "CONSENT_POLICY",
-      "label": {
-        "de": "Einwilligungs-Policy",
-        "en": "Consent policy"
-      },
-      "entities": [
-        "CONSENT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Zugrunde liegendes Einwilligungsdokument"
-        },
-        {
-          "lang": "en",
-          "type": "DESC_SHORT",
-          "value": "The consent document the patient signed"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Ohne gültige Einwilligung darf kein Datensatz an das FDPG übermittelt werden."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "CONSENT_MANAGER",
-          "from": "FHIR_REST",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "CONSENT_VERSION",
-      "label": {
-        "de": "Version der Einwilligung",
-        "en": "Consent version"
-      },
-      "entities": [
-        "CONSENT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Versionsstand des Broad Consent"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "CONSENT_MANAGER",
-          "from": "FHIR_REST",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "CONSENT_DATE",
-      "label": {
-        "de": "Datum der Einwilligung",
-        "en": "Consent date"
-      },
-      "entities": [
-        "CONSENT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Unterschriftsdatum"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "CONSENT_MANAGER",
-          "from": "FHIR_REST",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "CONSENT_SCOPE_BIOMATERIAL",
-      "label": {
-        "de": "Einwilligung Biomaterialien",
-        "en": "Consent for biomaterials"
-      },
-      "entities": [
-        "CONSENT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT",
-        "BROAD_CONSENT",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Zustimmung zur Gewinnung und Nutzung von Biomaterialien"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Steuert, ob eine Bioprobe überhaupt angelegt werden darf."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "CONSENT_MANAGER",
-          "from": "FHIR_REST",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "CONSENT_SCOPE_RECONTACT",
-      "label": {
-        "de": "Einwilligung Re-Kontaktierung",
-        "en": "Consent for recontact"
-      },
-      "entities": [
-        "CONSENT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT",
-        "BROAD_CONSENT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Zustimmung zur erneuten Kontaktaufnahme"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "CONSENT_MANAGER",
-          "from": "FHIR_REST",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "CONSENT_WITHDRAWAL_DATE",
-      "label": {
-        "de": "Widerrufsdatum",
-        "en": "Withdrawal date"
-      },
-      "entities": [
-        "CONSENT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Datum eines Widerrufs"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Ein Widerruf muss bis in bereits exportierte Datenbestände nachvollzogen werden."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "CONSENT_MANAGER",
-          "from": "FHIR_REST",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "SPECIMEN_ID",
-      "label": {
-        "de": "Proben-Identifikator",
-        "en": "Specimen identifier"
-      },
-      "entities": [
-        "SPECIMEN",
-        "ALIQUOT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MANDATORY",
-        "TISSUE",
-        "LIQUID"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Eindeutige Kennung der Probe"
-        },
-        {
-          "lang": "en",
-          "type": "DESC_SHORT",
-          "value": "Unique identifier of the specimen"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Specimen.identifier"
-        },
-        {
-          "lang": "de",
-          "type": "DESC",
-          "value": "Eindeutig über die gesamte Biobank, nicht nur je Einsendung.",
-          "entity": "SPECIMEN"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "SPECIMEN_ACCESSION_ID",
-      "label": {
-        "de": "Einsendenummer",
-        "en": "Accession identifier"
-      },
-      "entities": [
-        "SPECIMEN"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "TISSUE",
-        "LIQUID"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Vom einsendenden Labor vergebene Nummer"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Specimen.accessionIdentifier"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "IN",
-          "system": "LIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "SPECIMEN_TYPE",
-      "label": {
-        "de": "Probenart",
-        "en": "Specimen type"
-      },
-      "entities": [
-        "SPECIMEN",
-        "ALIQUOT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MANDATORY",
-        "TISSUE",
-        "LIQUID"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Art des Materials, etwa Serum, Vollblut oder Gewebe"
-        },
-        {
-          "lang": "en",
-          "type": "DESC_SHORT",
-          "value": "Material type, e.g. serum, whole blood or tissue"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "SNOMED CT Specimen"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Specimen.type"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        },
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "SPECIMEN_STATUS",
-      "label": {
-        "de": "Probenstatus",
-        "en": "Specimen status"
-      },
-      "entities": [
-        "SPECIMEN",
-        "ALIQUOT"
-      ],
-      "tags": [
-        "KDS_EXTENSION"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Verfügbar oder nicht mehr verfügbar"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "FHIR specimen-status"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        },
-        {
-          "mode": "DERIVED",
-          "system": "BIOBANK_LIMS",
-          "from": "COMPUTED",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "SPECIMEN_COLLECTION_DATETIME",
-      "label": {
-        "de": "Entnahmezeitpunkt",
-        "en": "Collection date and time"
-      },
-      "entities": [
-        "SPECIMEN"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MANDATORY",
-        "TISSUE",
-        "LIQUID"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Zeitpunkt der Probenentnahme"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Specimen.collection.collectedDateTime"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Gemeinsam mit dem Einfrierzeitpunkt bestimmt er die kalte Ischämiezeit."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        },
-        {
-          "mode": "IN",
-          "system": "LIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "SPECIMEN_BODY_SITE",
-      "label": {
-        "de": "Entnahmeort",
-        "en": "Collection body site"
-      },
-      "entities": [
-        "SPECIMEN"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "TISSUE"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Anatomische Entnahmestelle"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "SNOMED CT Body Structure"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Specimen.collection.bodySite"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "SPECIMEN_STORAGE_TEMPERATURE",
-      "label": {
-        "de": "Lagertemperatur",
-        "en": "Storage temperature"
-      },
-      "entities": [
-        "SPECIMEN",
-        "ALIQUOT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "TISSUE",
-        "LIQUID"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Temperaturbereich der Lagerung"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "SNOMED CT Temperaturbereiche, etwa -80 °C oder Flüssigstickstoff"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Specimen.processing.extension:temperatureRange"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "SPECIMEN_CONTAINER_TYPE",
-      "label": {
-        "de": "Behältertyp",
-        "en": "Container type"
-      },
-      "entities": [
-        "SPECIMEN",
-        "ALIQUOT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "LIQUID"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Art des Probengefäßes"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Specimen.container.type"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "SPECIMEN_ADDITIVE",
-      "label": {
-        "de": "Additiv",
-        "en": "Additive"
-      },
-      "entities": [
-        "SPECIMEN"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "LIQUID"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Zusatz im Probengefäß, etwa EDTA oder Citrat"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Specimen.container.additive[x]"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "SPECIMEN_SPREC_CODE",
-      "label": {
-        "de": "SPREC-Kode",
-        "en": "SPREC code"
-      },
-      "entities": [
-        "SPECIMEN",
-        "ALIQUOT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "TISSUE",
-        "LIQUID"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Präanalytischer Kode nach SPREC"
-        },
-        {
-          "lang": "en",
-          "type": "DESC_SHORT",
-          "value": "Pre-analytical code following SPREC"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "SPREC (ISBER Standard PREanalytical Code)"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Wird aus Probenart, Behälter und Verarbeitungszeiten zusammengesetzt."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        },
-        {
-          "mode": "DERIVED",
-          "system": "BIOBANK_LIMS",
-          "from": "COMPUTED",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "SPECIMEN_CONDITION",
-      "label": {
-        "de": "Probenzustand",
-        "en": "Specimen condition"
-      },
-      "entities": [
-        "SPECIMEN",
-        "ALIQUOT"
-      ],
-      "tags": [
-        "KDS_EXTENSION"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Auffälligkeiten wie Hämolyse oder Lipämie"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Specimen.condition"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "ALIQUOT_PARENT",
-      "label": {
-        "de": "Referenz auf Stammprobe",
-        "en": "Parent specimen reference"
-      },
-      "entities": [
-        "ALIQUOT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MANDATORY"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Stammprobe, aus der das Aliquot hervorgeht"
-        },
-        {
-          "lang": "de",
-          "type": "FHIR_ELEMENT",
-          "value": "Specimen.parent"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "DERIVED",
-          "system": "BIOBANK_LIMS",
-          "from": "COMPUTED",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "ALIQUOT_VOLUME",
-      "label": {
-        "de": "Volumen",
-        "en": "Volume"
-      },
-      "entities": [
-        "ALIQUOT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "LIQUID"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Volumen des Aliquots"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "UCUM"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "ALIQUOT_FREEZE_THAW_CYCLES",
-      "label": {
-        "de": "Einfrier- und Auftauzyklen",
-        "en": "Freeze-thaw cycles"
-      },
-      "entities": [
-        "ALIQUOT"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "TISSUE",
-        "LIQUID"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Anzahl der Zyklen seit Einlagerung"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Wird bei jeder Entnahme hochgezählt; qualitätsrelevant für viele Analysen."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "DERIVED",
-          "system": "BIOBANK_LIMS",
-          "from": "COMPUTED",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PATHO_REPORT_ID",
-      "label": {
-        "de": "Befund-Identifikator",
-        "en": "Report identifier"
-      },
-      "entities": [
-        "PATHOLOGY_FINDING"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Kennung des pathologischen Befunds"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PATHO_REPORT_DATE",
-      "label": {
-        "de": "Befunddatum",
-        "en": "Report date"
-      },
-      "entities": [
-        "PATHOLOGY_FINDING"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Datum der Befundfreigabe"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "PATHO_DIAGNOSIS_TEXT",
-      "label": {
-        "de": "Befundtext",
-        "en": "Report text"
-      },
-      "entities": [
-        "PATHOLOGY_FINDING"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT",
-        "BROAD_CONSENT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Freitextbefund der Pathologie"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Freitext kann identifizierende Angaben enthalten und wird vor dem Export geprüft."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ],
-      "meta": {
-        "review": "requires de-identification review before export"
-      }
-    },
-    {
-      "id": "HISTO_MORPHOLOGY",
-      "label": {
-        "de": "Morphologie",
-        "en": "Morphology"
-      },
-      "entities": [
-        "HISTOLOGY"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT",
-        "TISSUE"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Histologischer Befundtyp"
-        },
-        {
-          "lang": "de",
-          "type": "TERMINOLOGY",
-          "value": "ICD-O-3 Morphologie"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        },
-        {
-          "mode": "OUT",
-          "system": "FDPG",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "HISTO_TUMOR_CELL_CONTENT",
-      "label": {
-        "de": "Tumorzellgehalt",
-        "en": "Tumour cell content"
-      },
-      "entities": [
-        "HISTOLOGY"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "MDAT",
-        "TISSUE"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Anteil der Tumorzellen im Präparat in Prozent"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Entscheidend für die Eignung einer Gewebeprobe für molekulare Analysen."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ]
-    },
-    {
-      "id": "HISTO_FIXATION_TIME",
-      "label": {
-        "de": "Fixationsdauer"
-      },
-      "entities": [
-        "HISTOLOGY"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "TISSUE"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Dauer der Formalinfixierung in Stunden"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Teil des SPREC-Kodes; beeinflusst die Eignung für Immunhistochemie."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "PATHOLOGY_SYSTEM",
-          "from": "HL7_V2",
-          "to": "NONE"
-        },
-        {
-          "mode": "MANUAL_IN",
-          "system": "BIOBANK_LIMS",
-          "from": "MANUAL_ENTRY",
-          "to": "NONE"
-        }
-      ],
-      "meta": {
-        "translation": "intentionally de-only; exercises rule C8 in the example data"
-      }
-    },
-    {
-      "id": "SPECIMEN_COLD_ISCHAEMIA_TIME",
-      "label": {
-        "de": "Kalte Ischämiezeit"
-      },
-      "entities": [
-        "SPECIMEN"
-      ],
-      "tags": [
-        "KDS_EXTENSION",
-        "TISSUE"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Zeit zwischen Entnahme und Einfrieren"
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Aus Entnahme- und Einfrierzeitpunkt berechnet."
-        }
-      ],
-      "flows": [
-        {
-          "mode": "DERIVED",
-          "system": "BIOBANK_LIMS",
-          "from": "COMPUTED",
-          "to": "NONE"
-        },
-        {
-          "mode": "OUT",
-          "system": "DIZ",
-          "from": "NONE",
-          "to": "FHIR_REST"
-        }
-      ],
-      "meta": {
-        "translation": "intentionally de-only; exercises rule C8 in the example data"
-      }
-    },
-    {
-      "id": "ENC_WARD",
-      "label": {
-        "de": "Station"
-      },
-      "entities": [
-        "ENCOUNTER"
-      ],
-      "tags": [
-        "KDS_BASE",
-        "MDAT"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Pflegerische Station innerhalb der Fachabteilung"
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "from": "HL7_V2",
-          "to": "NONE"
-        }
-      ],
-      "meta": {
-        "translation": "intentionally de-only; exercises rule C8 in the example data"
-      }
+  "domain" : "MII_BIOBANK",
+  "schemaVersion" : 1,
+  "items" : [ {
+    "id" : "PATIENT_ID",
+    "label" : {
+      "de" : "Patienten-Identifikator",
+      "en" : "Patient identifier"
+    },
+    "aliases" : [ "PID", "Patientennummer" ],
+    "entities" : [ "PATIENT" ],
+    "tags" : [ "KDS_BASE", "IDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Lokaler Identifikator des Patienten im KIS"
+    }, {
+      "lang" : "en",
+      "type" : "DESC_SHORT",
+      "value" : "Local patient identifier in the hospital information system"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Patient.identifier (Typ MR)"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Verlässt den Standort nie unpseudonymisiert."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "PSEUDONYM_SERVICE",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PAT_NAME_FAMILY",
+    "label" : {
+      "de" : "Familienname",
+      "en" : "Family name"
+    },
+    "entities" : [ "PATIENT" ],
+    "tags" : [ "KDS_BASE", "IDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Nachname des Patienten"
+    }, {
+      "lang" : "en",
+      "type" : "DESC_SHORT",
+      "value" : "Patient's family name"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Patient.name.family"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "PSEUDONYM_SERVICE",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PAT_NAME_GIVEN",
+    "label" : {
+      "de" : "Vorname",
+      "en" : "Given name"
+    },
+    "entities" : [ "PATIENT" ],
+    "tags" : [ "KDS_BASE", "IDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Vorname des Patienten"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Patient.name.given"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "PSEUDONYM_SERVICE",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PAT_BIRTH_DATE",
+    "label" : {
+      "de" : "Geburtsdatum",
+      "en" : "Date of birth"
+    },
+    "entities" : [ "PATIENT" ],
+    "tags" : [ "KDS_BASE", "IDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Geburtsdatum; im Forschungsdatensatz meist auf das Jahr reduziert"
+    }, {
+      "lang" : "en",
+      "type" : "DESC_SHORT",
+      "value" : "Date of birth; usually reduced to the year for research use"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Patient.birthDate"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Die Reduktion auf das Geburtsjahr geschieht im DIZ, nicht hier."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "PSEUDONYM_SERVICE",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PAT_GENDER",
+    "label" : {
+      "de" : "Administratives Geschlecht",
+      "en" : "Administrative gender"
+    },
+    "entities" : [ "PATIENT" ],
+    "tags" : [ "KDS_BASE", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Verwaltungsgeschlecht"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "HL7 administrative-gender, erweitert um 'divers' und 'unbestimmt'"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Patient.gender"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PAT_POSTAL_CODE",
+    "label" : {
+      "de" : "Postleitzahl",
+      "en" : "Postal code"
+    },
+    "entities" : [ "PATIENT" ],
+    "tags" : [ "KDS_BASE", "IDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Postleitzahl des Wohnorts"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Patient.address.postalCode"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Für regionale Auswertungen häufig auf drei Stellen gekürzt."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PAT_INSURANCE_NUMBER",
+    "label" : {
+      "de" : "Krankenversichertennummer",
+      "en" : "Health insurance number"
+    },
+    "aliases" : [ "KVNR" ],
+    "entities" : [ "PATIENT" ],
+    "tags" : [ "KDS_BASE", "IDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Unveränderliche Versichertennummer (KVNR)"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Coverage.subscriberId"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "PSEUDONYM_SERVICE",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PAT_VITAL_STATUS",
+    "label" : {
+      "de" : "Vitalstatus",
+      "en" : "Vital status"
+    },
+    "entities" : [ "PATIENT" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Lebend oder verstorben"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Patient.deceased[x]"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PAT_DEATH_DATE",
+    "label" : {
+      "de" : "Sterbedatum",
+      "en" : "Date of death"
+    },
+    "entities" : [ "PATIENT" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Sterbedatum, sofern im KIS dokumentiert"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Patient.deceasedDateTime"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PAT_PSEUDONYM",
+    "label" : {
+      "de" : "Pseudonym",
+      "en" : "Pseudonym"
+    },
+    "entities" : [ "PATIENT" ],
+    "tags" : [ "KDS_BASE", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Standortpseudonym; ersetzt den Patienten-Identifikator nach außen"
+    }, {
+      "lang" : "en",
+      "type" : "DESC_SHORT",
+      "value" : "Site pseudonym; replaces the patient identifier downstream"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Wird beim Export angefordert, nicht dauerhaft neben den IDAT gehalten."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "PSEUDONYM_SERVICE",
+      "from" : "FHIR_REST",
+      "to" : "NONE"
+    }, {
+      "mode" : "DERIVED",
+      "system" : "BIOBANK_LIMS",
+      "from" : "COMPUTED",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "ENC_ID",
+    "label" : {
+      "de" : "Fallnummer",
+      "en" : "Encounter number"
+    },
+    "aliases" : [ "Aufnahmenummer" ],
+    "entities" : [ "ENCOUNTER" ],
+    "tags" : [ "KDS_BASE", "IDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Aufnahmenummer des Behandlungsfalls"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Encounter.identifier (Typ VN)"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "ENC_CLASS",
+    "label" : {
+      "de" : "Fallklasse",
+      "en" : "Encounter class"
+    },
+    "entities" : [ "ENCOUNTER" ],
+    "tags" : [ "KDS_BASE", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Stationär, teilstationär oder ambulant"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "EncounterClassDE"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Encounter.class"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "ENC_ADMISSION_DATE",
+    "label" : {
+      "de" : "Aufnahmedatum",
+      "en" : "Admission date"
+    },
+    "entities" : [ "ENCOUNTER" ],
+    "tags" : [ "KDS_BASE", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Beginn des Behandlungsfalls"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Encounter.period.start"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "ENC_DISCHARGE_DATE",
+    "label" : {
+      "de" : "Entlassungsdatum",
+      "en" : "Discharge date"
+    },
+    "entities" : [ "ENCOUNTER" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Ende des Behandlungsfalls"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Encounter.period.end"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "ENC_ADMISSION_REASON",
+    "label" : {
+      "de" : "Aufnahmeanlass",
+      "en" : "Admission reason"
+    },
+    "entities" : [ "ENCOUNTER" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Anlass der Aufnahme nach §301"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "§301 Aufnahmeanlass"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "ENC_DISCHARGE_DISPOSITION",
+    "label" : {
+      "de" : "Entlassungsgrund",
+      "en" : "Discharge disposition"
+    },
+    "entities" : [ "ENCOUNTER" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Grund der Entlassung nach §301"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "§301 Entlassungsgrund"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "ENC_DEPARTMENT",
+    "label" : {
+      "de" : "Fachabteilung",
+      "en" : "Department"
+    },
+    "entities" : [ "ENCOUNTER" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Behandelnde Fachabteilung"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "Fachabteilungsschlüssel nach §301 SGB V"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Encounter.serviceType"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "DIAG_ICD10_CODE",
+    "label" : {
+      "de" : "ICD-10-GM Kode",
+      "en" : "ICD-10-GM code"
+    },
+    "entities" : [ "DIAGNOSIS" ],
+    "tags" : [ "KDS_BASE", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Kodierte Diagnose"
+    }, {
+      "lang" : "en",
+      "type" : "DESC_SHORT",
+      "value" : "Coded diagnosis"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "ICD-10-GM, jahresbezogene Version"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Condition.code.coding"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Die ICD-Version wechselt jährlich; Auswertungen über mehrere Jahre müssen das berücksichtigen."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "TUMOR_REGISTRY",
+      "from" : "NONE",
+      "to" : "FILE_EXPORT"
+    } ]
+  }, {
+    "id" : "DIAG_CERTAINTY",
+    "label" : {
+      "de" : "Diagnosesicherheit",
+      "en" : "Diagnostic certainty"
+    },
+    "entities" : [ "DIAGNOSIS" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Gesichert, Verdacht, Zustand nach oder ausgeschlossen"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "ICD-10-GM Zusatzkennzeichen G, V, Z, A"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "DIAG_LATERALITY",
+    "label" : {
+      "de" : "Seitenlokalisation",
+      "en" : "Laterality"
+    },
+    "entities" : [ "DIAGNOSIS" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Rechts, links oder beidseitig"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "ICD-10-GM Seitenlokalisation R, L, B"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "DIAG_DOCUMENTATION_DATE",
+    "label" : {
+      "de" : "Dokumentationsdatum",
+      "en" : "Documentation date"
+    },
+    "entities" : [ "DIAGNOSIS" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Zeitpunkt der Diagnosedokumentation"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Condition.recordedDate"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "DIAG_ONSET",
+    "label" : {
+      "de" : "Zeitpunkt des Auftretens",
+      "en" : "Onset"
+    },
+    "entities" : [ "DIAGNOSIS" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Beginn der Erkrankung, soweit bekannt"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Condition.onset[x]"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "TUMOR_ICDO3_TOPOGRAPHY",
+    "label" : {
+      "de" : "ICD-O-3 Topographie",
+      "en" : "ICD-O-3 topography"
+    },
+    "entities" : [ "TUMOR" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Lokalisation des Primärtumors"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "ICD-O-3"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "TUMOR_REGISTRY",
+      "from" : "FILE_EXPORT",
+      "to" : "NONE"
+    }, {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "TUMOR_ICDO3_MORPHOLOGY",
+    "label" : {
+      "de" : "ICD-O-3 Morphologie",
+      "en" : "ICD-O-3 morphology"
+    },
+    "entities" : [ "TUMOR" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Histologischer Typ des Tumors"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "ICD-O-3 Morphologie"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "TUMOR_REGISTRY",
+      "from" : "FILE_EXPORT",
+      "to" : "NONE"
+    }, {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "TUMOR_GRADING",
+    "label" : {
+      "de" : "Grading",
+      "en" : "Grading"
+    },
+    "entities" : [ "TUMOR" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Differenzierungsgrad des Tumors"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "oBDS Grading"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "IN",
+      "system" : "TUMOR_REGISTRY",
+      "from" : "FILE_EXPORT",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "TUMOR_DIAGNOSIS_DATE",
+    "label" : {
+      "de" : "Diagnosedatum",
+      "en" : "Diagnosis date"
+    },
+    "entities" : [ "TUMOR" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Datum der Tumordiagnose"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "TUMOR_REGISTRY",
+      "from" : "FILE_EXPORT",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "TNM_T",
+    "label" : {
+      "de" : "T-Kategorie",
+      "en" : "T category"
+    },
+    "entities" : [ "TNM_CLASSIFICATION" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Ausdehnung des Primärtumors"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "UICC TNM"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "TUMOR_REGISTRY",
+      "from" : "FILE_EXPORT",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "TNM_N",
+    "label" : {
+      "de" : "N-Kategorie",
+      "en" : "N category"
+    },
+    "entities" : [ "TNM_CLASSIFICATION" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Regionäre Lymphknoten"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "UICC TNM"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "TUMOR_REGISTRY",
+      "from" : "FILE_EXPORT",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "TNM_M",
+    "label" : {
+      "de" : "M-Kategorie",
+      "en" : "M category"
+    },
+    "entities" : [ "TNM_CLASSIFICATION" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Fernmetastasen"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "UICC TNM"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "TUMOR_REGISTRY",
+      "from" : "FILE_EXPORT",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "TNM_VERSION",
+    "label" : {
+      "de" : "TNM-Version",
+      "en" : "TNM version"
+    },
+    "entities" : [ "TNM_CLASSIFICATION" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Zugrunde liegende UICC-Auflage"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Ohne die Version sind T-, N- und M-Kategorie über Jahre hinweg nicht vergleichbar."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "TUMOR_REGISTRY",
+      "from" : "FILE_EXPORT",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "UICC_STAGE",
+    "label" : {
+      "de" : "UICC-Stadium",
+      "en" : "UICC stage"
+    },
+    "entities" : [ "TNM_CLASSIFICATION" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Aus T, N und M abgeleitetes Gesamtstadium"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Wird vom Register geliefert und hier gegengerechnet."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "TUMOR_REGISTRY",
+      "from" : "FILE_EXPORT",
+      "to" : "NONE"
+    }, {
+      "mode" : "DERIVED",
+      "system" : "BIOBANK_LIMS",
+      "from" : "COMPUTED",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "METASTASIS_SITE",
+    "label" : {
+      "de" : "Lokalisation der Fernmetastase",
+      "en" : "Metastasis site"
+    },
+    "entities" : [ "METASTASIS" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Organ der Fernmetastasierung"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "oBDS Lokalisation Fernmetastasen"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "TUMOR_REGISTRY",
+      "from" : "FILE_EXPORT",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "METASTASIS_DATE",
+    "label" : {
+      "de" : "Datum der Feststellung",
+      "en" : "Date observed"
+    },
+    "entities" : [ "METASTASIS" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Zeitpunkt der Feststellung der Metastase"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "TUMOR_REGISTRY",
+      "from" : "FILE_EXPORT",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PROC_OPS_CODE",
+    "label" : {
+      "de" : "OPS-Kode",
+      "en" : "OPS code"
+    },
+    "entities" : [ "PROCEDURE" ],
+    "tags" : [ "KDS_BASE", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Kodierte Prozedur"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "OPS, jahresbezogene Version"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Procedure.code"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PROC_DATE",
+    "label" : {
+      "de" : "Durchführungsdatum",
+      "en" : "Performed date"
+    },
+    "entities" : [ "PROCEDURE" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Zeitpunkt der Durchführung"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Procedure.performed[x]"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PROC_BODY_SITE",
+    "label" : {
+      "de" : "Körperstelle",
+      "en" : "Body site"
+    },
+    "entities" : [ "PROCEDURE" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Ort des Eingriffs"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "SNOMED CT Body Structure"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "LAB_LOINC_CODE",
+    "label" : {
+      "de" : "LOINC-Kode",
+      "en" : "LOINC code"
+    },
+    "entities" : [ "LAB_FINDING" ],
+    "tags" : [ "KDS_BASE", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Analyt der Laboruntersuchung"
+    }, {
+      "lang" : "en",
+      "type" : "DESC_SHORT",
+      "value" : "The laboratory analyte"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "LOINC"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Observation.code"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Die lokale Methodenkennung muss auf LOINC gemappt werden; das Mapping ist nicht vollständig."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "LIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "LAB_VALUE",
+    "label" : {
+      "de" : "Messwert",
+      "en" : "Measured value"
+    },
+    "entities" : [ "LAB_FINDING" ],
+    "tags" : [ "KDS_BASE", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Numerischer oder kodierter Messwert"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Observation.value[x]"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "LIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "LAB_UNIT",
+    "label" : {
+      "de" : "Einheit",
+      "en" : "Unit"
+    },
+    "entities" : [ "LAB_FINDING" ],
+    "tags" : [ "KDS_BASE", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Maßeinheit des Messwerts"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "UCUM"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "LIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "LAB_REFERENCE_RANGE",
+    "label" : {
+      "de" : "Referenzbereich",
+      "en" : "Reference range"
+    },
+    "entities" : [ "LAB_FINDING" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Laborspezifischer Normbereich"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Observation.referenceRange"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Laborspezifisch; standortübergreifend nicht ohne Weiteres vergleichbar."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "LIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "LAB_COLLECTION_DATETIME",
+    "label" : {
+      "de" : "Abnahmezeitpunkt",
+      "en" : "Collection date and time"
+    },
+    "entities" : [ "LAB_FINDING" ],
+    "tags" : [ "KDS_BASE", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Zeitpunkt der Probenabnahme"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Observation.effective[x]"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "LIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "LAB_STATUS",
+    "label" : {
+      "de" : "Befundstatus",
+      "en" : "Result status"
+    },
+    "entities" : [ "LAB_FINDING" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Vorläufig, endgültig oder korrigiert"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "FHIR observation-status"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "LIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "MICRO_ORGANISM",
+    "label" : {
+      "de" : "Nachgewiesener Erreger",
+      "en" : "Detected organism"
+    },
+    "entities" : [ "MICROBIOLOGY" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Identifizierter Mikroorganismus"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "SNOMED CT Organism"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "LIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "MICRO_RESISTANCE",
+    "label" : {
+      "de" : "Resistenzbefund",
+      "en" : "Resistance result"
+    },
+    "entities" : [ "MICROBIOLOGY" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Antibiogramm-Ergebnis je Wirkstoff"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "EUCAST S/I/R"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "LIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "MOL_GENE",
+    "label" : {
+      "de" : "Gen",
+      "en" : "Gene"
+    },
+    "entities" : [ "MOLECULAR_FINDING" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Untersuchtes Gen"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "HGNC"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "LIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "MOL_VARIANT",
+    "label" : {
+      "de" : "Variante",
+      "en" : "Variant"
+    },
+    "entities" : [ "MOLECULAR_FINDING" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT", "BROAD_CONSENT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Nachgewiesene genetische Variante"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "HGVS-Nomenklatur"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Genetische Daten unterliegen zusätzlichen Anforderungen des GenDG."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "LIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "MED_ATC_CODE",
+    "label" : {
+      "de" : "ATC-Kode",
+      "en" : "ATC code"
+    },
+    "entities" : [ "MEDICATION" ],
+    "tags" : [ "KDS_BASE", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Wirkstoffklassifikation"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "ATC (amtliche deutsche Fassung)"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "MED_PZN",
+    "label" : {
+      "de" : "Pharmazentralnummer",
+      "en" : "Central pharmaceutical number"
+    },
+    "aliases" : [ "PZN" ],
+    "entities" : [ "MEDICATION" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Handelspräparat"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "PZN"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "MED_DOSE",
+    "label" : {
+      "de" : "Dosis",
+      "en" : "Dose"
+    },
+    "entities" : [ "MEDICATION" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Verabreichte Menge je Gabe"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "UCUM"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "MED_ADMIN_DATETIME",
+    "label" : {
+      "de" : "Verabreichungszeitpunkt",
+      "en" : "Administration time"
+    },
+    "entities" : [ "MEDICATION" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Zeitpunkt der Gabe"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "MedicationAdministration.effective[x]"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "CONSENT_POLICY",
+    "label" : {
+      "de" : "Einwilligungs-Policy",
+      "en" : "Consent policy"
+    },
+    "entities" : [ "CONSENT" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Zugrunde liegendes Einwilligungsdokument"
+    }, {
+      "lang" : "en",
+      "type" : "DESC_SHORT",
+      "value" : "The consent document the patient signed"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Ohne gültige Einwilligung darf kein Datensatz an das FDPG übermittelt werden."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "CONSENT_MANAGER",
+      "from" : "FHIR_REST",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "CONSENT_VERSION",
+    "label" : {
+      "de" : "Version der Einwilligung",
+      "en" : "Consent version"
+    },
+    "entities" : [ "CONSENT" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Versionsstand des Broad Consent"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "CONSENT_MANAGER",
+      "from" : "FHIR_REST",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "CONSENT_DATE",
+    "label" : {
+      "de" : "Datum der Einwilligung",
+      "en" : "Consent date"
+    },
+    "entities" : [ "CONSENT" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Unterschriftsdatum"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "CONSENT_MANAGER",
+      "from" : "FHIR_REST",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "CONSENT_SCOPE_BIOMATERIAL",
+    "label" : {
+      "de" : "Einwilligung Biomaterialien",
+      "en" : "Consent for biomaterials"
+    },
+    "entities" : [ "CONSENT" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT", "BROAD_CONSENT", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Zustimmung zur Gewinnung und Nutzung von Biomaterialien"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Steuert, ob eine Bioprobe überhaupt angelegt werden darf."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "CONSENT_MANAGER",
+      "from" : "FHIR_REST",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "CONSENT_SCOPE_RECONTACT",
+    "label" : {
+      "de" : "Einwilligung Re-Kontaktierung",
+      "en" : "Consent for recontact"
+    },
+    "entities" : [ "CONSENT" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT", "BROAD_CONSENT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Zustimmung zur erneuten Kontaktaufnahme"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "CONSENT_MANAGER",
+      "from" : "FHIR_REST",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "CONSENT_WITHDRAWAL_DATE",
+    "label" : {
+      "de" : "Widerrufsdatum",
+      "en" : "Withdrawal date"
+    },
+    "entities" : [ "CONSENT" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Datum eines Widerrufs"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Ein Widerruf muss bis in bereits exportierte Datenbestände nachvollzogen werden."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "CONSENT_MANAGER",
+      "from" : "FHIR_REST",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "SPECIMEN_ID",
+    "label" : {
+      "de" : "Proben-Identifikator",
+      "en" : "Specimen identifier"
+    },
+    "entities" : [ "SPECIMEN", "ALIQUOT" ],
+    "tags" : [ "KDS_EXTENSION", "MANDATORY", "TISSUE", "LIQUID" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Eindeutige Kennung der Probe"
+    }, {
+      "lang" : "en",
+      "type" : "DESC_SHORT",
+      "value" : "Unique identifier of the specimen"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Specimen.identifier"
+    }, {
+      "lang" : "de",
+      "type" : "DESC",
+      "value" : "Eindeutig über die gesamte Biobank, nicht nur je Einsendung.",
+      "entity" : "SPECIMEN"
+    } ],
+    "flows" : [ {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "SPECIMEN_ACCESSION_ID",
+    "label" : {
+      "de" : "Einsendenummer",
+      "en" : "Accession identifier"
+    },
+    "entities" : [ "SPECIMEN" ],
+    "tags" : [ "KDS_EXTENSION", "TISSUE", "LIQUID" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Vom einsendenden Labor vergebene Nummer"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Specimen.accessionIdentifier"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "IN",
+      "system" : "LIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "SPECIMEN_TYPE",
+    "label" : {
+      "de" : "Probenart",
+      "en" : "Specimen type"
+    },
+    "entities" : [ "SPECIMEN", "ALIQUOT" ],
+    "tags" : [ "KDS_EXTENSION", "MANDATORY", "TISSUE", "LIQUID" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Art des Materials, etwa Serum, Vollblut oder Gewebe"
+    }, {
+      "lang" : "en",
+      "type" : "DESC_SHORT",
+      "value" : "Material type, e.g. serum, whole blood or tissue"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "SNOMED CT Specimen"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Specimen.type"
+    } ],
+    "flows" : [ {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    }, {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "SPECIMEN_STATUS",
+    "label" : {
+      "de" : "Probenstatus",
+      "en" : "Specimen status"
+    },
+    "entities" : [ "SPECIMEN", "ALIQUOT" ],
+    "tags" : [ "KDS_EXTENSION" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Verfügbar oder nicht mehr verfügbar"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "FHIR specimen-status"
+    } ],
+    "flows" : [ {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    }, {
+      "mode" : "DERIVED",
+      "system" : "BIOBANK_LIMS",
+      "from" : "COMPUTED",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "SPECIMEN_COLLECTION_DATETIME",
+    "label" : {
+      "de" : "Entnahmezeitpunkt",
+      "en" : "Collection date and time"
+    },
+    "entities" : [ "SPECIMEN" ],
+    "tags" : [ "KDS_EXTENSION", "MANDATORY", "TISSUE", "LIQUID" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Zeitpunkt der Probenentnahme"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Specimen.collection.collectedDateTime"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Gemeinsam mit dem Einfrierzeitpunkt bestimmt er die kalte Ischämiezeit."
+    } ],
+    "flows" : [ {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    }, {
+      "mode" : "IN",
+      "system" : "LIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "SPECIMEN_BODY_SITE",
+    "label" : {
+      "de" : "Entnahmeort",
+      "en" : "Collection body site"
+    },
+    "entities" : [ "SPECIMEN" ],
+    "tags" : [ "KDS_EXTENSION", "TISSUE" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Anatomische Entnahmestelle"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "SNOMED CT Body Structure"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Specimen.collection.bodySite"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "SPECIMEN_STORAGE_TEMPERATURE",
+    "label" : {
+      "de" : "Lagertemperatur",
+      "en" : "Storage temperature"
+    },
+    "entities" : [ "SPECIMEN", "ALIQUOT" ],
+    "tags" : [ "KDS_EXTENSION", "TISSUE", "LIQUID" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Temperaturbereich der Lagerung"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "SNOMED CT Temperaturbereiche, etwa -80 °C oder Flüssigstickstoff"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Specimen.processing.extension:temperatureRange"
+    } ],
+    "flows" : [ {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "SPECIMEN_CONTAINER_TYPE",
+    "label" : {
+      "de" : "Behältertyp",
+      "en" : "Container type"
+    },
+    "entities" : [ "SPECIMEN", "ALIQUOT" ],
+    "tags" : [ "KDS_EXTENSION", "LIQUID" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Art des Probengefäßes"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Specimen.container.type"
+    } ],
+    "flows" : [ {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "SPECIMEN_ADDITIVE",
+    "label" : {
+      "de" : "Additiv",
+      "en" : "Additive"
+    },
+    "entities" : [ "SPECIMEN" ],
+    "tags" : [ "KDS_EXTENSION", "LIQUID" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Zusatz im Probengefäß, etwa EDTA oder Citrat"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Specimen.container.additive[x]"
+    } ],
+    "flows" : [ {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "SPECIMEN_SPREC_CODE",
+    "label" : {
+      "de" : "SPREC-Kode",
+      "en" : "SPREC code"
+    },
+    "entities" : [ "SPECIMEN", "ALIQUOT" ],
+    "tags" : [ "KDS_EXTENSION", "TISSUE", "LIQUID" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Präanalytischer Kode nach SPREC"
+    }, {
+      "lang" : "en",
+      "type" : "DESC_SHORT",
+      "value" : "Pre-analytical code following SPREC"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "SPREC (ISBER Standard PREanalytical Code)"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Wird aus Probenart, Behälter und Verarbeitungszeiten zusammengesetzt."
+    } ],
+    "flows" : [ {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    }, {
+      "mode" : "DERIVED",
+      "system" : "BIOBANK_LIMS",
+      "from" : "COMPUTED",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "SPECIMEN_CONDITION",
+    "label" : {
+      "de" : "Probenzustand",
+      "en" : "Specimen condition"
+    },
+    "entities" : [ "SPECIMEN", "ALIQUOT" ],
+    "tags" : [ "KDS_EXTENSION" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Auffälligkeiten wie Hämolyse oder Lipämie"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Specimen.condition"
+    } ],
+    "flows" : [ {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "ALIQUOT_PARENT",
+    "label" : {
+      "de" : "Referenz auf Stammprobe",
+      "en" : "Parent specimen reference"
+    },
+    "entities" : [ "ALIQUOT" ],
+    "tags" : [ "KDS_EXTENSION", "MANDATORY" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Stammprobe, aus der das Aliquot hervorgeht"
+    }, {
+      "lang" : "de",
+      "type" : "FHIR_ELEMENT",
+      "value" : "Specimen.parent"
+    } ],
+    "flows" : [ {
+      "mode" : "DERIVED",
+      "system" : "BIOBANK_LIMS",
+      "from" : "COMPUTED",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "ALIQUOT_VOLUME",
+    "label" : {
+      "de" : "Volumen",
+      "en" : "Volume"
+    },
+    "entities" : [ "ALIQUOT" ],
+    "tags" : [ "KDS_EXTENSION", "LIQUID" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Volumen des Aliquots"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "UCUM"
+    } ],
+    "flows" : [ {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "ALIQUOT_FREEZE_THAW_CYCLES",
+    "label" : {
+      "de" : "Einfrier- und Auftauzyklen",
+      "en" : "Freeze-thaw cycles"
+    },
+    "entities" : [ "ALIQUOT" ],
+    "tags" : [ "KDS_EXTENSION", "TISSUE", "LIQUID" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Anzahl der Zyklen seit Einlagerung"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Wird bei jeder Entnahme hochgezählt; qualitätsrelevant für viele Analysen."
+    } ],
+    "flows" : [ {
+      "mode" : "DERIVED",
+      "system" : "BIOBANK_LIMS",
+      "from" : "COMPUTED",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PATHO_REPORT_ID",
+    "label" : {
+      "de" : "Befund-Identifikator",
+      "en" : "Report identifier"
+    },
+    "entities" : [ "PATHOLOGY_FINDING" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Kennung des pathologischen Befunds"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PATHO_REPORT_DATE",
+    "label" : {
+      "de" : "Befunddatum",
+      "en" : "Report date"
+    },
+    "entities" : [ "PATHOLOGY_FINDING" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Datum der Befundfreigabe"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "PATHO_DIAGNOSIS_TEXT",
+    "label" : {
+      "de" : "Befundtext",
+      "en" : "Report text"
+    },
+    "entities" : [ "PATHOLOGY_FINDING" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT", "BROAD_CONSENT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Freitextbefund der Pathologie"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Freitext kann identifizierende Angaben enthalten und wird vor dem Export geprüft."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ],
+    "meta" : {
+      "review" : "requires de-identification review before export"
     }
-  ]
+  }, {
+    "id" : "HISTO_MORPHOLOGY",
+    "label" : {
+      "de" : "Morphologie",
+      "en" : "Morphology"
+    },
+    "entities" : [ "HISTOLOGY" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT", "TISSUE" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Histologischer Befundtyp"
+    }, {
+      "lang" : "de",
+      "type" : "TERMINOLOGY",
+      "value" : "ICD-O-3 Morphologie"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    }, {
+      "mode" : "OUT",
+      "system" : "FDPG",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "HISTO_TUMOR_CELL_CONTENT",
+    "label" : {
+      "de" : "Tumorzellgehalt",
+      "en" : "Tumour cell content"
+    },
+    "entities" : [ "HISTOLOGY" ],
+    "tags" : [ "KDS_EXTENSION", "MDAT", "TISSUE" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Anteil der Tumorzellen im Präparat in Prozent"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Entscheidend für die Eignung einer Gewebeprobe für molekulare Analysen."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ]
+  }, {
+    "id" : "HISTO_FIXATION_TIME",
+    "label" : {
+      "de" : "Fixationsdauer"
+    },
+    "entities" : [ "HISTOLOGY" ],
+    "tags" : [ "KDS_EXTENSION", "TISSUE" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Dauer der Formalinfixierung in Stunden"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Teil des SPREC-Kodes; beeinflusst die Eignung für Immunhistochemie."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "PATHOLOGY_SYSTEM",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    }, {
+      "mode" : "MANUAL_IN",
+      "system" : "BIOBANK_LIMS",
+      "from" : "MANUAL_ENTRY",
+      "to" : "NONE"
+    } ],
+    "meta" : {
+      "translation" : "intentionally de-only; exercises rule C8 in the example data"
+    }
+  }, {
+    "id" : "SPECIMEN_COLD_ISCHAEMIA_TIME",
+    "label" : {
+      "de" : "Kalte Ischämiezeit"
+    },
+    "entities" : [ "SPECIMEN" ],
+    "tags" : [ "KDS_EXTENSION", "TISSUE" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Zeit zwischen Entnahme und Einfrieren"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Aus Entnahme- und Einfrierzeitpunkt berechnet."
+    } ],
+    "flows" : [ {
+      "mode" : "DERIVED",
+      "system" : "BIOBANK_LIMS",
+      "from" : "COMPUTED",
+      "to" : "NONE"
+    }, {
+      "mode" : "OUT",
+      "system" : "DIZ",
+      "from" : "NONE",
+      "to" : "FHIR_REST"
+    } ],
+    "meta" : {
+      "translation" : "intentionally de-only; exercises rule C8 in the example data"
+    }
+  }, {
+    "id" : "ENC_WARD",
+    "label" : {
+      "de" : "Station"
+    },
+    "entities" : [ "ENCOUNTER" ],
+    "tags" : [ "KDS_BASE", "MDAT" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Pflegerische Station innerhalb der Fachabteilung"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "HL7_V2",
+      "to" : "NONE"
+    } ],
+    "meta" : {
+      "translation" : "intentionally de-only; exercises rule C8 in the example data"
+    }
+  } ]
 }

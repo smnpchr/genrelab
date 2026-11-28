@@ -37,9 +37,48 @@
 
     {{^hasItems}}<p class="empty">{{chrome.t.nothingMatches}}</p>{{/hasItems}}
 
+    {{#chrome.writable}}{{#hasItems}}
+    <form method="post" action="/items/bulk" class="bulkform">
+      {{#bulk.filter}}<input type="hidden" name="{{name}}" value="{{value}}">{{/bulk.filter}}
+
+      <fieldset class="bulkbar">
+        <legend>{{chrome.t.bulk}}</legend>
+
+        <div class="bulkscope">
+          <span>{{chrome.t.applyTo}}:</span>
+          <label><input type="radio" name="scope" value="selected" checked> {{chrome.t.selected}}</label>
+          <label><input type="radio" name="scope" value="filtered"> {{bulk.allMatchingLabel}}</label>
+        </div>
+
+        <div class="bulkrow">
+          <label>{{chrome.t.tagsHeading}}
+            <select name="bulkTag">
+              {{#bulk.tags}}<option value="{{id}}">{{label}}</option>{{/bulk.tags}}
+            </select>
+          </label>
+          <button type="submit" name="action" value="addTag">{{chrome.t.add}}</button>
+          <button type="submit" name="action" value="removeTag">{{chrome.t.delete}}</button>
+        </div>
+
+        <div class="bulkrow">
+          <label>{{chrome.t.dataFlow}}
+            <select name="bulkMode">
+              {{#bulk.modes}}<option value="{{id}}">{{label}}</option>{{/bulk.modes}}
+            </select>
+            <select name="bulkSystem">
+              {{#bulk.systems}}<option value="{{id}}">{{label}}</option>{{/bulk.systems}}
+            </select>
+          </label>
+          <button type="submit" name="action" value="addFlow">{{chrome.t.add}}</button>
+          <button type="submit" name="action" value="removeFlow">{{chrome.t.delete}}</button>
+        </div>
+      </fieldset>
+    {{/hasItems}}{{/chrome.writable}}
+
     <ul class="items">
       {{#items}}
       <li class="item">
+        {{#chrome.writable}}<input class="pick" type="checkbox" name="item" value="{{id}}" aria-label="{{label}}">{{/chrome.writable}}
         <a class="itemname" href="{{href}}">{{label}}</a>
         <code class="itemid">{{id}}</code>
         {{#hasShortText}}<p class="short">{{shortText}}</p>{{/hasShortText}}
@@ -56,6 +95,7 @@
       </li>
       {{/items}}
     </ul>
+    {{#chrome.writable}}{{#hasItems}}</form>{{/hasItems}}{{/chrome.writable}}
   </section>
 
 </div>

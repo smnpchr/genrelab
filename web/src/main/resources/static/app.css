@@ -246,3 +246,18 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
   font-size: .82rem; padding: 0; text-decoration: underline;
 }
 .hint { color: var(--muted); font-size: .8rem; margin: .3rem 0 0; }
+
+/* ---- bulk assignment --------------------------------------------------------------- */
+
+.bulkbar { margin: 0 0 1rem; display: grid; gap: .45rem; }
+.bulkscope { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; font-size: .88rem; }
+.bulkscope > span { color: var(--muted); }
+.bulkscope label, .bulkrow label { display: flex; gap: .35rem; align-items: center; }
+.bulkrow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .88rem; }
+.bulkrow > label { color: var(--muted); }
+.bulkrow button { cursor: pointer; padding: .25rem .6rem; border: 1px solid var(--border);
+                  border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.bulkrow button:hover { border-color: var(--accent); }
+
+.item { position: relative; }
+.pick { margin-right: .4rem; vertical-align: baseline; }

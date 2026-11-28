@@ -136,6 +136,20 @@ Nothing is ever loaded from a CDN. Reasoning in `docs/ARCHITECTURE.md`.
     changes are a text-editor-and-review job, which is the right weight for them.
 16. **Tests that write must copy the fixture to a temp directory first.** A suite that writes
     to `data/example` corrupts the repository's own data the first time one fails halfway.
+17. **Committed catalogs stay in canonical form.** `ShippedDataTest` asserts that a catalog
+    file is byte-identical to what `CatalogStore` would write. A file formatted any other way
+    is rewritten wholesale by the first edit, burying a one-line change in a thousand-line
+    diff -- which is exactly what happened the first time a bulk edit ran against a fixture a
+    script had generated. Fix a failure with
+    `./gradlew :model:run --args="format <file>"`, never by relaxing the test.
+18. **Every message key exists in every language.** `MessagesTest` enforces it. The English
+    set once fell 34 keys behind the German one across three stages: lookups returned null,
+    English pages rendered blank labels, and one reached code that formatted it and threw.
+    Nothing else catches a missing map entry.
+19. **Bulk operations are explicit and idempotent.** Add to, or remove from, exactly the items
+    named -- never 1.x's "unchecked means remove", which with a filtered list would strip
+    tags from attributes the person cannot see. Adding something an item already has is
+    skipped, or one already-correct attribute would fail the whole batch under rule C9.
 
 ## Conventions
 
@@ -191,13 +205,7 @@ and the script's own header for how it was verified.
 
 ### What 1.x could do that this cannot
 
-One thing, and it is a real regression rather than a simplification:
-
-- **Bulk assignment.** `TagServlet` applied a tag selection to many attributes in one submit,
-  and `DataNodeServlet` did the same for a system-and-transfer-mode pairing. Editing here is
-  per attribute. With a catalog in the dozens that is tedious, and it is the obvious next
-  feature: the browse page already has the filter and the list, so it needs a checkbox column
-  and one more action on `CatalogEditor`.
+Nothing outstanding. Bulk assignment, the last gap, is on the browse page.
 
 Deliberately not ported: `ERGenerator`, which was never constructed anywhere in 1.x and whose
 output the model page and the flow diagram now cover; `DataItemDocServlet`, registered on no

@@ -113,6 +113,17 @@ still succeeds and the missing commit is reported.
 Only the catalog is edited. The domain file stays hand-written, because its comments carry the
 reasoning behind the vocabulary.
 
+## Keeping a catalog diff-friendly
+
+```
+./gradlew :model:run --args="format <catalog.json>"
+```
+
+Rewrites a catalog exactly as the editor would. Worth running once on any catalog produced by
+hand or by another tool: until then the first edit through the UI reformats the whole file and
+buries a one-line change in a thousand-line diff. After it, every diff shows only what
+changed. The shipped fixtures are kept canonical by a test.
+
 ## Validating a private directory
 
 ```

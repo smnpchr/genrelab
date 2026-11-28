@@ -137,6 +137,22 @@ and is rebuilt when the data reloads so a cached picture cannot outlive its data
 Write back to the data directory, validating before every write so an invalid catalog can never
 be saved. Optionally commit each change, making the audit trail automatic.
 
+**Bulk assignment. (done)**
+The last thing 1.x could do that the rewrite could not. On the browse page: tick attributes,
+or apply to everything the current filter matches, then add or remove a tag or a flow.
+
+Deliberately *not* 1.x's semantics. `TagServlet` read "checked" as "should have these tags"
+and swept the whole catalog on submit, removing the tags from everything unchecked -- safe
+only because 1.x always rendered every item. Here the list is filtered, so the same rule
+would silently strip tags from attributes the person could not see. Add and remove are
+separate actions on exactly the items named, and "all N matching" is resolved from the filter
+on the server rather than trusted from the form.
+
+Operations are idempotent: adding a tag an item already carries, or a flow it already has, is
+skipped. Otherwise one already-correct attribute in a batch of thirty would fail the whole
+operation under rule C9. The batch is validated and written once, so it is one commit and one
+all-or-nothing decision.
+
 **Stage 5 -- retire the 1.x prototype. (done)**
 Deleted once the generators were ported and the owner signed off. It survives in the Git
 history, and its catalog survives as a test fixture: `LegacyFileMigrationTest` migrates the
@@ -151,10 +167,8 @@ than a hand-written example.
   different attributes still serialise, and the second gets a 409 rather than a merge. At this
   scale that is the right trade; a merge would need per-item revisions.
 - The vocabulary is not editable in the UI, on purpose. See above.
-- **No bulk assignment.** 1.x could apply a tag, or a system-and-mode pairing, to many
-  attributes in one submit (`TagServlet`, `DataNodeServlet`); editing here is per attribute.
-  This is the one genuine regression against 1.x. The browse page already has the filter and
-  the list, so it needs a checkbox column and one more action on `CatalogEditor`.
+- No undo beyond Git. With `--git` every change is a commit, so `git revert` is the undo;
+  without it there is none.
 - Diagrams are static layouts. Nodes cannot be dragged and layouts cannot animate; that would
   need a client-side renderer against the JSON endpoint, which is the reason the endpoint
   exists. What is here is clickable and filterable, which covers the documentation job.

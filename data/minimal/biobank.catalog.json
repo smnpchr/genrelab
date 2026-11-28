@@ -1,224 +1,132 @@
 {
-  "domain": "BIOBANK",
-  "schemaVersion": 1,
-  "items": [
-    {
-      "id": "PATIENTID",
-      "label": {
-        "de": "PATIENTID",
-        "en": "PATIENTID"
-      },
-      "aliases": [
-        "PID"
-      ],
-      "entities": [
-        "PATIENT"
-      ],
-      "tags": [
-        "TISSUE",
-        "LIQUID",
-        "CORE"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Id des Patienten im KIS",
-          "tags": []
-        },
-        {
-          "lang": "de",
-          "type": "DESC",
-          "value": "Eine längere Beschreibung der ID, insbesondere4 was es in der Domäne zu bedeuten hat.",
-          "tags": []
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Es bedarf zwar theoretisch nicht dieser ID um den Patienten im System anlegen zu können, es ist jedoch sinnvoll.",
-          "tags": []
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "entities": [],
-          "from": "PROP_INTERFACE",
-          "to": "NONE"
-        },
-        {
-          "mode": "IN",
-          "system": "LIQUID_LIMS",
-          "entities": [
-            "PATIENT"
-          ]
-        },
-        {
-          "mode": "OUT",
-          "system": "FORSCHUNGSNETZ",
-          "entities": [
-            "PATIENT"
-          ],
-          "from": "NONE",
-          "to": "DIZ"
-        }
-      ],
-      "meta": {}
+  "domain" : "BIOBANK",
+  "schemaVersion" : 1,
+  "items" : [ {
+    "id" : "PATIENTID",
+    "label" : {
+      "de" : "PATIENTID",
+      "en" : "PATIENTID"
     },
-    {
-      "id": "PAT_SURNAME",
-      "label": {
-        "de": "Nachname",
-        "en": "Last name"
-      },
-      "aliases": [],
-      "entities": [
-        "PATIENT"
-      ],
-      "tags": [
-        "TISSUE",
-        "LIQUID",
-        "CORE"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Nachname des Patienten",
-          "tags": []
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "entities": [],
-          "from": "PROP_INTERFACE",
-          "to": "NONE"
-        },
-        {
-          "mode": "IN",
-          "system": "LIQUID_LIMS",
-          "entities": [
-            "PATIENT"
-          ]
-        },
-        {
-          "mode": "OUT",
-          "system": "FORSCHUNGSNETZ",
-          "entities": [
-            "PATIENT"
-          ],
-          "from": "NONE",
-          "to": "DIZ"
-        }
-      ],
-      "meta": {}
+    "aliases" : [ "PID" ],
+    "entities" : [ "PATIENT" ],
+    "tags" : [ "TISSUE", "LIQUID", "CORE" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Id des Patienten im KIS"
+    }, {
+      "lang" : "de",
+      "type" : "DESC",
+      "value" : "Eine längere Beschreibung der ID, insbesondere4 was es in der Domäne zu bedeuten hat."
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Es bedarf zwar theoretisch nicht dieser ID um den Patienten im System anlegen zu können, es ist jedoch sinnvoll."
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "PROP_INTERFACE",
+      "to" : "NONE"
+    }, {
+      "mode" : "IN",
+      "system" : "LIQUID_LIMS",
+      "entities" : [ "PATIENT" ]
+    }, {
+      "mode" : "OUT",
+      "system" : "FORSCHUNGSNETZ",
+      "entities" : [ "PATIENT" ],
+      "from" : "NONE",
+      "to" : "DIZ"
+    } ]
+  }, {
+    "id" : "PAT_SURNAME",
+    "label" : {
+      "de" : "Nachname",
+      "en" : "Last name"
     },
-    {
-      "id": "SAMPLE_ID",
-      "label": {
-        "de": "Proben-ID",
-        "en": "Sample ID"
-      },
-      "aliases": [
-        "SAMPLEID"
-      ],
-      "entities": [
-        "MASTER_SAMPLE",
-        "ALIQUOT"
-      ],
-      "tags": [
-        "TISSUE",
-        "LIQUID",
-        "CORE"
-      ],
-      "documentation": [
-        {
-          "lang": "de",
-          "type": "DESC_SHORT",
-          "value": "Eindeutige Proben-ID",
-          "tags": []
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Dieses Kombination ist für einen bestimmten Zeitpunkt innerhalb vom KIS eindeutig.",
-          "tags": []
-        },
-        {
-          "lang": "de",
-          "type": "DESC",
-          "value": "Proben-ID (eindeutig), Format: <Auftrag:9-stellig><Materialcode:5-stellig>jjMMTT",
-          "entity": "MASTER_SAMPLE",
-          "tags": []
-        },
-        {
-          "lang": "de",
-          "type": "NOTE",
-          "value": "Über HL7 wird eine Auftragsnummer vorgegeben.",
-          "entity": "MASTER_SAMPLE",
-          "tags": []
-        }
-      ],
-      "flows": [
-        {
-          "mode": "IN",
-          "system": "KIS",
-          "entities": [],
-          "from": "PROP_INTERFACE",
-          "to": "NONE"
-        },
-        {
-          "mode": "IN",
-          "system": "LIQUID_LIMS",
-          "entities": []
-        },
-        {
-          "mode": "OUT",
-          "system": "FORSCHUNGSNETZ",
-          "entities": [],
-          "from": "NONE",
-          "to": "DIZ"
-        }
-      ],
-      "meta": {
-        "migrationNote": "1.x scoped these flows to PATIENT, which this item does not declare, so none of them ever rendered. Widened to the wildcard (all declared entities) during migration."
-      }
+    "entities" : [ "PATIENT" ],
+    "tags" : [ "TISSUE", "LIQUID", "CORE" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Nachname des Patienten"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "PROP_INTERFACE",
+      "to" : "NONE"
+    }, {
+      "mode" : "IN",
+      "system" : "LIQUID_LIMS",
+      "entities" : [ "PATIENT" ]
+    }, {
+      "mode" : "OUT",
+      "system" : "FORSCHUNGSNETZ",
+      "entities" : [ "PATIENT" ],
+      "from" : "NONE",
+      "to" : "DIZ"
+    } ]
+  }, {
+    "id" : "SAMPLE_ID",
+    "label" : {
+      "de" : "Proben-ID",
+      "en" : "Sample ID"
     },
-    {
-      "id": "SARS_COV_2_TESTING_QPCR_KIT_SARS_COV_2",
-      "label": {
-        "de": "qPCR-Kit (SARS-CoV-2)",
-        "en": "QPCR-kit (SARS-CoV-2)"
-      },
-      "aliases": [],
-      "entities": [
-        "SARS_COV_2_TESTING"
-      ],
-      "tags": [],
-      "documentation": [],
-      "flows": [],
-      "meta": {}
-    },
-    {
-      "id": "METASTASIS_ASSESSMENT",
-      "label": {
-        "de": "Beurteilung",
-        "en": "Assessment"
-      },
-      "aliases": [],
-      "entities": [
-        "METASTASIS"
-      ],
-      "tags": [
-        "TISSUE",
-        "STUDIE_Y"
-      ],
-      "documentation": [],
-      "flows": [],
-      "meta": {}
+    "aliases" : [ "SAMPLEID" ],
+    "entities" : [ "MASTER_SAMPLE", "ALIQUOT" ],
+    "tags" : [ "TISSUE", "LIQUID", "CORE" ],
+    "documentation" : [ {
+      "lang" : "de",
+      "type" : "DESC_SHORT",
+      "value" : "Eindeutige Proben-ID"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Dieses Kombination ist für einen bestimmten Zeitpunkt innerhalb vom KIS eindeutig."
+    }, {
+      "lang" : "de",
+      "type" : "DESC",
+      "value" : "Proben-ID (eindeutig), Format: <Auftrag:9-stellig><Materialcode:5-stellig>jjMMTT",
+      "entity" : "MASTER_SAMPLE"
+    }, {
+      "lang" : "de",
+      "type" : "NOTE",
+      "value" : "Über HL7 wird eine Auftragsnummer vorgegeben.",
+      "entity" : "MASTER_SAMPLE"
+    } ],
+    "flows" : [ {
+      "mode" : "IN",
+      "system" : "KIS",
+      "from" : "PROP_INTERFACE",
+      "to" : "NONE"
+    }, {
+      "mode" : "IN",
+      "system" : "LIQUID_LIMS"
+    }, {
+      "mode" : "OUT",
+      "system" : "FORSCHUNGSNETZ",
+      "from" : "NONE",
+      "to" : "DIZ"
+    } ],
+    "meta" : {
+      "migrationNote" : "1.x scoped these flows to PATIENT, which this item does not declare, so none of them ever rendered. Widened to the wildcard (all declared entities) during migration."
     }
-  ]
+  }, {
+    "id" : "SARS_COV_2_TESTING_QPCR_KIT_SARS_COV_2",
+    "label" : {
+      "de" : "qPCR-Kit (SARS-CoV-2)",
+      "en" : "QPCR-kit (SARS-CoV-2)"
+    },
+    "entities" : [ "SARS_COV_2_TESTING" ]
+  }, {
+    "id" : "METASTASIS_ASSESSMENT",
+    "label" : {
+      "de" : "Beurteilung",
+      "en" : "Assessment"
+    },
+    "entities" : [ "METASTASIS" ],
+    "tags" : [ "TISSUE", "STUDIE_Y" ]
+  } ]
 }

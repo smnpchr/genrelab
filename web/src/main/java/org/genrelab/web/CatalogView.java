@@ -16,12 +16,28 @@ public final class CatalogView {
             int total,
             int shown,
             boolean filtered,
-            String clearHref) {
+            String clearHref,
+            Bulk bulk) {
 
         public boolean hasItems() {
             return !items.isEmpty();
         }
     }
+
+    /**
+     * The choices the bulk bar offers, and the current filter carried as hidden fields so the
+     * POST can return to the same view.
+     *
+     * <p>Built from the domain like everything else: a new tag or system appears here the
+     * moment it is declared.
+     */
+    public record Bulk(List<Ref> tags, List<Ref> modes, List<Ref> systems,
+            List<Hidden> filter, int matching,
+            /** Pre-filled with the count, because a template cannot interpolate. */
+            String allMatchingLabel) {}
+
+    /** A filter parameter carried through a form post. */
+    public record Hidden(String name, String value) {}
 
     /** One row in the list: enough to recognise the attribute and see where it flows. */
     public record Summary(
@@ -71,7 +87,16 @@ public final class CatalogView {
                 model.catalog().items().size(),
                 summaries.size(),
                 !filter.isEmpty(),
-                Links.catalog(CatalogFilter.NONE, lang));
+                Links.catalog(CatalogFilter.NONE, lang),
+                new Bulk(
+                        model.domain().tags().stream().map(t -> model.tag(t.id(), lang)).toList(),
+                        model.domain().transferModes().stream()
+                                .map(m -> model.transferMode(m.id(), lang)).toList(),
+                        model.domain().systems().stream().map(sy -> model.system(sy.id(), lang)).toList(),
+                        hiddenFilter(filter, lang),
+                        summaries.size(),
+                        Messages.forLang(model.resolveLang(lang)).get("allMatching")
+                                .replace("{n}", String.valueOf(summaries.size()))));
 
         return new Page("catalog", title(model, lang), Chrome.of(model, lang, "catalog"), content);
     }
@@ -135,6 +160,30 @@ public final class CatalogView {
         return null;
     }
 
+
+    /**
+     * The active filter as form fields. The bulk post needs it for two reasons: to send the
+     * person back to the view they were looking at, and because "apply to everything matching
+     * the filter" is resolved on the server rather than trusted from a checkbox list.
+     */
+    private static List<Hidden> hiddenFilter(CatalogFilter filter, String lang) {
+        var fields = new ArrayList<Hidden>();
+        if (filter.text() != null) {
+            fields.add(new Hidden("q", filter.text()));
+        }
+        if (filter.entity() != null) {
+            fields.add(new Hidden("entity", filter.entity()));
+        }
+        if (filter.system() != null) {
+            fields.add(new Hidden("system", filter.system()));
+        }
+        if (filter.mode() != null) {
+            fields.add(new Hidden("mode", filter.mode()));
+        }
+        filter.tags().stream().sorted().forEach(tag -> fields.add(new Hidden("tag", tag)));
+        fields.add(new Hidden("lang", lang));
+        return List.copyOf(fields);
+    }
 
     private static String title(AppModel model, String lang) {
         return model.text(model.domain().label(), lang, model.domain().id());

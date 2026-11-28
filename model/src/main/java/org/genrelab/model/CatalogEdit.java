@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Producing a changed catalog from an existing one.
@@ -113,6 +114,84 @@ public final class CatalogEdit {
         var remaining = new ArrayList<>(values);
         remaining.remove(index);
         return List.copyOf(remaining);
+    }
+
+    // ---- bulk operations ---------------------------------------------------------------
+    //
+    // 1.x's TagServlet took "checked" to mean "should have these tags" and swept the WHOLE
+    // catalog on submit, removing the tags from everything unchecked. That is only safe
+    // because 1.x always rendered every item. Here the list is filtered, so the same
+    // semantics would silently strip tags from attributes the person could not even see.
+    // These are explicit instead: add to, or remove from, exactly the items named.
+    //
+    // All four are idempotent. Adding a tag an item already carries changes nothing, and
+    // adding a flow for a mode and system it already has is skipped rather than duplicated
+    // -- otherwise one already-correct item in a batch of thirty would fail the whole
+    // operation under rule C9.
+
+    public static Catalog addTag(Catalog catalog, Set<String> itemIds, String tag) {
+        return mapItems(catalog, itemIds, item ->
+                item.tags().contains(tag) ? item : withTags(item, append(item.tags(), tag)));
+    }
+
+    public static Catalog removeTag(Catalog catalog, Set<String> itemIds, String tag) {
+        return mapItems(catalog, itemIds, item ->
+                !item.tags().contains(tag)
+                        ? item
+                        : withTags(item, item.tags().stream().filter(t -> !t.equals(tag)).toList()));
+    }
+
+    /**
+     * Add a flow for {@code mode} and {@code system}, with the wildcard entity scope and the
+     * system's default edge types. Those are the sane defaults for a bulk action; anything
+     * more specific is a per-attribute decision.
+     */
+    public static Catalog addFlow(Catalog catalog, Set<String> itemIds, String mode, String system) {
+        return mapItems(catalog, itemIds, item ->
+                hasFlow(item, mode, system) ? item : addFlow(item, Catalog.Flow.of(mode, system)));
+    }
+
+    public static Catalog removeFlow(Catalog catalog, Set<String> itemIds, String mode, String system) {
+        return mapItems(catalog, itemIds, item ->
+                !hasFlow(item, mode, system)
+                        ? item
+                        : withFlows(item, item.flows().stream()
+                                .filter(f -> !(f.mode().equals(mode) && f.system().equals(system)))
+                                .toList()));
+    }
+
+    /** How many items actually differ, so the UI can report what happened rather than guess. */
+    public static int changedItems(Catalog before, Catalog after) {
+        var previous = before.items().stream()
+                .collect(java.util.stream.Collectors.toMap(Catalog.Item::id, item -> item, (a, b) -> a));
+        return (int) after.items().stream()
+                .filter(item -> !item.equals(previous.get(item.id())))
+                .count();
+    }
+
+    public static Catalog.Item withTags(Catalog.Item item, List<String> tags) {
+        return new Catalog.Item(item.id(), item.label(), item.aliases(), item.entities(), tags,
+                item.documentation(), item.flows(), item.meta());
+    }
+
+    private static boolean hasFlow(Catalog.Item item, String mode, String system) {
+        return item.flows().stream().anyMatch(f -> f.mode().equals(mode) && f.system().equals(system));
+    }
+
+    private static List<String> append(List<String> values, String value) {
+        var next = new ArrayList<>(values);
+        next.add(value);
+        return List.copyOf(next);
+    }
+
+    private static Catalog mapItems(
+            Catalog catalog, Set<String> itemIds, java.util.function.UnaryOperator<Catalog.Item> change) {
+        return new Catalog(
+                catalog.domain(),
+                catalog.schemaVersion(),
+                catalog.items().stream()
+                        .map(item -> itemIds.contains(item.id()) ? change.apply(item) : item)
+                        .toList());
     }
 
     /** An empty item, as a starting point for creating one. */

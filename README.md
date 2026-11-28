@@ -34,7 +34,9 @@ Every one of those URLs also serves JSON -- append `?format=json` or send
 Diagrams are PlantUML, rendered in-process with `!pragma layout smetana`, so **no Graphviz
 install is needed**.
 
-Editing is off unless you pass `--writable`. Every write is validated before it lands, so the
+Editing is off unless you pass `--writable`. Attributes can be edited one at a time, or in
+bulk from the browse page: tick some, or apply to everything the current filter matches, then
+add or remove a tag or a data flow. Every write is validated before it lands, so the
 catalog on disk always loads and always satisfies every rule; writes are atomic and
 byte-stable, and `--git` commits each change so the history is kept without anyone having to
 remember.

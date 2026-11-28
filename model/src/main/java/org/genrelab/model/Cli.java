@@ -33,6 +33,9 @@ public final class Cli {
 
               migrate <legacy metaData.json> <out.catalog.json> [DOMAIN_ID]
                   converts a GenreLab 1.x catalog; reports suspect data but does not repair it
+
+              format <catalog.json>
+                  rewrite a catalog in canonical form, in place
             """;
 
     public static void main(String[] args) {
@@ -54,6 +57,7 @@ public final class Cli {
             return switch (args[0]) {
                 case "validate" -> validate(args, out, err);
                 case "migrate" -> migrate(args, out, err);
+                case "format" -> format(args, out, err);
                 default -> {
                     err.printf("unknown command '%s'%n%n%s", args[0], USAGE);
                     yield 2;
@@ -95,6 +99,30 @@ public final class Cli {
         }
 
         out.println(result.warnings().isEmpty() ? "valid" : "valid (with warnings)");
+        return 0;
+    }
+
+    /**
+     * Rewrite a catalog exactly as the editor would write it.
+     *
+     * <p>A catalog produced by hand or by another tool is usually formatted differently from
+     * {@link CatalogStore}, so the first edit through the UI reformats the whole file and
+     * buries a one-line change in a thousand-line diff. Running this once makes the file
+     * canonical, after which every diff shows only what actually changed.
+     */
+    private static int format(String[] args, PrintStream out, PrintStream err) {
+        if (args.length < 2) {
+            err.printf("format needs a catalog file%n%n%s", USAGE);
+            return 2;
+        }
+
+        var file = Path.of(args[1]);
+        var before = CatalogStore.revision(file);
+        var catalog = DataDirectory.loadCatalog(file);
+        var after = CatalogStore.write(file, catalog, null);
+
+        out.printf("%s: %d item(s), %s%n", file, catalog.items().size(),
+                after.equals(before) ? "already canonical" : "reformatted");
         return 0;
     }
 
