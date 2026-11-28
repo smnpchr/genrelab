@@ -323,4 +323,31 @@ class DiagramRouteTest {
                     item.get("id").asText() + " is listed but not drawn");
         }
     }
+
+    @Test
+    @DisplayName("both diagram pages count a system by the selected transfer modes, and agree")
+    void modeCountsAgree() throws Exception {
+        var attributes = count(content("/diagrams?sys=KIS&tm=MANUAL_IN").get("systems"), "KIS");
+        var flow = count(content("/flow?sys=KIS&tm=MANUAL_IN").get("systems"), "KIS");
+        var expected = AppModel.load(ViewTest.DATA.resolve("example")).catalog().items().stream()
+                .filter(i -> i.flows().stream().anyMatch(f -> f.system().equals("KIS") && f.mode().equals("MANUAL_IN")))
+                .count();
+        assertEquals(expected, attributes);
+        assertEquals(expected, flow);
+        assertTrue(count(content("/diagrams?sys=KIS").get("systems"), "KIS") > attributes,
+                "without a mode every KIS flow counts");
+
+        // A mode that leaves a system with nothing does not take it off the list.
+        var offered = content("/diagrams").get("systems").size();
+        assertEquals(offered, content("/diagrams?sys=KIS&tm=MANUAL_IN").get("systems").size());
+    }
+
+    private static long count(com.fasterxml.jackson.databind.JsonNode systems, String id) {
+        for (var choice : systems) {
+            if (choice.get("system").get("id").asText().equals(id)) {
+                return choice.get("count").asLong();
+            }
+        }
+        throw new AssertionError(id + " not offered");
+    }
 }

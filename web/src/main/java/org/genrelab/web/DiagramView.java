@@ -185,16 +185,17 @@ public final class DiagramView {
     private static List<SystemChoice> systems(AppModel model, DiagramQuery q, String lang) {
         var items = q.filter().apply(model.catalog());
         return model.domain().systems().stream()
+                // Which systems are offered does not depend on the modes, only the counts do:
+                // ticking a mode should not make systems vanish from the list being picked from.
+                .filter(system -> q.systems().contains(system.id())
+                        || SystemChoice.count(items, system.id(), java.util.List.of()) > 0)
                 .map(system -> new SystemChoice(
                         model.system(system.id(), lang),
                         Colors.marker(system.color()),
-                        (int) items.stream()
-                                .filter(i -> i.flows().stream().anyMatch(f -> f.system().equals(system.id())))
-                                .count(),
+                        SystemChoice.count(items, system.id(), q.modes()),
                         q.systems().contains(system.id()),
                         q.toggleSystem(system.id()).href(),
                         system.id().equals(model.domain().centralSystem())))
-                .filter(choice -> choice.count() > 0 || choice.selected())
                 .toList();
     }
 
