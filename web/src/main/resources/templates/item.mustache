@@ -7,8 +7,8 @@
     <code class="itemid">{{id}}</code>
     {{#hasAliases}}<p class="aliases">{{chrome.t.alsoKnownAs}} <code>{{aliasText}}</code></p>{{/hasAliases}}
     <p class="meta">
-      {{#entities}}<span class="chip entity">{{label}}</span>{{/entities}}
-      {{#hasTags}}{{#tags}}<span class="chip tag">{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</span>{{/tags}}{{/hasTags}}
+      {{#entities}}<a class="chip entity" href="{{href}}">{{label}}</a>{{/entities}}
+      {{#hasTags}}{{#tags}}<a class="chip tag" href="{{href}}">{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</a>{{/tags}}{{/hasTags}}
     </p>
     {{#chrome.writable}}<p class="actions"><a class="button" href="{{editHref}}">{{chrome.t.edit}}</a></p>{{/chrome.writable}}
   </header>
@@ -43,12 +43,12 @@
         <tr class="flow-{{direction}}">
           <td>{{mode.label}}</td>
           <td class="arrow">{{arrow}}</td>
-          <td><span class="chip sys" style="--sys:{{system.color}}">{{system.label}}</span></td>
+          <td><a class="chip sys" style="--sys:{{system.color}}" href="{{system.href}}">{{system.label}}</a></td>
           <td>{{#hasFrom}}{{from.label}}{{/hasFrom}}</td>
           <td>{{#hasTo}}{{to.label}}{{/hasTo}}</td>
           <td>
             {{#wildcard}}<span class="muted" title="applies to every entity this attribute declares">{{chrome.t.all}}</span>{{/wildcard}}
-            {{^wildcard}}{{#entities}}<span class="chip entity small">{{label}}</span>{{/entities}}{{/wildcard}}
+            {{^wildcard}}{{#entities}}<a class="chip entity small" href="{{href}}">{{label}}</a>{{/entities}}{{/wildcard}}
           </td>
         </tr>
         {{/flows}}

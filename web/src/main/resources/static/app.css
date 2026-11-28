@@ -124,6 +124,11 @@ footer {
   white-space: nowrap;
 }
 .chip.small { font-size: .72rem; }
+/* A chip that is a link looks like the others until pointed at: a page of underlined chips
+   reads as a page of warnings. */
+a.chip { color: inherit; }
+a.chip.entity { color: var(--accent); }
+a.chip:hover { text-decoration: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .chip.entity { border-color: var(--accent); color: var(--accent); background: transparent; }
 .chip.sys { background: var(--sys, var(--surface)); color: #1c2024; border-color: rgba(0,0,0,.15); }
 .chip.sys.central { background: var(--text); color: var(--bg); }

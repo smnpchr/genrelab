@@ -237,4 +237,25 @@ class ViewTest {
         assertEquals("KIS", first.system().id());
         assertEquals("MANUAL_IN", first.mode().id());
     }
+
+    @Test
+    @DisplayName("the item page's chips lead to every attribute sharing that entity, tag or system")
+    void chipsLink() {
+        var model = AppModel.load(DATA.resolve("example"));
+        var item = model.item("PAT_GENDER");
+        var content = (ItemView.Content) ItemView.build(model, item, "de").content();
+
+        for (var entity : content.entities()) {
+            var href = entity.href();
+            assertEquals(Links.catalog(org.genrelab.model.CatalogFilter.NONE.withEntity(entity.id()), "de"), href);
+        }
+        for (var tag : content.tags()) {
+            assertEquals(Links.catalog(org.genrelab.model.CatalogFilter.NONE.toggleTag(tag.id()), "de"), tag.href());
+        }
+        for (var flow : content.flows()) {
+            assertEquals(Links.catalog(org.genrelab.model.CatalogFilter.NONE.withSystem(flow.system().id()), "de"),
+                    flow.system().href());
+        }
+        assertFalse(content.entities().isEmpty() || content.tags().isEmpty() || content.flows().isEmpty());
+    }
 }

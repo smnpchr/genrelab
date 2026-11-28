@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.genrelab.model.Catalog;
+import org.genrelab.model.CatalogFilter;
 import org.genrelab.model.Direction;
 import org.genrelab.model.Flows;
 
@@ -90,8 +91,10 @@ public final class ItemView {
                 model.text(item.label(), lang, item.id()),
                 item.aliases(),
                 String.join(", ", item.aliases()),
-                item.entities().stream().map(e -> model.entity(e, lang)).toList(),
-                item.tags().stream().map(t -> model.tag(t, lang)).toList(),
+                item.entities().stream().map(e -> entity(model, e, lang)).toList(),
+                item.tags().stream()
+                        .map(t -> model.tag(t, lang).withHref(Links.catalog(CatalogFilter.NONE.toggleTag(t), lang)))
+                        .toList(),
                 documentation(model, item, lang),
                 flows(model, item, lang),
                 item.meta().entrySet().stream().map(e -> new Entry(e.getKey(), e.getValue())).toList(),
@@ -99,6 +102,15 @@ public final class ItemView {
 
         var title = content.label() + " - " + model.text(model.domain().label(), lang, model.domain().id());
         return new Page("item", title, Chrome.of(model, lang, "catalog"), content);
+    }
+
+    /**
+     * An entity chip that leads to every attribute of that entity. Chips used to be plain
+     * text, so the page was a dead end: seeing "Bioprobe" on one attribute did not get you
+     * to the others.
+     */
+    private static Ref entity(AppModel model, String id, String lang) {
+        return model.entity(id, lang).withHref(Links.catalog(CatalogFilter.NONE.withEntity(id), lang));
     }
 
     private static List<DocGroup> documentation(AppModel model, Catalog.Item item, String lang) {
@@ -139,10 +151,11 @@ public final class ItemView {
                         case OUT -> "→";
                         case NONE -> "·";
                     },
-                    model.system(flow.system(), lang),
+                    model.system(flow.system(), lang)
+                            .withHref(Links.catalog(CatalogFilter.NONE.withSystem(flow.system()), lang)),
                     model.edgeType(Flows.effectiveFrom(flow, model.index()), lang),
                     model.edgeType(Flows.effectiveTo(flow, model.index()), lang),
-                    Flows.resolvedEntities(flow, item).stream().map(e -> model.entity(e, lang)).toList(),
+                    Flows.resolvedEntities(flow, item).stream().map(e -> entity(model, e, lang)).toList(),
                     flow.entities().isEmpty()));
         }
         // Read in the order a value lives: where it starts, how it arrives, where it goes.
