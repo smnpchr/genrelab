@@ -83,7 +83,10 @@ footer {
 /* ---- catalog --------------------------------------------------------------------- */
 
 .layout { display: grid; grid-template-columns: 250px 1fr; gap: 2rem; align-items: start; }
-@media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+/* Grid and flex children default to min-width: auto, so one long unbreakable line -- a wide
+   select, a table -- props the whole column open and the page scrolls sideways on a phone. */
+.layout > *, .editform > *, .editsection { min-width: 0; }
+.tofilters { display: none; }
 
 .search { display: flex; gap: .4rem; margin-bottom: .75rem; }
 .search input[type=search] {
@@ -277,7 +280,9 @@ dd { margin: 0; }
   padding: .35rem .5rem; border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--bg); color: var(--text); font: inherit; font-size: .9rem;
 }
-fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: .6rem .8rem; }
+fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: .6rem .8rem;
+           min-width: 0; /* a fieldset defaults to min-content, unlike every other box */ }
+.bulkrow select { max-width: 100%; }
 legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
 .checks { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
 .checks label { display: flex; gap: .3rem; align-items: center; font-size: .9rem; }
@@ -302,6 +307,8 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
 /* ---- bulk assignment --------------------------------------------------------------- */
 
 .bulkbar { margin: 0 0 1rem; display: grid; gap: .45rem; }
+.bulkbar > * { min-width: 0; }
+.bulkrow > label { flex-wrap: wrap; }
 .bulkscope { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; font-size: .88rem; }
 .bulkscope > span { color: var(--muted); }
 .bulkscope label, .bulkrow label { display: flex; gap: .35rem; align-items: center; }
@@ -313,3 +320,24 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
 
 .item { position: relative; }
 .pick { margin-right: .4rem; vertical-align: baseline; }
+
+/* ---- narrow screens ----------------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  main { padding: 1rem; }
+  .topbar { flex-wrap: wrap; gap: .35rem 1rem; padding: .6rem 1rem; }
+  .spacer { display: none; }
+  .langs { margin-left: auto; }
+  /* The section links get a row of their own, and scroll rather than run off the edge. */
+  .mainnav { order: 3; width: 100%; overflow-x: auto; white-space: nowrap; }
+
+  .layout { grid-template-columns: 1fr; gap: 1.25rem; }
+  /* What the page is for comes first; the filters follow, one tap away. */
+  .layout > .results { order: -1; }
+  .tofilters { display: inline-block; margin: 0 0 .75rem; font-size: .9rem; }
+
+  /* A table too wide for the screen scrolls inside itself instead of widening the page. */
+  table { display: block; overflow-x: auto; }
+
+  footer { flex-direction: column; gap: .25rem; }
+}

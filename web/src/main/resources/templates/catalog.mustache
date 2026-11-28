@@ -2,7 +2,7 @@
 {{#content}}
 <div class="layout">
 
-  <aside class="filters">
+  <aside class="filters" id="filters">
     <form method="get" action="/catalog" class="search">
       <input type="search" name="q" value="{{query}}" placeholder="{{chrome.t.search}}" aria-label="{{chrome.t.search}}">
       <input type="hidden" name="lang" value="{{chrome.lang}}">
@@ -30,6 +30,7 @@
   </aside>
 
   <section class="results">
+    <a class="tofilters" href="#filters">{{chrome.t.toFilters}}</a>
     {{#chrome.writable}}<p class="actions"><a class="button" href="/items/new?lang={{chrome.lang}}">{{chrome.t.newAttribute}}</a></p>{{/chrome.writable}}
     <p class="resultcount">
       {{#filtered}}<strong>{{shown}}</strong> {{chrome.t.of}} {{total}} {{chrome.t.attributes}}{{/filtered}}{{^filtered}}<strong>{{total}}</strong> {{chrome.t.attributes}}{{/filtered}}

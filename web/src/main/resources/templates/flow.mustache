@@ -2,7 +2,7 @@
 {{#content}}
 <div class="layout">
 
-  <aside class="filters">
+  <aside class="filters" id="filters">
     <section class="facet">
       <h2>{{chrome.t.systemsHeading}}</h2>
       <ul>
@@ -36,6 +36,7 @@
   </aside>
 
   <section class="results">
+    <a class="tofilters" href="#filters">{{chrome.t.toFilters}}</a>
     {{^hasDiagram}}<p class="empty {{#failed}}diagram-error{{/failed}}">{{message}}</p>{{/hasDiagram}}
 
     {{#hasDiagram}}
