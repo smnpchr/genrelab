@@ -58,6 +58,26 @@ Every concept above was a Groovy enum in 1.x:
 appears on, so listing them would be noise. A non-empty list must only name entities the item
 declares -- rule C5 below.
 
+## Origins and transfers
+
+A transfer mode is either a **transfer** -- the flow names the system the value moves
+between the documented system and (`IN`, `OUT`) -- or an **origin**, declared with
+`origin: true` -- the flow names the system the value comes into existence *in* (`MANUAL_IN`:
+typed in by hand; `DERIVED`: computed in place). An origin can be in any system, documented
+or not. A ward typed into the KIS and sent over HL7 is two flows:
+
+```json
+{ "mode": "MANUAL_IN", "system": "KIS", "from": "MANUAL_ENTRY", "to": "NONE" },
+{ "mode": "IN",        "system": "KIS", "from": "HL7_V2",       "to": "NONE" }
+```
+
+The flag is what makes `{MANUAL_IN, KIS}` mean one thing. Without it, it could equally have
+read "copied by hand from the KIS into the LIMS". The flow page draws an origin as a folder
+inside the system it happens in, with no arrow; a transfer as a folder with an arrow to the
+documented system. A migrated 1.x domain declares no origins (`tools/import-domain.groovy`
+does not guess one); a mode on any system other than the documented one is then drawn as a
+transfer.
+
 ## Rules
 
 Checked by `Validator`, beyond what binding a document can express. Codes are permanent: tests and
@@ -94,6 +114,10 @@ CI output reference them, so they are never renumbered or reused.
 | C10 | item ids start with a letter and use only letters, digits, `_`, `.`, `-` | error |
 | C11 | a documentation entry has text | error |
 | C12 | an item declares at least one entity | error |
+| C13 | a value originating outside the documented system has an inbound flow from that system | **warning** |
+
+C13 is a warning for the same reason: an origin entered before its inbound flow is
+unfinished work, not broken data.
 
 C8 is a warning on purpose: a catalog is curated over time, and failing a build over an
 untranslated attribute would make the tool unpleasant to actually use. Errors mean the data

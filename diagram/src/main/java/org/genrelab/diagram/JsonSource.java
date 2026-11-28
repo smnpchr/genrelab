@@ -13,14 +13,20 @@ import java.util.List;
  */
 final class JsonSource extends EntityTreeSource {
 
+    /**
+     * A JSON diagram can only highlight a value through a style class. One neutral class
+     * for every marked value: which systems it reaches is carried by the squares.
+     */
+    private static final String MARKED_STYLE = ".marked {\n  BackGroundColor #FFF3BF\n}\n";
+
     static String build(DiagramContext context, DiagramSpec spec) {
         var highlights = new ArrayList<String>();
         var document = node(context, spec, spec.entity(), "", highlights);
 
         var builder = new StringBuilder("@startjson\n");
-        builder.append(Puml.styles(context.domain(), null));
+        builder.append(Puml.styles(MARKED_STYLE));
         for (var path : highlights) {
-            builder.append("#highlight %s <<%s>>\n".formatted(path, spec.highlightSystem()));
+            builder.append("#highlight %s <<marked>>\n".formatted(path));
         }
         builder.append(document).append("\n@endjson\n");
         return builder.toString();
@@ -39,10 +45,13 @@ final class JsonSource extends EntityTreeSource {
         var index = 0;
 
         for (var item : itemsOf(context, entityId, spec)) {
-            if (context.highlighted(item, entityId, spec)) {
+            var markers = markers(context, item, entityId, spec);
+            if (!markers.isEmpty()) {
                 highlights.add("%s / \"%d\"".formatted(here, index));
             }
-            members.add(quote(context.itemLabel(item, spec.lang())));
+            // Creole inside a JSON string value is rendered by PlantUML, so the squares sit
+            // beside the label here exactly as in the tree diagrams.
+            members.add(quote(context.itemLabel(item, spec.lang()) + markers));
             index++;
         }
 

@@ -2,31 +2,49 @@
 {{#content}}
 <div class="layout">
 
-  <aside class="filters">
-    <nav class="kinds">
-      {{#kinds}}<a href="{{href}}" class="{{#current}}current{{/current}}">{{label}}</a>{{/kinds}}
-    </nav>
+  <aside class="filters" id="filters">
+    <section class="facet">
+      <h2>{{chrome.t.diagramStyle}}</h2>
+      <nav class="kinds">
+        {{#kinds}}<a href="{{href}}" class="{{#current}}current{{/current}}">{{label}}</a>{{/kinds}}
+      </nav>
+    </section>
 
-    {{#filtered}}<a class="clear" href="{{clearHref}}">{{chrome.t.clearFilters}}</a>{{/filtered}}
+    <form method="get" action="/diagrams" class="search">
+      {{#hidden}}<input type="hidden" name="{{name}}" value="{{value}}">{{/hidden}}
+      <input type="search" name="q" value="{{query}}" placeholder="{{chrome.t.search}}" aria-label="{{chrome.t.search}}">
+      <button type="submit">{{chrome.t.searchButton}}</button>
+    </form>
 
     <section class="facet">
       <h2>{{chrome.t.highlight}}</h2>
+      <p class="hint">{{chrome.t.highlightHint}}</p>
       <ul>
-        {{#highlights}}
+        {{#systems}}
         <li>
-          <a href="{{href}}" class="{{#selected}}selected{{/selected}}">
-            <span class="swatch" style="--sys:{{system.color}}"></span>
-            <span class="name">{{system.label}}</span>
+          <a href="{{href}}" class="toggle {{#selected}}selected{{/selected}}" aria-pressed="{{#selected}}true{{/selected}}{{^selected}}false{{/selected}}">
+            <span class="check" aria-hidden="true"></span>
+            <span class="mark" style="--mark:{{marker}}" aria-hidden="true">&#9632;</span>
+            <span class="name">{{system.label}}{{#central}} <span class="badge">{{chrome.t.documentedSystem}}</span>{{/central}}</span>
+            <span class="count">{{count}}</span>
           </a>
-          {{#selected}}{{#hasModes}}
-          <ul class="modes">
-            {{#modes}}<li><a href="{{href}}" class="{{#current}}selected{{/current}}">{{label}}</a></li>{{/modes}}
-          </ul>
-          {{/hasModes}}{{/selected}}
         </li>
-        {{/highlights}}
+        {{/systems}}
       </ul>
-      {{#highlighting}}<a class="clear" href="{{clearHighlightHref}}">{{chrome.t.clearHighlight}}</a>{{/highlighting}}
+      {{#hasModes}}
+      <h3>{{chrome.t.transferModesHeading}}</h3>
+      <ul>
+        {{#modes}}
+        <li>
+          <a href="{{href}}" class="toggle {{#current}}selected{{/current}}" aria-pressed="{{#current}}true{{/current}}{{^current}}false{{/current}}">
+            <span class="check" aria-hidden="true"></span>
+            <span class="name">{{label}}</span>
+          </a>
+        </li>
+        {{/modes}}
+      </ul>
+      {{/hasModes}}
+      {{#marking}}<a class="clear" href="{{clearMarksHref}}">{{chrome.t.clearHighlight}}</a>{{/marking}}
     </section>
 
     {{#facets}}
@@ -35,7 +53,8 @@
       <ul>
         {{#options}}
         <li>
-          <a href="{{href}}" class="{{#selected}}selected{{/selected}}">
+          <a href="{{href}}" class="toggle {{#selected}}selected{{/selected}}" aria-pressed="{{#selected}}true{{/selected}}{{^selected}}false{{/selected}}">
+            <span class="check" aria-hidden="true"></span>
             {{#hasIcon}}<span class="icon">{{ref.icon}}</span>{{/hasIcon}}
             <span class="name">{{ref.label}}</span>
             <span class="count">{{count}}</span>
@@ -45,27 +64,34 @@
       </ul>
     </section>
     {{/facets}}
+
+    {{#filtered}}<a class="clear" href="{{clearHref}}">{{chrome.t.clearFilters}}</a>{{/filtered}}
   </aside>
 
   <section class="results">
-    {{#hasEntities}}
-    <nav class="entitytabs">
-      {{#entities}}<a href="{{href}}" class="{{#current}}current{{/current}}">{{label}}</a>{{/entities}}
+    <a class="tofilters" href="#filters">{{chrome.t.toFilters}}</a>
+    <nav class="entitytabs" aria-label="{{chrome.t.entitiesHeading}}">
+      <a href="{{allEntitiesHref}}" class="{{^focused}}current{{/focused}}">{{chrome.t.allEntities}}</a>
+      {{#entities}}<a href="{{href}}" class="{{#current}}current{{/current}}" aria-pressed="{{#current}}true{{/current}}{{^current}}false{{/current}}">{{label}}</a>{{/entities}}
     </nav>
-    {{/hasEntities}}
 
     {{#empty}}<p class="empty">{{message}}</p>{{/empty}}
-    {{#failed}}<p class="empty diagram-error">{{message}}</p>{{/failed}}
 
-    {{#hasDiagram}}
-    <figure class="diagram">
-      {{{svg}}}
-    </figure>
-    <p class="exports">
-      <a href="{{svgHref}}" download>{{chrome.t.downloadSvg}}</a>
-      <a href="{{pumlHref}}">{{chrome.t.showSource}}</a>
-    </p>
-    {{/hasDiagram}}
+    {{#sections}}
+    <section class="entitydiagram" id="{{anchor}}">
+      <h2>{{label}}</h2>
+      {{#failed}}<p class="empty diagram-error">{{message}}</p>{{/failed}}
+      {{^failed}}
+      <figure class="diagram">
+        {{{svg}}}
+      </figure>
+      <p class="exports">
+        <a href="{{svgHref}}" download>{{chrome.t.downloadSvg}}</a>
+        <a href="{{pumlHref}}">{{chrome.t.showSource}}</a>
+      </p>
+      {{/failed}}
+    </section>
+    {{/sections}}
   </section>
 
 </div>

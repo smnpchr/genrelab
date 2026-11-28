@@ -57,10 +57,25 @@ public record Domain(
         }
     }
 
-    /** {@code IN}, {@code OUT}, {@code MANUAL_IN} -- a channel through which an attribute moves. */
-    public record TransferModeDef(String id, Localized label, Direction direction) {
+    /**
+     * {@code IN}, {@code OUT}, {@code MANUAL_IN} -- a channel through which an attribute moves.
+     *
+     * <p>{@code origin} marks a mode that says how a value comes into existence rather than how
+     * it moves: typed in by hand, computed in place. A flow in such a mode names the system the
+     * value originates <em>in</em>, which may be the documented system or any other -- a value
+     * typed into the KIS and then sent on is {@code {MANUAL_IN, KIS}} plus {@code {IN, KIS}}.
+     * A transfer mode ({@code origin} false, the default) names the system the value moves
+     * between the documented system and. Without the flag, a manual-entry flow on the KIS could
+     * as well have meant "copied by hand from the KIS into the LIMS", and nothing could draw it.
+     */
+    public record TransferModeDef(String id, Localized label, Direction direction, boolean origin) {
         public TransferModeDef {
             label = label == null ? new Localized(null) : label;
+        }
+
+        /** A transfer mode: the default, and what every 1.x mode migrates as. */
+        public TransferModeDef(String id, Localized label, Direction direction) {
+            this(id, label, direction, false);
         }
     }
 

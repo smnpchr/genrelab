@@ -17,7 +17,7 @@ public enum DiagramKind {
     WBS(true),
     /** Mind map: the same tree, split left and right, better for a shallow wide entity. */
     MINDMAP(true),
-    /** The entity as a JSON document, with matching attributes highlighted. */
+    /** The entity as a JSON document, with marked attributes picked out. */
     JSON(true),
     /** Systems and the attributes moving between them. Not per entity. */
     FLOW(false);

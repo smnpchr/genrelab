@@ -1,5 +1,6 @@
 package org.genrelab.diagram;
 
+import java.util.List;
 import org.genrelab.model.Catalog;
 import org.genrelab.model.Domain;
 import org.genrelab.model.DomainIndex;
@@ -46,16 +47,20 @@ public record DiagramContext(Domain domain, Catalog catalog, DomainIndex index) 
     }
 
     /**
-     * Whether an item should be highlighted: it has a flow touching the highlighted system,
-     * in the highlighted mode if one is given, and that flow actually applies to this entity.
+     * The asked-about systems an item moves to or from, in the domain's order: those with a
+     * flow in one of the asked-about modes, if any were picked, that actually applies to this entity.
+     * Empty when nothing was asked about or nothing matches.
      */
-    public boolean highlighted(Catalog.Item item, String entityId, DiagramSpec spec) {
-        if (!spec.highlights()) {
-            return false;
+    public List<Domain.SystemDef> marks(Catalog.Item item, String entityId, DiagramSpec spec) {
+        if (!spec.marks()) {
+            return List.of();
         }
-        return item.flows().stream().anyMatch(flow ->
-                flow.system().equals(spec.highlightSystem())
-                        && (spec.highlightMode() == null || flow.mode().equals(spec.highlightMode()))
-                        && (entityId == null || Flows.appliesTo(flow, item, entityId)));
+        return domain.systems().stream()
+                .filter(system -> spec.systems().contains(system.id()))
+                .filter(system -> item.flows().stream().anyMatch(flow ->
+                        flow.system().equals(system.id())
+                                && spec.asksMode(flow.mode())
+                                && (entityId == null || Flows.appliesTo(flow, item, entityId))))
+                .toList();
     }
 }

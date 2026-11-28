@@ -118,6 +118,84 @@ class ViewTest {
     }
 
     @Test
+    @DisplayName("the list is grouped by entity, parents before their children")
+    void groupedByEntity() {
+        var content = catalog(CatalogFilter.NONE, "de");
+        var order = content.groups().stream().map(g -> g.entity().id()).toList();
+
+        assertTrue(order.indexOf("SPECIMEN") < order.indexOf("ALIQUOT"));
+        assertTrue(order.indexOf("DIAGNOSIS") < order.indexOf("TUMOR"));
+        assertTrue(order.indexOf("TUMOR") < order.indexOf("TNM_CLASSIFICATION"));
+        var tnm = content.groups().get(order.indexOf("TNM_CLASSIFICATION"));
+        assertEquals(List.of("DIAGNOSIS", "TUMOR"), tnm.path().stream().map(Ref::id).toList());
+        // Every group's rows are attributes that declare that entity.
+        for (var group : content.groups()) {
+            for (var row : group.items()) {
+                assertTrue(MODEL.item(row.item().id()).entities().contains(group.entity().id()), row.item().id());
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("an attribute on two entities is listed under both, its chips marking which group this is")
+    void listedUnderEveryEntity() {
+        var content = catalog(CatalogFilter.NONE, "de");
+        for (var entity : List.of("SPECIMEN", "ALIQUOT")) {
+            var row = content.groups().stream().filter(g -> g.entity().id().equals(entity))
+                    .flatMap(g -> g.items().stream())
+                    .filter(r -> r.item().id().equals("SPECIMEN_ID")).findFirst().orElseThrow();
+            var other = entity.equals("SPECIMEN") ? "ALIQUOT" : "SPECIMEN";
+            var chips = row.entityChips();
+            assertEquals(List.of("SPECIMEN", "ALIQUOT"), chips.stream().map(c -> c.entity().id()).toList());
+            var current = chips.stream().filter(CatalogView.EntityChip::current).toList();
+            assertEquals(List.of(entity), current.stream().map(c -> c.entity().id()).toList());
+            var link = chips.stream().filter(c -> !c.current()).findFirst().orElseThrow();
+            assertEquals(other, link.entity().id());
+            assertEquals("#e-" + other, link.entity().href());
+        }
+        // The flat list, which the counts and the API use, still has it once.
+        assertEquals(1, content.items().stream().filter(i -> i.id().equals("SPECIMEN_ID")).count());
+    }
+
+    @Test
+    @DisplayName("an entity filter shows that entity's group alone")
+    void entityFilterShowsOneGroup() {
+        var content = catalog(CatalogFilter.NONE.withEntity("ALIQUOT"), "de");
+        assertEquals(List.of("ALIQUOT"), content.groups().stream().map(g -> g.entity().id()).toList());
+        var row = content.groups().get(0).items().stream()
+                .filter(r -> r.item().id().equals("SPECIMEN_ID")).findFirst().orElseThrow();
+        // The other group is not on this page, so the link leaves for it.
+        var other = row.entityChips().stream().filter(c -> !c.current()).findFirst().orElseThrow();
+        assertTrue(other.entity().href().startsWith("/catalog?"), other.entity().href());
+    }
+
+    @Test
+    @DisplayName("each branch of the fork names its interface, and origins sit in their system")
+    void forkBranches() {
+        var content = catalog(CatalogFilter.NONE, "de");
+        var ward = content.items().stream().filter(i -> i.id().equals("ENC_WARD")).findFirst().orElseThrow();
+
+        assertEquals(1, ward.inbound().size(), "one branch per system, not per flow");
+        var kis = ward.inbound().get(0);
+        assertEquals("KIS", kis.system().id());
+        assertEquals(List.of("HL7_V2"), kis.via().stream().map(Ref::id).toList());
+        assertEquals(List.of("MANUAL_IN"), kis.origins().stream().map(Ref::id).toList());
+        assertTrue(kis.transfers());
+
+        var patient = content.items().stream().filter(i -> i.id().equals("PATIENT_ID")).findFirst().orElseThrow();
+        var pseudonym = patient.outbound().stream()
+                .filter(b -> b.system().id().equals("PSEUDONYM_SERVICE")).findFirst().orElseThrow();
+        assertEquals(List.of("FHIR_REST"), pseudonym.via().stream().map(Ref::id).toList());
+    }
+
+    @Test
+    @DisplayName("a diagram link naming a child entity draws the tree it is in; an unknown one is dropped")
+    void diagramEntitiesResolveToRoots() {
+        assertEquals(List.of("DIAGNOSIS", "SPECIMEN"),
+                DiagramView.roots(MODEL, List.of("TNM_CLASSIFICATION", "NO_SUCH_ENTITY", "ALIQUOT", "TUMOR")));
+    }
+
+    @Test
     @DisplayName("the item view resolves edge types against the system defaults")
     void itemResolvesDefaultEdges() {
         var item = MODEL.item("SPECIMEN_TYPE");
@@ -225,5 +303,37 @@ class ViewTest {
 
     private static void assertNotEquals(Object a, Object b) {
         org.junit.jupiter.api.Assertions.assertNotEquals(a, b);
+    }
+
+    @Test
+    @DisplayName("an origin flow on the item page has no arrow and comes first")
+    void originRow() {
+        var model = AppModel.load(DATA.resolve("example"));
+        var content = (ItemView.Content) ItemView.build(model, model.item("ENC_WARD"), "de").content();
+        var first = content.flows().get(0);
+        assertEquals("origin", first.direction());
+        assertEquals("KIS", first.system().id());
+        assertEquals("MANUAL_IN", first.mode().id());
+    }
+
+    @Test
+    @DisplayName("the item page's chips lead to every attribute sharing that entity, tag or system")
+    void chipsLink() {
+        var model = AppModel.load(DATA.resolve("example"));
+        var item = model.item("PAT_GENDER");
+        var content = (ItemView.Content) ItemView.build(model, item, "de").content();
+
+        for (var entity : content.entities()) {
+            var href = entity.href();
+            assertEquals(Links.catalog(org.genrelab.model.CatalogFilter.NONE.withEntity(entity.id()), "de"), href);
+        }
+        for (var tag : content.tags()) {
+            assertEquals(Links.catalog(org.genrelab.model.CatalogFilter.NONE.toggleTag(tag.id()), "de"), tag.href());
+        }
+        for (var flow : content.flows()) {
+            assertEquals(Links.catalog(org.genrelab.model.CatalogFilter.NONE.withSystem(flow.system().id()), "de"),
+                    flow.system().href());
+        }
+        assertFalse(content.entities().isEmpty() || content.tags().isEmpty() || content.flows().isEmpty());
     }
 }

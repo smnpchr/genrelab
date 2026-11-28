@@ -45,11 +45,11 @@ class ServerTest {
     }
 
     @Test
-    @DisplayName("the root redirects to the catalog")
+    @DisplayName("the root redirects to the attribute diagrams, the home page")
     void rootRedirects() throws Exception {
         var response = get("/");
         assertEquals(302, response.statusCode());
-        assertTrue(response.headers().firstValue("Location").orElseThrow().startsWith("/catalog"));
+        assertTrue(response.headers().firstValue("Location").orElseThrow().startsWith("/diagrams"));
     }
 
     @Test
@@ -65,6 +65,10 @@ class ServerTest {
         assertTrue(body.contains("78") && body.contains("Attribute"), "the count should appear");
         // UTF-8 all the way through, not mojibake.
         assertTrue(body.contains("Universitätsbiobank"));
+        // Grouped by entity, with a jump to each group.
+        assertTrue(body.contains("id=\"e-SPECIMEN\""));
+        assertTrue(body.contains("href=\"#e-SPECIMEN\""));
+        assertTrue(body.contains("class=\"fork"), "the data flow is a fork, not a line of chips");
     }
 
     @Test
@@ -223,5 +227,36 @@ class ServerTest {
         var response = get("/health");
         assertEquals(200, response.statusCode());
         assertEquals("ok", response.body());
+    }
+
+    @Test
+    @DisplayName("the banner's count links to a page listing every finding")
+    void findingsPage() throws Exception {
+        var catalog = get("/catalog").body();
+        // Mustache escapes '=' in attributes; the browser decodes it.
+        assertTrue(catalog.contains("href=\"/findings?lang"), "the banner links to the findings");
+
+        var response = get("/findings");
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("C8"));
+        assertTrue(response.body().contains("href=\"/items/ENC_WARD?lang"),
+                "a finding about an attribute links to it");
+    }
+
+    @Test
+    @DisplayName("the findings page serves JSON too, with each finding tied to its attribute")
+    void findingsJson() throws Exception {
+        var content = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(get("/findings?format=json").body()).get("content");
+        assertEquals(0, content.get("errors").size());
+        var warnings = content.get("warnings");
+        assertEquals(3, warnings.size());
+        var ids = new java.util.ArrayList<String>();
+        warnings.forEach(w -> {
+            assertEquals("C8", w.get("code").asText());
+            assertFalse(w.get("rule").asText().isBlank());
+            ids.add(w.get("item").get("id").asText());
+        });
+        assertTrue(ids.contains("ENC_WARD"), ids.toString());
     }
 }

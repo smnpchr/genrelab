@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.genrelab.model.Catalog;
+import org.genrelab.model.CatalogFilter;
 import org.genrelab.model.Direction;
 import org.genrelab.model.Flows;
 
@@ -90,15 +91,26 @@ public final class ItemView {
                 model.text(item.label(), lang, item.id()),
                 item.aliases(),
                 String.join(", ", item.aliases()),
-                item.entities().stream().map(e -> model.entity(e, lang)).toList(),
-                item.tags().stream().map(t -> model.tag(t, lang)).toList(),
+                item.entities().stream().map(e -> entity(model, e, lang)).toList(),
+                item.tags().stream()
+                        .map(t -> model.tag(t, lang).withHref(Links.catalog(CatalogFilter.NONE.toggleTag(t), lang)))
+                        .toList(),
                 documentation(model, item, lang),
                 flows(model, item, lang),
                 item.meta().entrySet().stream().map(e -> new Entry(e.getKey(), e.getValue())).toList(),
-                "/items/" + item.id() + "/edit?lang=" + lang);
+                Links.edit(item.id(), lang));
 
         var title = content.label() + " - " + model.text(model.domain().label(), lang, model.domain().id());
         return new Page("item", title, Chrome.of(model, lang, "catalog"), content);
+    }
+
+    /**
+     * An entity chip that leads to every attribute of that entity. Chips used to be plain
+     * text, so the page was a dead end: seeing "Bioprobe" on one attribute did not get you
+     * to the others.
+     */
+    private static Ref entity(AppModel model, String id, String lang) {
+        return model.entity(id, lang).withHref(Links.catalog(CatalogFilter.NONE.withEntity(id), lang));
     }
 
     private static List<DocGroup> documentation(AppModel model, Catalog.Item item, String lang) {
@@ -128,23 +140,28 @@ public final class ItemView {
         for (var flow : item.flows()) {
             var modeDef = model.index().transferModes().get(flow.mode());
             var direction = modeDef == null ? Direction.NONE : modeDef.direction();
+            // An origin does not move anywhere, so it gets no arrow: a dot for "starts here".
+            var origin = modeDef != null && modeDef.origin();
 
             rows.add(new FlowRow(
                     model.transferMode(flow.mode(), lang),
-                    direction.name().toLowerCase(java.util.Locale.ROOT),
-                    switch (direction) {
+                    origin ? "origin" : direction.name().toLowerCase(java.util.Locale.ROOT),
+                    origin ? "●" : switch (direction) {
                         case IN -> "←";
                         case OUT -> "→";
                         case NONE -> "·";
                     },
-                    model.system(flow.system(), lang),
+                    model.system(flow.system(), lang)
+                            .withHref(Links.catalog(CatalogFilter.NONE.withSystem(flow.system()), lang)),
                     model.edgeType(Flows.effectiveFrom(flow, model.index()), lang),
                     model.edgeType(Flows.effectiveTo(flow, model.index()), lang),
-                    Flows.resolvedEntities(flow, item).stream().map(e -> model.entity(e, lang)).toList(),
+                    Flows.resolvedEntities(flow, item).stream().map(e -> entity(model, e, lang)).toList(),
                     flow.entities().isEmpty()));
         }
-        // Group by direction so inbound and outbound read as two blocks, then by system.
-        rows.sort(java.util.Comparator.comparing(FlowRow::direction).thenComparing(r -> r.system().label()));
+        // Read in the order a value lives: where it starts, how it arrives, where it goes.
+        var order = List.of("origin", "in", "none", "out");
+        rows.sort(java.util.Comparator.<FlowRow>comparingInt(r -> order.indexOf(r.direction()))
+                .thenComparing(r -> r.system().label()));
         return List.copyOf(rows);
     }
 

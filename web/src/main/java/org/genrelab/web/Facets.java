@@ -2,6 +2,7 @@ package org.genrelab.web;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 import org.genrelab.model.CatalogFilter;
 
@@ -18,6 +19,17 @@ final class Facets {
 
     static List<Facet> build(
             AppModel model, CatalogFilter filter, String lang, Function<CatalogFilter, String> href) {
+        return build(model, filter, lang, href, Set.of("entity", "tag", "system", "mode"));
+    }
+
+    /**
+     * Only the facets named in {@code keys}. A page offers the filters that apply to what it
+     * shows: the attribute diagrams mark systems with a control of their own, so a system
+     * facet beside it would be a second, different way of saying the same thing.
+     */
+    static List<Facet> build(
+            AppModel model, CatalogFilter filter, String lang, Function<CatalogFilter, String> href,
+            Set<String> keys) {
 
         var items = model.catalog().items();
         var facets = new ArrayList<Facet>();
@@ -64,7 +76,7 @@ final class Facets {
                                         def.id().equals(filter.mode()) ? null : def.id()))))
                         .toList()));
 
-        return facets.stream().filter(Facet::hasOptions).toList();
+        return facets.stream().filter(f -> keys.contains(f.key())).filter(Facet::hasOptions).toList();
     }
 
     private static Facet facet(String key, String label, List<Facet.Option> options) {

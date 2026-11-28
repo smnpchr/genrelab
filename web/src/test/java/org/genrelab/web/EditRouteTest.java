@@ -191,6 +191,134 @@ class EditRouteTest {
     }
 
     @Test
+    @DisplayName("adding a documentation line keeps an unsaved label edit made above it")
+    void addKeepsUnsavedEdits() throws Exception {
+        var before = AppModel.load(dir).item("PAT_GENDER");
+        // What the browser sends when "Add" is clicked after retyping a label: the whole page.
+        var response = post("/items/PAT_GENDER", form(
+                "action", "addDoc", "id", "PAT_GENDER", "label.de", "Neu getippt", "label.en", "Retyped",
+                "entity", "PATIENT", "docLang", "de", "docType", "NOTE", "docValue", "Eine Notiz", "docEntity", ""));
+        assertEquals(302, response.statusCode());
+
+        var after = AppModel.load(dir).item("PAT_GENDER");
+        assertEquals("Neu getippt", after.label().get("de"), "the label edit survived the add");
+        assertEquals(before.documentation().size() + 1, after.documentation().size());
+    }
+
+    @Test
+    @DisplayName("adding or removing a row returns to the edit page, where the editing is")
+    void rowActionsStayOnTheEditPage() throws Exception {
+        var response = post("/items/PAT_GENDER", form(
+                "action", "addDoc", "docLang", "de", "docType", "NOTE", "docValue", "Noch eine", "docEntity", ""));
+        assertTrue(response.headers().firstValue("Location").orElseThrow().startsWith("/items/PAT_GENDER/edit"));
+    }
+
+    @Test
+    @DisplayName("a row's delete button names its own row")
+    void deleteButtonCarriesItsRow() throws Exception {
+        var before = AppModel.load(dir).item("PAT_GENDER").flows();
+        post("/items/PAT_GENDER", form("action", "deleteFlow/0"));
+        var after = AppModel.load(dir).item("PAT_GENDER").flows();
+        assertEquals(before.subList(1, before.size()), after);
+    }
+
+    @Test
+    @DisplayName("Enter in the documentation text saves the text instead of dropping it")
+    void saveAddsPendingDocumentation() throws Exception {
+        var before = AppModel.load(dir).item("PAT_GENDER").documentation().size();
+        post("/items/PAT_GENDER", form(
+                "action", "save", "id", "PAT_GENDER", "label.de", "Geschlecht", "label.en", "Gender",
+                "entity", "PATIENT", "docLang", "de", "docType", "NOTE", "docValue", "Getippt, dann Enter",
+                "docEntity", ""));
+        var after = AppModel.load(dir).item("PAT_GENDER").documentation();
+        assertEquals(before + 1, after.size());
+        assertEquals("Getippt, dann Enter", after.get(after.size() - 1).value());
+    }
+
+    @Test
+    @DisplayName("a scripted add that sends no core fields leaves them alone")
+    void addWithoutCoreFields() throws Exception {
+        var before = AppModel.load(dir).item("PAT_GENDER");
+        post("/items/PAT_GENDER", form(
+                "action", "addDoc", "docLang", "en", "docType", "NOTE", "docValue", "Scripted", "docEntity", ""));
+        var after = AppModel.load(dir).item("PAT_GENDER");
+        assertEquals(before.label(), after.label());
+        assertEquals(before.entities(), after.entities());
+        assertEquals(before.tags(), after.tags());
+    }
+
+    @Test
+    @DisplayName("a row action posted to the create path is refused, not applied to an existing id")
+    void createPathRefusesRowActions() throws Exception {
+        var before = AppModel.load(dir).item("PAT_GENDER");
+        var response = post("/items", form(
+                "action", "addDoc", "id", "PAT_GENDER", "label.de", "X", "label.en", "X", "entity", "PATIENT",
+                "docLang", "de", "docType", "NOTE", "docValue", "Überschrieben", "docEntity", ""));
+        assertEquals(400, response.statusCode());
+        assertEquals(before, AppModel.load(dir).item("PAT_GENDER"), "nothing was replaced");
+    }
+
+    @Test
+    @DisplayName("renaming onto an existing id is refused by rule C1 instead of replacing it")
+    void renameOntoExistingIdRefused() throws Exception {
+        var target = AppModel.load(dir).item("PATIENT_ID");
+        var response = post("/items/PAT_GENDER", form(
+                "action", "save", "id", "PATIENT_ID", "label.de", "X", "label.en", "X", "entity", "PATIENT"));
+        assertEquals(422, response.statusCode());
+        assertTrue(response.body().contains("C1"));
+        var after = AppModel.load(dir);
+        assertEquals(target, after.item("PATIENT_ID"));
+        assertTrue(after.item("PAT_GENDER") != null, "the renamed attribute is still there");
+    }
+
+    @Test
+    @DisplayName("a rejected add shows the stored rows and gives the typed text back to its field")
+    void rejectedAddKeepsRowsInStep() throws Exception {
+        var stored = AppModel.load(dir).item("ENC_WARD").documentation().size();
+        // No entity ticked: C12 rejects the whole submission, the add included.
+        var response = post("/items/ENC_WARD", form(
+                "action", "addDoc", "id", "ENC_WARD", "label.de", "Station", "label.en", "",
+                "docLang", "de", "docType", "NOTE", "docValue", "WichtigeNotiz", "docEntity", ""));
+        assertEquals(422, response.statusCode());
+        var html = response.body();
+        assertFalse(html.contains("deleteDoc/" + stored), "the unsaved line is not listed as a stored row");
+        assertTrue(html.contains("name=\"docValue\" value=\"WichtigeNotiz\""), "the text is back in its field");
+
+        // Fixing the entity and pressing Save keeps the note, as the page promised.
+        post("/items/ENC_WARD", form(
+                "action", "save", "id", "ENC_WARD", "label.de", "Station", "label.en", "", "entity", "ENCOUNTER",
+                "docLang", "de", "docType", "NOTE", "docValue", "WichtigeNotiz", "docEntity", ""));
+        var after = AppModel.load(dir).item("ENC_WARD").documentation();
+        assertEquals(stored + 1, after.size());
+        assertEquals("WichtigeNotiz", after.get(after.size() - 1).value());
+    }
+
+    @Test
+    @DisplayName("another row's button carries typed documentation text back to the edit page")
+    void rowActionCarriesPendingText() throws Exception {
+        var response = post("/items/PAT_GENDER", form(
+                "action", "deleteFlow/0", "id", "PAT_GENDER", "label.de", "Geschlecht", "label.en", "Gender",
+                "entity", "PATIENT", "docLang", "en", "docType", "NOTE", "docValue", "Halb getippt", "docEntity", ""));
+        assertEquals(302, response.statusCode());
+        var location = response.headers().firstValue("Location").orElseThrow();
+        assertTrue(location.contains("docValue="), location);
+
+        var html = get(location).body();
+        assertTrue(html.contains("name=\"docValue\" value=\"Halb getippt\""));
+        assertTrue(html.contains("<option value=\"en\" selected>"), "the language choice came back too");
+    }
+
+    @Test
+    @DisplayName("the edit page is one form, plus the separate delete form")
+    void editPageIsOneForm() throws Exception {
+        var html = client.send(
+                HttpRequest.newBuilder(URI.create(base() + "/items/PAT_GENDER/edit")).GET().build(),
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).body();
+        assertEquals(2, html.split("<form", -1).length - 1, "main form and delete form only");
+        assertFalse(html.contains("aria-label=\"language\""), "labels come from Messages, not English literals");
+    }
+
+    @Test
     @DisplayName("a duplicate flow is refused by rule C9 rather than silently merged")
     void duplicateFlowRefused() throws Exception {
         // PATIENT_ID already has IN/KIS. 1.x merged a second one on load, hiding the conflict.

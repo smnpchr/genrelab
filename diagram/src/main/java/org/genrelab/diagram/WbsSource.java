@@ -16,7 +16,7 @@ final class WbsSource extends EntityTreeSource {
 
     static String build(DiagramContext context, DiagramSpec spec) {
         var builder = new StringBuilder("@startwbs\n");
-        builder.append(Puml.styles(context.domain(), null));
+        builder.append(Puml.styles(null));
         builder.append("%s %s\n".formatted(ROOT, Puml.text(context.entityLabel(spec.entity(), spec.lang()))));
         append(context, spec, spec.entity(), ROOT, builder);
         return builder.append("@endwbs\n").toString();
@@ -32,16 +32,15 @@ final class WbsSource extends EntityTreeSource {
         if (!items.isEmpty()) {
             builder.append("%s %s\n".formatted(group, ATTRIBUTES_MARKER));
             for (var item : items) {
-                var stereotype = highlight(context, item, entityId, spec);
-                // A WBS node prefixed with `_` is drawn without a box -- and a node with no box
-                // has nothing to fill, so a background colour on it is silently ignored. So
-                // plain attributes stay boxless and quiet, and a highlighted one gets a box
-                // precisely so its colour can show. 1.x did the same, without saying why.
+                var markers = markers(context, item, entityId, spec);
+                // A WBS node prefixed with `_` is drawn without a box. Plain attributes stay
+                // boxless and quiet; a marked one gets a box so it stands out from its
+                // neighbours even before the reader finds the small squares beside it.
                 builder.append("%s%s %s%s\n".formatted(
                         leaf,
-                        stereotype.isEmpty() ? "_" : "",
+                        markers.isEmpty() ? "_" : "",
                         Puml.link("/items/" + item.id(), context.itemLabel(item, spec.lang()), item.id()),
-                        stereotype));
+                        markers));
             }
         }
 

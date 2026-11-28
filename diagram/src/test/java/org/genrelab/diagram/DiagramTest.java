@@ -2,6 +2,7 @@ package org.genrelab.diagram;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,7 +31,7 @@ class DiagramTest {
     }
 
     private static DiagramSpec spec(DiagramKind kind, String entity) {
-        return new DiagramSpec(kind, entity, CatalogFilter.NONE, "de", null, null);
+        return DiagramSpec.plain(kind, entity, CatalogFilter.NONE, "de");
     }
 
     /** Every per-entity diagram kind crossed with every root entity. */
@@ -61,7 +62,7 @@ class DiagramTest {
     void flowRendersWithoutGraphviz() {
         // The container has no `dot`. 1.x produced a "Cannot find Graphviz" image here and
         // served it as if nothing were wrong.
-        var svg = DIAGRAMS.svg(new DiagramSpec(DiagramKind.FLOW, null, CatalogFilter.NONE, "de", null, null));
+        var svg = DIAGRAMS.svg(DiagramSpec.plain(DiagramKind.FLOW, null, CatalogFilter.NONE, "de"));
         assertTrue(svg.startsWith("<svg"));
         assertFalse(svg.contains("Graphviz"), "must not be an apology image");
         assertTrue(svg.length() > 2000);
@@ -70,7 +71,7 @@ class DiagramTest {
     @Test
     @DisplayName("the flow source asks for Smetana, which is what makes that possible")
     void flowUsesSmetana() {
-        var source = DIAGRAMS.source(new DiagramSpec(DiagramKind.FLOW, null, CatalogFilter.NONE, "de", null, null));
+        var source = DIAGRAMS.source(DiagramSpec.plain(DiagramKind.FLOW, null, CatalogFilter.NONE, "de"));
         assertTrue(source.contains("!pragma layout smetana"));
     }
 
@@ -142,7 +143,7 @@ class DiagramTest {
         var all = DIAGRAMS.source(spec(DiagramKind.WBS, "SPECIMEN"));
         var filter = new CatalogFilter(null, null, Set.of("TISSUE"), null, null);
         var tissue = DIAGRAMS.source(
-                new DiagramSpec(DiagramKind.WBS, "SPECIMEN", filter, "de", null, null));
+                DiagramSpec.plain(DiagramKind.WBS, "SPECIMEN", filter, "de"));
 
         assertTrue(tissue.length() < all.length());
         // Every attribute drawn is one the same filter keeps.
@@ -154,52 +155,84 @@ class DiagramTest {
         }
     }
 
-    @Test
-    @DisplayName("highlighting tags matching attributes with the system's stereotype")
-    void highlighting() {
-        var plain = DIAGRAMS.source(spec(DiagramKind.WBS, "PATIENT"));
-        assertFalse(plain.contains("<<KIS>>"));
+    /** A per-entity spec asking about some systems. */
+    private static DiagramSpec asking(DiagramKind kind, String entity, String mode, String... systems) {
+        return new DiagramSpec(kind, entity, CatalogFilter.NONE, "de", List.of(systems),
+                mode == null ? List.of() : List.of(mode));
+    }
 
-        var highlighted = DIAGRAMS.source(
-                new DiagramSpec(DiagramKind.WBS, "PATIENT", CatalogFilter.NONE, "de", "KIS", null));
-        assertTrue(highlighted.contains("<<KIS>>"));
-        // The style for that system is declared, or the stereotype would do nothing.
-        assertTrue(highlighted.contains(".KIS {"));
+    /** The creole marker a system's square is drawn with. */
+    private static String marker(String systemId) {
+        return EntityTreeSource.marker(CONTEXT.index().systems().get(systemId).color());
+    }
+
+    /** The source line drawing one attribute. */
+    private static String lineOf(String source, String itemId) {
+        return source.lines().filter(l -> l.contains("[[/items/" + itemId + "{")).findFirst().orElseThrow();
     }
 
     @Test
-    @DisplayName("a highlighted WBS node is boxed, because a boxless node cannot show colour")
-    void highlightedNodesAreBoxed() {
-        var spec = new DiagramSpec(DiagramKind.WBS, "PATIENT", CatalogFilter.NONE, "de", "KIS", null);
-        var source = DIAGRAMS.source(spec);
+    @DisplayName("asking about a system marks the attributes that reach it")
+    void marking() {
+        var plain = DIAGRAMS.source(spec(DiagramKind.WBS, "PATIENT"));
+        assertFalse(plain.contains(EntityTreeSource.MARKER));
 
-        for (var line : source.lines().filter(l -> l.contains("[[/items/")).toList()) {
-            var boxless = line.contains("_ [[");
-            var highlighted = line.contains("<<KIS>>");
-            assertFalse(boxless && highlighted,
-                    "a highlighted node must be boxed or its colour is ignored: " + line);
-            assertTrue(boxless || highlighted,
-                    "an unhighlighted node should stay boxless: " + line);
+        var marked = DIAGRAMS.source(asking(DiagramKind.WBS, "PATIENT", null, "KIS"));
+        assertTrue(lineOf(marked, "PAT_GENDER").contains(marker("KIS")));
+    }
+
+    @Test
+    @DisplayName("several systems combine: one marker per system, in the domain's order")
+    void severalSystemsCombine() {
+        // Asked in the reverse of the domain's order, to show the order is the domain's.
+        var source = DIAGRAMS.source(asking(DiagramKind.WBS, "PATIENT", null, "DIZ", "KIS"));
+
+        var gender = lineOf(source, "PAT_GENDER");    // KIS in, DIZ out
+        assertTrue(gender.endsWith(marker("KIS") + " " + marker("DIZ")), gender);
+
+        var id = lineOf(source, "PATIENT_ID");        // KIS in, but never to the DIZ
+        assertTrue(id.endsWith(marker("KIS")), id);
+        assertFalse(id.contains(marker("DIZ")), id);
+    }
+
+    @Test
+    @DisplayName("every per-entity kind carries the markers")
+    void everyKindMarks() {
+        for (var kind : new DiagramKind[] {DiagramKind.WBS, DiagramKind.MINDMAP, DiagramKind.JSON}) {
+            var spec = asking(kind, "PATIENT", null, "KIS", "DIZ");
+            var source = DIAGRAMS.source(spec);
+            assertTrue(source.contains(marker("KIS")) && source.contains(marker("DIZ")), kind.id());
+            assertTrue(DIAGRAMS.svg(spec).startsWith("<svg"), kind + " still renders");
         }
     }
 
     @Test
-    @DisplayName("highlighting respects the transfer mode when one is given")
-    void highlightingByMode() {
-        var inbound = DIAGRAMS.source(
-                new DiagramSpec(DiagramKind.WBS, "PATIENT", CatalogFilter.NONE, "de", "KIS", "IN"));
-        var outbound = DIAGRAMS.source(
-                new DiagramSpec(DiagramKind.WBS, "PATIENT", CatalogFilter.NONE, "de", "KIS", "OUT"));
+    @DisplayName("a marked WBS node is boxed and an unmarked one is not")
+    void markedNodesAreBoxed() {
+        var source = DIAGRAMS.source(asking(DiagramKind.WBS, "PATIENT", null, "KIS"));
 
-        assertTrue(inbound.contains("<<KIS>>"), "KIS delivers person data inbound");
-        assertFalse(outbound.contains("<<KIS>>"), "nothing flows out to the KIS");
+        for (var line : source.lines().filter(l -> l.contains("[[/items/")).toList()) {
+            var boxless = line.contains("_ [[");
+            var marked = line.contains(EntityTreeSource.MARKER);
+            assertTrue(boxless != marked, "boxed exactly when marked: " + line);
+        }
+    }
+
+    @Test
+    @DisplayName("marking respects the transfer mode when one is given")
+    void markingByMode() {
+        var inbound = DIAGRAMS.source(asking(DiagramKind.WBS, "PATIENT", "IN", "KIS"));
+        var outbound = DIAGRAMS.source(asking(DiagramKind.WBS, "PATIENT", "OUT", "KIS"));
+
+        assertTrue(inbound.contains(marker("KIS")), "KIS delivers person data inbound");
+        assertFalse(outbound.contains(marker("KIS")), "nothing flows out to the KIS");
     }
 
     @Test
     @DisplayName("the JSON diagram's highlight paths address the document it emits")
     void jsonHighlightPathsMatchDocument() {
-        var source = DIAGRAMS.source(
-                new DiagramSpec(DiagramKind.JSON, "SPECIMEN", CatalogFilter.NONE, "de", "DIZ", null));
+        var spec = asking(DiagramKind.JSON, "SPECIMEN", null, "DIZ");
+        var source = DIAGRAMS.source(spec);
 
         assertTrue(source.contains("#highlight"));
         // Each highlight path names the root entity label the document actually uses.
@@ -207,8 +240,129 @@ class DiagramTest {
         source.lines().filter(l -> l.startsWith("#highlight"))
                 .forEach(line -> assertTrue(line.contains('"' + root + '"'), line));
         // And it still renders, which is the real check that the paths are well formed.
-        assertTrue(DIAGRAMS.svg(new DiagramSpec(
-                DiagramKind.JSON, "SPECIMEN", CatalogFilter.NONE, "de", "DIZ", null)).startsWith("<svg"));
+        assertTrue(DIAGRAMS.svg(spec).startsWith("<svg"));
+    }
+
+    @Test
+    @DisplayName("the flow diagram draws only the systems asked for")
+    void flowDrawsOnlyAskedSystems() {
+        var source = DIAGRAMS.source(asking(DiagramKind.FLOW, null, null, "KIS", "DIZ"));
+
+        assertTrue(source.contains("as SYS_KIS "), source);
+        assertTrue(source.contains("as SYS_DIZ "), source);
+        assertFalse(source.contains("as SYS_LIS "), "LIS was not asked for");
+        assertFalse(source.contains("as SYS_FDPG "), "FDPG was not asked for");
+    }
+
+    @Test
+    @DisplayName("the flow diagram without a selection draws every system")
+    void flowWithoutSelectionDrawsAll() {
+        var source = DIAGRAMS.source(spec(DiagramKind.FLOW, null));
+        for (var system : List.of("KIS", "LIS", "DIZ", "FDPG")) {
+            assertTrue(source.contains("as SYS_" + system + " "), system);
+        }
+    }
+
+    @Test
+    @DisplayName("the flow diagram respects the transfer mode")
+    void flowByMode() {
+        // Nothing leaves the LIMS for the KIS, so asking for outbound KIS draws nothing.
+        assertTrue(DIAGRAMS.isEmpty(asking(DiagramKind.FLOW, null, "OUT", "KIS")));
+        assertFalse(DIAGRAMS.isEmpty(asking(DiagramKind.FLOW, null, "IN", "KIS")));
+
+        var source = DIAGRAMS.source(asking(DiagramKind.FLOW, null, "OUT", "DIZ", "KIS"));
+        assertTrue(source.contains("as SYS_DIZ "));
+        assertFalse(source.contains("as SYS_KIS "), "KIS has no outbound flows to draw");
+    }
+
+    /** The PlantUML block opened by a line containing {@code header}, up to its closing brace. */
+    private static String block(String source, String header) {
+        var lines = source.lines().toList();
+        var start = -1;
+        for (var i = 0; i < lines.size(); i++) {
+            if (lines.get(i).contains(header)) {
+                start = i;
+                break;
+            }
+        }
+        assertTrue(start >= 0, "no block " + header + " in\n" + source);
+        var depth = 0L;
+        var out = new StringBuilder();
+        for (var i = start; i < lines.size(); i++) {
+            var line = lines.get(i);
+            out.append(line).append('\n');
+            depth += line.chars().filter(c -> c == '{').count() - line.chars().filter(c -> c == '}').count();
+            if (depth == 0 && i > start) {
+                break;
+            }
+        }
+        return out.toString();
+    }
+
+    @Test
+    @DisplayName("what is typed into the KIS sits inside the KIS, with no arrow of its own")
+    void originInAnotherSystem() {
+        var source = DIAGRAMS.source(asking(DiagramKind.FLOW, null, null, "KIS"));
+        var kis = block(source, "as SYS_KIS ");
+
+        assertTrue(kis.contains("as SYS_KIS_MANUAL_IN "), "a manual-input folder inside the KIS");
+        assertTrue(kis.contains(CONTEXT.itemLabel(CONTEXT.catalog().items().stream()
+                .filter(i -> i.id().equals("ENC_WARD")).findFirst().orElseThrow(), "de")));
+        assertFalse(source.contains("CENTRAL <-- SYS_KIS_MANUAL_IN"), "nothing moves, so no arrow");
+        assertTrue(source.contains("CENTRAL <-- SYS_KIS_IN "), "the transfer keeps its arrow");
+    }
+
+    @Test
+    @DisplayName("the documented system's own origins are listed inside it, not as a bare note")
+    void originInDocumentedSystem() {
+        var source = DIAGRAMS.source(asking(DiagramKind.FLOW, null, null, "BIOBANK_LIMS"));
+        var central = block(source, "as CENTRAL ");
+
+        assertTrue(central.contains("as CENTRAL_MANUAL_IN "));
+        assertTrue(central.contains("as CENTRAL_DERIVED "));
+        assertFalse(source.contains("note "), "the attribute-less note is gone");
+        assertTrue(DIAGRAMS.svg(asking(DiagramKind.FLOW, null, null, "BIOBANK_LIMS")).startsWith("<svg"));
+    }
+
+    @Test
+    @DisplayName("asking for manual input shows every system it happens in, and nothing else")
+    void manualInputAcrossSystems() {
+        var source = DIAGRAMS.source(asking(DiagramKind.FLOW, null, "MANUAL_IN"));
+        assertTrue(source.contains("as CENTRAL_MANUAL_IN "));
+        assertTrue(source.contains("as SYS_KIS_MANUAL_IN "));
+        assertFalse(source.contains("as SYS_KIS_IN "), "no transfers when only manual input is asked for");
+        assertFalse(source.contains("CENTRAL <--"), "and so no arrows");
+        assertTrue(DIAGRAMS.svg(asking(DiagramKind.FLOW, null, "MANUAL_IN")).startsWith("<svg"));
+    }
+
+    @Test
+    @DisplayName("transfer modes combine: inbound and manual input together, nothing else")
+    void modesCombine() {
+        var spec = new DiagramSpec(DiagramKind.FLOW, null, CatalogFilter.NONE, "de",
+                List.of("KIS", "DIZ"), List.of("IN", "MANUAL_IN"));
+        var source = DIAGRAMS.source(spec);
+
+        assertTrue(source.contains("as SYS_KIS_IN "));
+        assertTrue(source.contains("as SYS_KIS_MANUAL_IN "));
+        assertFalse(source.contains("as SYS_DIZ_OUT "), "outbound was not asked for");
+        assertTrue(DIAGRAMS.svg(spec).startsWith("<svg"));
+
+        // The same combination marks attributes in the per-entity diagrams.
+        var marked = DIAGRAMS.source(new DiagramSpec(DiagramKind.WBS, "ENCOUNTER", CatalogFilter.NONE, "de",
+                List.of("KIS", "DIZ"), List.of("IN", "MANUAL_IN")));
+        assertTrue(lineOf(marked, "ENC_WARD").contains(marker("KIS")));
+        assertFalse(lineOf(marked, "ENC_ID").contains(marker("DIZ")), "DIZ is reached outbound only");
+    }
+
+    @Test
+    @DisplayName("a pastel marker is darkened until it is visible, a strong one is kept")
+    void markerColours() {
+        assertEquals("#4C6EF5", Colors.marker("#4C6EF5"));
+        var pale = Colors.marker("#FFE4E1");
+        assertNotEquals("#FFE4E1", pale);
+        var rgb = java.util.HexFormat.fromHexDigits(pale.substring(1));
+        assertTrue(Colors.contrastOnWhite(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF) >= 3.0, pale);
+        assertEquals("not-a-colour", Colors.marker("not-a-colour"));
     }
 
     @Test
@@ -216,7 +370,7 @@ class DiagramTest {
     void languageIsHonoured() {
         assertTrue(DIAGRAMS.source(spec(DiagramKind.WBS, "SPECIMEN")).contains("Probenart"));
         assertTrue(DIAGRAMS.source(
-                new DiagramSpec(DiagramKind.WBS, "SPECIMEN", CatalogFilter.NONE, "en", null, null))
+                DiagramSpec.plain(DiagramKind.WBS, "SPECIMEN", CatalogFilter.NONE, "en"))
                 .contains("Specimen type"));
     }
 
@@ -227,7 +381,7 @@ class DiagramTest {
     @DisplayName("a filter matching nothing is reported as empty, not rendered")
     void emptyIsDetected(DiagramKind kind) {
         var nothing = new CatalogFilter("zzz-no-such-attribute-zzz", null, Set.of(), null, null);
-        var spec = new DiagramSpec(kind, "PATIENT", nothing, "de", null, null);
+        var spec = DiagramSpec.plain(kind, "PATIENT", nothing, "de");
         assertTrue(DIAGRAMS.isEmpty(spec), kind + " should report empty rather than render");
     }
 
@@ -242,7 +396,7 @@ class DiagramTest {
     @DisplayName("an entity whose only content is in a child still has content")
     void parentWithOnlyChildContentIsNotEmpty() {
         var onlyTnm = new CatalogFilter(null, "TNM_CLASSIFICATION", Set.of(), null, null);
-        assertFalse(DIAGRAMS.isEmpty(new DiagramSpec(DiagramKind.WBS, "DIAGNOSIS", onlyTnm, "de", null, null)));
+        assertFalse(DIAGRAMS.isEmpty(DiagramSpec.plain(DiagramKind.WBS, "DIAGNOSIS", onlyTnm, "de")));
     }
 
     // ---- the renderer's own guarantees ------------------------------------------------
@@ -288,7 +442,7 @@ class DiagramTest {
     @DisplayName("the same spec is rendered once and then served from memory")
     void cacheWorks() {
         var fresh = load("example");
-        var spec = new DiagramSpec(DiagramKind.WBS, "CONSENT", CatalogFilter.NONE, "de", null, null);
+        var spec = DiagramSpec.plain(DiagramKind.WBS, "CONSENT", CatalogFilter.NONE, "de");
 
         var first = fresh.svg(spec);
         var second = fresh.svg(spec);
@@ -300,8 +454,8 @@ class DiagramTest {
     @DisplayName("specs differing only in language or highlight are cached separately")
     void cacheKeyCoversTheWholeSpec() {
         var fresh = load("example");
-        var de = new DiagramSpec(DiagramKind.WBS, "SPECIMEN", CatalogFilter.NONE, "de", null, null);
-        var en = new DiagramSpec(DiagramKind.WBS, "SPECIMEN", CatalogFilter.NONE, "en", null, null);
+        var de = DiagramSpec.plain(DiagramKind.WBS, "SPECIMEN", CatalogFilter.NONE, "de");
+        var en = DiagramSpec.plain(DiagramKind.WBS, "SPECIMEN", CatalogFilter.NONE, "en");
 
         assertFalse(fresh.svg(de).equals(fresh.svg(en)));
         assertTrue(fresh.stats().contains("2 cached"), fresh.stats());
@@ -318,7 +472,7 @@ class DiagramTest {
 
         for (var entity : roots) {
             for (var kind : List.of(DiagramKind.WBS, DiagramKind.MINDMAP, DiagramKind.JSON)) {
-                var spec = new DiagramSpec(kind, entity, CatalogFilter.NONE, "de", null, null);
+                var spec = DiagramSpec.plain(kind, entity, CatalogFilter.NONE, "de");
                 if (!minimal.isEmpty(spec)) {
                     assertTrue(minimal.svg(spec).startsWith("<svg"), kind + "/" + entity);
                 }

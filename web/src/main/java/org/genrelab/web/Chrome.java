@@ -35,6 +35,11 @@ public record Chrome(
                 errorCount, warningCount, notice, value);
     }
 
+    /** Where the banner's count leads: the list of what it counts. */
+    public String findingsHref() {
+        return Links.findings(lang);
+    }
+
     public boolean hasFindings() {
         return errorCount > 0 || warningCount > 0;
     }
@@ -50,32 +55,52 @@ public record Chrome(
     /** A top-level destination, and whether it is the page being shown. */
     public record NavItem(String id, String label, String href, boolean current) {}
 
+    /** Top-level sections and the message key naming each. */
+    private static final java.util.Map<String, String> NAV_LABELS = java.util.Map.of(
+            "diagrams", "navAttributes",
+            "flow", "navFlow",
+            "catalog", "navList",
+            "domain", "navModel");
+
+    /** The entry page of a section, in a language; the home page for anything else. */
+    static String sectionHref(String section, String lang) {
+        if (section == null) {
+            return Links.diagrams(lang);
+        }
+        return switch (section) {
+            case "flow" -> Links.flow(lang);
+            case "catalog" -> Links.catalog(CatalogFilter.NONE, lang);
+            case "domain" -> Links.domain(lang);
+            case "findings" -> Links.findings(lang);
+            default -> Links.diagrams(lang);
+        };
+    }
+
     public static Chrome of(AppModel model, String lang, String current) {
         var resolved = model.resolveLang(lang);
 
+        var t = Messages.forLang(resolved);
+
+        // Switching language keeps you in the same section rather than dropping you on the
+        // home page. Not the same URL -- the chrome does not know it -- but the same place.
         var languages = model.domain().languages().stream()
                 .map(code -> new NavItem(
                         code,
                         code.toUpperCase(java.util.Locale.ROOT),
-                        Links.catalog(CatalogFilter.NONE, code),
+                        sectionHref(current, code),
                         code.equals(resolved)))
                 .toList();
 
-        var nav = List.of(
-                new NavItem("catalog", "de".equals(resolved) ? "Attribute" : "Attributes",
-                        Links.catalog(CatalogFilter.NONE, resolved), "catalog".equals(current)),
-                new NavItem("diagrams", Messages.forLang(resolved).get("diagrams"),
-                        Links.diagram("/diagrams", null, null, CatalogFilter.NONE, resolved, null, null),
-                        "diagrams".equals(current)),
-                new NavItem("domain", "de".equals(resolved) ? "Modell" : "Model",
-                        Links.domain(resolved), "domain".equals(current)));
+        var nav = java.util.stream.Stream.of("diagrams", "flow", "catalog", "domain")
+                .map(id -> new NavItem(id, t.get(NAV_LABELS.get(id)), sectionHref(id, resolved), id.equals(current)))
+                .toList();
 
         var central = model.system(model.domain().centralSystem(), resolved);
 
         return new Chrome(
                 resolved,
                 languages,
-                Links.catalog(CatalogFilter.NONE, resolved),
+                Links.diagrams(resolved),
                 Ref.of(model.domain().id(), model.text(model.domain().label(), resolved, model.domain().id())),
                 central,
                 nav,

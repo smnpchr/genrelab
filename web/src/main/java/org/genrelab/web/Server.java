@@ -140,8 +140,9 @@ public final class Server implements AutoCloseable {
 
         var lang = snapshot.resolveLang(first(params, "lang"));
 
+        // The attribute diagrams are the home page, as 1.x's were.
         if (path.equals("/") || path.isEmpty()) {
-            redirect(exchange, Links.catalog(CatalogFilter.NONE, lang));
+            redirect(exchange, Links.diagrams(lang));
             return;
         }
 
@@ -157,14 +158,23 @@ public final class Server implements AutoCloseable {
         }
 
         if (path.equals("/diagrams")) {
-            respond(exchange, params, DiagramView.build(
-                    snapshot, diagrams(snapshot),
+            // The flow diagram used to be a kind on this page. Old links land where it went.
+            if ("flow".equalsIgnoreCase(first(params, "kind"))) {
+                redirect(exchange, flowQuery(params, lang).href());
+                return;
+            }
+            respond(exchange, params, DiagramView.build(snapshot, diagrams(snapshot), new DiagramQuery(
                     DiagramKind.of(first(params, "kind"), DiagramKind.WBS),
-                    first(params, "entity"),
+                    params.getOrDefault("entity", List.of()),
                     diagramFilter(params),
-                    lang,
-                    first(params, "hs"),
-                    first(params, "hm")));
+                    params.getOrDefault("sys", List.of()),
+                    params.getOrDefault("tm", List.of()),
+                    lang)));
+            return;
+        }
+
+        if (path.equals("/flow")) {
+            respond(exchange, params, FlowView.build(snapshot, diagrams(snapshot), flowQuery(params, lang)));
             return;
         }
 
@@ -173,6 +183,11 @@ public final class Server implements AutoCloseable {
         // SVG download into a view.
         if (path.equals("/diagram.svg") || path.equals("/diagram.puml")) {
             export(exchange, params, snapshot, lang, path.endsWith(".svg"));
+            return;
+        }
+
+        if (path.equals("/findings")) {
+            respond(exchange, params, FindingsView.build(snapshot, lang));
             return;
         }
 
@@ -196,7 +211,10 @@ public final class Server implements AutoCloseable {
                 notFound(exchange, params, snapshot, lang, id);
                 return;
             }
-            respond(exchange, params, EditView.build(snapshot, item, false, lang, List.of()));
+            // A row button that redirected here carries the add-documentation text that was
+            // typed but not added, so the click does not throw it away.
+            respond(exchange, params, EditView.build(snapshot, item, false, lang, List.of(),
+                    new EditView.Pending(params)));
             return;
         }
 
@@ -259,14 +277,25 @@ public final class Server implements AutoCloseable {
         var base = creating ? CatalogEdit.blank("") : existing;
         var languages = snapshot.domain().languages();
 
+        // The edit page is one form, so every button sends the core fields as they stand on
+        // screen, typed changes included, and they are applied before the button's own action.
+        // When it was four forms, adding a documentation line threw away an unsaved label
+        // edit above it.
+        var edited = action == EditHandler.Action.DELETE ? base : EditHandler.applyCoreFields(base, form, languages);
+
         // Build the item the edit would produce, so a rejection can show it back with the
         // submitted values rather than throwing the person's typing away.
         final Catalog.Item proposed = switch (action) {
-            case SAVE, CREATE -> EditHandler.applyCoreFields(base, form, languages);
-            case ADD_DOC -> CatalogEdit.addDocumentation(base, EditHandler.documentationFrom(form));
-            case DELETE_DOC -> CatalogEdit.removeDocumentation(base, EditHandler.index(form));
-            case ADD_FLOW -> CatalogEdit.addFlow(base, EditHandler.flowFrom(form));
-            case DELETE_FLOW -> CatalogEdit.removeFlow(base, EditHandler.index(form));
+            // Enter in the documentation text field submits the form through its first
+            // button, which is Save. Text typed there is added rather than silently dropped.
+            case SAVE -> !creating && EditHandler.hasPendingDocumentation(form)
+                    ? CatalogEdit.addDocumentation(edited, EditHandler.documentationFrom(form))
+                    : edited;
+            case CREATE -> edited;
+            case ADD_DOC -> CatalogEdit.addDocumentation(edited, EditHandler.documentationFrom(form));
+            case DELETE_DOC -> CatalogEdit.removeDocumentation(edited, EditHandler.index(form));
+            case ADD_FLOW -> CatalogEdit.addFlow(edited, EditHandler.flowFrom(form));
+            case DELETE_FLOW -> CatalogEdit.removeFlow(edited, EditHandler.index(form));
             case DELETE, UNKNOWN -> base;
         };
 
@@ -274,15 +303,23 @@ public final class Server implements AutoCloseable {
             send(exchange, 400, "text/plain; charset=utf-8", "unknown action".getBytes(StandardCharsets.UTF_8));
             return;
         }
+        // The create page has one button. A row action posted to /items would build an item
+        // from a blank base under whatever id the form names.
+        if (creating != (action == EditHandler.Action.CREATE)) {
+            send(exchange, 400, "text/plain; charset=utf-8", "unknown action".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
 
-        // Creating over an existing id has to be caught here: upsert *replaces*, so the
-        // duplicate never exists for rule C1 to find, and the save would silently clobber an
-        // attribute someone else wrote.
-        if (action == EditHandler.Action.CREATE && snapshot.item(proposed.id()) != null) {
+        // Taking an existing id -- by creating, or by renaming onto it -- has to be caught here:
+        // upsert *replaces*, so the duplicate never exists for rule C1 to find, and the save
+        // would silently clobber an attribute someone else wrote.
+        var takesId = action != EditHandler.Action.DELETE && (creating || !pathId.equals(proposed.id()));
+        if (takesId && snapshot.item(proposed.id()) != null) {
             var clash = new org.genrelab.model.Finding("C1", org.genrelab.model.Severity.ERROR, "id",
                     "an attribute with id '%s' already exists".formatted(proposed.id()));
             respond(exchange, params,
-                    decorate(EditView.build(snapshot, proposed, true, lang, List.of(clash)),
+                    decorate(EditView.build(snapshot, edited, creating, lang, List.of(clash),
+                                    new EditView.Pending(form)),
                             t.get("invalid"), true),
                     422);
             return;
@@ -306,8 +343,22 @@ public final class Server implements AutoCloseable {
             case CatalogEditor.Outcome.Saved saved -> {
                 if (action == EditHandler.Action.DELETE) {
                     redirect(exchange, Links.withParam(Links.catalog(CatalogFilter.NONE, lang), "m", "deleted"));
-                } else {
+                } else if (action == EditHandler.Action.SAVE || action == EditHandler.Action.CREATE) {
                     redirect(exchange, Links.withParam(Links.item(proposed.id(), lang), "m", "saved"));
+                } else {
+                    // Adding or removing a row is a step in editing, not the end of it. Text
+                    // typed into the add-documentation field rides along unless this click
+                    // was the one adding it.
+                    var back = Links.withParam(Links.edit(proposed.id(), lang), "m", "saved");
+                    if (action != EditHandler.Action.ADD_DOC && EditHandler.hasPendingDocumentation(form)) {
+                        for (var field : List.of("docLang", "docType", "docEntity", "docValue")) {
+                            var value = first(form, field);
+                            if (value != null && !value.isEmpty()) {
+                                back = Links.withParam(back, field, value);
+                            }
+                        }
+                    }
+                    redirect(exchange, back);
                 }
                 if (saved.note() != null) {
                     System.err.printf("git: %s%n", saved.note());
@@ -315,7 +366,13 @@ public final class Server implements AutoCloseable {
             }
             case CatalogEditor.Outcome.Invalid invalid -> {
                 // 422: the request was understood, the result would not be a valid catalog.
-                var page = EditView.build(snapshot, proposed, creating, lang, invalid.errors());
+                // The page shows the stored rows with the submitted core fields, and the add
+                // rows as they were typed. Showing the proposed rows instead listed a row
+                // that was never saved, and numbered the rows differently from the stored
+                // list the next click is applied to -- so Save dropped it and Delete could
+                // hit the wrong row.
+                var page = EditView.build(snapshot, edited, creating, lang, invalid.errors(),
+                        new EditView.Pending(form));
                 respond(exchange, params, decorate(page, t.get("invalid"), true), 422);
             }
             case CatalogEditor.Outcome.Conflict conflict -> {
@@ -423,6 +480,10 @@ public final class Server implements AutoCloseable {
         return value != null ? value : first(b, key);
     }
 
+    private static FlowQuery flowQuery(Map<String, List<String>> params, String lang) {
+        return new FlowQuery(params.getOrDefault("sys", List.of()), params.getOrDefault("tm", List.of()), lang);
+    }
+
     private static CatalogFilter diagramFilter(Map<String, List<String>> params) {
         return new CatalogFilter(
                 first(params, "q"),
@@ -445,8 +506,10 @@ public final class Server implements AutoCloseable {
             entity = snapshot.index().roots().isEmpty() ? null : snapshot.index().roots().get(0);
         }
 
-        var spec = new DiagramSpec(kind, entity, diagramFilter(params), lang,
-                first(params, "hs"), first(params, "hm"));
+        // The flow export takes no catalog filter: the flow page has none to pass.
+        var filter = kind == DiagramKind.FLOW ? CatalogFilter.NONE : diagramFilter(params);
+        var spec = new DiagramSpec(kind, entity, filter, lang,
+                params.getOrDefault("sys", List.of()), params.getOrDefault("tm", List.of()));
 
         if (engine.isEmpty(spec)) {
             send(exchange, 404, "text/plain; charset=utf-8",

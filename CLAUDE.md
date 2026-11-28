@@ -52,16 +52,21 @@ diagram/               PlantUML generation and rendering
   MindMapSource.java    > PlantUML text for a root entity and its nested entities
   JsonSource.java      /
   FlowSource.java      systems and what moves between them
+  Colors.java          darkening pastel system colours so a marker shows on white
   PlantUml.java        source -> SVG, refusing to return a picture of a failure
   Diagrams.java        the facade, with an in-memory cache
 web/                   the read-only UI and JSON API
   Server.java          routing on the JDK's own HTTP server
   Renderer.java        one Page rendered as HTML (Mustache) or JSON
-  CatalogView.java     browse: facets + attribute list
+  CatalogView.java     browse: facets + attributes grouped by entity, each flow drawn as a fork
   ItemView.java        one attribute: documentation and data flow
   DomainView.java      the vocabulary itself
-  DiagramView.java     the picture, with inline SVG
+  DiagramView.java     attribute diagrams, the home page: every root entity, systems marked
+  DiagramQuery.java    that page's state as one value; each link is it with one thing changed
+  FlowView.java        the data-flow page: picked systems only, its own sidebar
+  FlowQuery.java       that page's state
   Facets.java          the filter sidebar, shared by list and diagram
+  FindingsView.java    every validation finding, linked to its attribute; the banner leads here
   EditView.java        the edit form
   EditHandler.java     form fields -> an edit, testable without HTTP
   CatalogEditor.java   the only write path: validate the result, then persist
@@ -86,7 +91,7 @@ Nothing is ever loaded from a CDN. Reasoning in `docs/ARCHITECTURE.md`.
 
 ## Rules that are not negotiable
 
-1. **Rule codes in `Rules.java` are permanent.** `D1`..`D9` and `C1`..`C12` appear in tests, in
+1. **Rule codes in `Rules.java` are permanent.** `D1`..`D10` and `C1`..`C13` appear in tests, in
    CI output and in commit messages. Add new codes; never renumber or reuse one. Retire a rule
    by leaving its entry in `Rules.java` with a note rather than deleting it.
 2. **Errors block, warnings do not.** A rule is an error when the data cannot work (a reference

@@ -1,18 +1,35 @@
 package org.genrelab.web;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.genrelab.model.Catalog;
 import org.genrelab.model.CatalogFilter;
 import org.genrelab.model.Direction;
+import org.genrelab.model.Flows;
 
-/** The browse view: filters down the left, matching attributes on the right. */
+/**
+ * The browse view: filters down the left, matching attributes on the right, grouped by entity.
+ *
+ * <p>Grouped, not one alphabetical list, because the entity is the structural node of the
+ * catalog and an attribute only means something inside one: "Datum" under Probe and "Datum"
+ * under Diagnose are different questions. An earlier version showed the entity as one chip
+ * among the tags on each row, which made the main structural relation look like a label. An
+ * attribute declared on two entities is listed under both -- the repetition is cheaper than
+ * hiding which entity it belongs to.
+ */
 public final class CatalogView {
 
     public record Content(
             String query,
             List<Facet> facets,
+            /** Every matching attribute once, alphabetically: the API's view, and the counts'. */
             List<Summary> items,
+            /** The same attributes by entity, in the domain's tree order: the page's view. */
+            List<Group> groups,
             int total,
             int shown,
             boolean filtered,
@@ -36,6 +53,61 @@ public final class CatalogView {
             /** Pre-filled with the count, because a template cannot interpolate. */
             String allMatchingLabel) {}
 
+    /**
+     * The attributes of one entity.
+     *
+     * @param path the entity's ancestors, root first, so "TNM" reads as "Diagnose › Tumor › TNM"
+     */
+    public record Group(Ref entity, List<Ref> path, List<Row> items) {
+        public String anchor() {
+            return "e-" + entity.id();
+        }
+
+        public int count() {
+            return items.size();
+        }
+
+        public boolean hasPath() {
+            return !path.isEmpty();
+        }
+
+        /** Nesting depth, for indenting the jump navigation like the tree it mirrors. */
+        public int depth() {
+            return path.size();
+        }
+    }
+
+    /**
+     * An attribute as listed under one entity.
+     *
+     * @param entityChips all of the attribute's entities, in its own order. The one this group is
+     *     for has no link; the others link to where the attribute is listed again, so a repeated
+     *     row reads as a repeat rather than a duplicate. Named apart from {@link Summary#entities}
+     *     because a template inside the row would otherwise find that one first.
+     */
+    public record Row(Summary item, List<EntityChip> entityChips) {}
+
+    /** One entity on a row: {@code current} when it is the group the row is shown in. */
+    public record EntityChip(Ref entity, boolean current) {}
+
+    /**
+     * One system on one side of the fork, with how the value moves to or from it.
+     *
+     * @param via the interface kinds at that system's end, e.g. "HL7 v2", in the order the flows give them
+     * @param origins origin modes that happen in that system, e.g. typed into the KIS
+     * @param transfers false when the system only originates the value and nothing documents it
+     *     moving on (the case rule C13 warns about), so the branch is drawn as incomplete
+     */
+    public record Branch(Ref system, List<Ref> via, List<Ref> origins, boolean transfers) {
+        public boolean hasVia() {
+            return !via.isEmpty();
+        }
+
+        public boolean hasOrigins() {
+            return !origins.isEmpty();
+        }
+    }
+
     /** A filter parameter carried through a form post. */
     public record Hidden(String name, String value) {}
 
@@ -47,10 +119,15 @@ public final class CatalogView {
             String shortText,
             List<Ref> entities,
             List<Ref> tags,
-            /** Systems this attribute comes from. */
-            List<Ref> sources,
-            /** Systems it goes to. */
-            List<Ref> targets,
+            /**
+             * Systems this attribute comes from, each a branch of the fork into the documented
+             * system. An earlier version drew the flow as one line of chips, "A B → LIMS → C D",
+             * which loses which interface goes where and reads as a sequence rather than a
+             * fan-in and fan-out.
+             */
+            List<Branch> inbound,
+            /** Systems it goes to: the fork out of the documented system. */
+            List<Branch> outbound,
             /**
              * Transfer modes whose "other system" is the documented system itself -- manual
              * entry and derivation. Without this they rendered as
@@ -58,16 +135,30 @@ public final class CatalogView {
              */
             List<Ref> origins) {
 
+        /** The source systems alone, without how. */
+        public List<Ref> sources() {
+            return inbound.stream().map(Branch::system).toList();
+        }
+
+        /** The target systems alone, without how. */
+        public List<Ref> targets() {
+            return outbound.stream().map(Branch::system).toList();
+        }
+
         public boolean hasShortText() {
             return shortText != null && !shortText.isEmpty();
         }
 
-        public boolean hasSources() {
-            return !sources.isEmpty();
+        public boolean hasTags() {
+            return !tags.isEmpty();
         }
 
-        public boolean hasTargets() {
-            return !targets.isEmpty();
+        public boolean hasInbound() {
+            return !inbound.isEmpty();
+        }
+
+        public boolean hasOutbound() {
+            return !outbound.isEmpty();
         }
 
         public boolean hasOrigins() {
@@ -84,6 +175,7 @@ public final class CatalogView {
                 filter.text() == null ? "" : filter.text(),
                 Facets.build(model, filter, lang, f -> Links.catalog(f, lang)),
                 summaries,
+                groups(model, matching, summaries, filter, lang),
                 model.catalog().items().size(),
                 summaries.size(),
                 !filter.isEmpty(),
@@ -101,29 +193,103 @@ public final class CatalogView {
         return new Page("catalog", title(model, lang), Chrome.of(model, lang, "catalog"), content);
     }
 
+    /**
+     * The matching attributes under each entity, in the domain's tree order: a parent, then its
+     * children, so the list reads like the model page. Entities with nothing matching are left
+     * out. With an entity filter set, only that entity's group is shown -- otherwise an
+     * attribute on two entities would drag the other one's heading into a filtered page.
+     */
+    private static List<Group> groups(
+            AppModel model, List<Catalog.Item> matching, List<Summary> summaries,
+            CatalogFilter filter, String lang) {
+        var byEntity = new LinkedHashMap<String, List<Integer>>();
+        for (var i = 0; i < matching.size(); i++) {
+            for (var entity : matching.get(i).entities()) {
+                byEntity.computeIfAbsent(entity, k -> new ArrayList<>()).add(i);
+            }
+        }
+        var order = new ArrayList<String>();
+        var paths = new LinkedHashMap<String, List<String>>();
+        var seen = new HashSet<String>();
+        for (var root : model.index().roots()) {
+            walk(model, root, List.of(), order, paths, seen);
+        }
+        // An entity the domain does not declare fails validation, but should still be listed.
+        byEntity.keySet().stream().filter(e -> !seen.contains(e)).forEach(order::add);
+
+        Set<String> shown = filter.entity() == null
+                ? byEntity.keySet()
+                : Set.of(filter.entity());
+        var groups = new ArrayList<Group>();
+        for (var entity : order) {
+            var indices = byEntity.get(entity);
+            if (indices == null || !shown.contains(entity)) {
+                continue;
+            }
+            var rows = indices.stream().map(i -> new Row(summaries.get(i),
+                    matching.get(i).entities().stream()
+                            .map(other -> new EntityChip(
+                                    model.entity(other, lang).withHref(shown.contains(other)
+                                            ? "#e-" + other
+                                            : Links.catalog(CatalogFilter.NONE.withEntity(other), lang)),
+                                    other.equals(entity)))
+                            .toList()))
+                    .toList();
+            groups.add(new Group(
+                    model.entity(entity, lang),
+                    paths.getOrDefault(entity, List.of()).stream().map(a -> model.entity(a, lang)).toList(),
+                    rows));
+        }
+        return List.copyOf(groups);
+    }
+
+    private static void walk(AppModel model, String entity, List<String> path,
+            List<String> order, Map<String, List<String>> paths, Set<String> seen) {
+        // An entity with two parents is listed once, under the first.
+        if (!seen.add(entity)) {
+            return;
+        }
+        order.add(entity);
+        paths.put(entity, path);
+        var below = new ArrayList<>(path);
+        below.add(entity);
+        for (var child : model.index().children().getOrDefault(entity, List.of())) {
+            walk(model, child, List.copyOf(below), order, paths, seen);
+        }
+    }
+
     private static Summary summarise(AppModel model, Catalog.Item item, String lang) {
-        var sources = new ArrayList<Ref>();
-        var targets = new ArrayList<Ref>();
+        var inbound = new LinkedHashMap<String, BranchBuilder>();
+        var outbound = new LinkedHashMap<String, BranchBuilder>();
         var origins = new ArrayList<Ref>();
         var central = model.domain().centralSystem();
 
         for (var flow : item.flows()) {
             var mode = model.index().transferModes().get(flow.mode());
+            var origin = mode != null && mode.origin();
 
             // A flow whose counterpart is the documented system is not a transfer between two
             // systems: it is manual entry, or something computed in place.
             if (central.equals(flow.system())) {
-                var modeRef = model.transferMode(flow.mode(), lang);
-                if (origins.stream().noneMatch(r -> r.id().equals(modeRef.id()))) {
-                    origins.add(modeRef);
-                }
+                addOnce(origins, model.transferMode(flow.mode(), lang));
                 continue;
             }
 
-            var system = model.system(flow.system(), lang);
-            var into = mode != null && mode.direction() == Direction.OUT ? targets : sources;
-            if (into.stream().noneMatch(r -> r.id().equals(system.id()))) {
-                into.add(system);
+            // An origin elsewhere -- typed into the KIS -- is where the value comes from, so it
+            // sits with the sources, inside that system's branch.
+            var out = !origin && mode != null && mode.direction() == Direction.OUT;
+            var branch = (out ? outbound : inbound)
+                    .computeIfAbsent(flow.system(), id -> new BranchBuilder(model.system(id, lang)));
+            if (origin) {
+                addOnce(branch.origins, model.transferMode(flow.mode(), lang));
+            } else {
+                branch.transfers = true;
+                // The interface at the other system's end: how it leaves the KIS, how it
+                // arrives at the DIZ.
+                var edge = out ? Flows.effectiveTo(flow, model.index()) : Flows.effectiveFrom(flow, model.index());
+                if (edge != null) {
+                    addOnce(branch.via, model.edgeType(edge, lang));
+                }
             }
         }
 
@@ -134,9 +300,40 @@ public final class CatalogView {
                 shortText(model, item, lang),
                 item.entities().stream().map(e -> model.entity(e, lang)).toList(),
                 item.tags().stream().map(t -> model.tag(t, lang)).toList(),
-                List.copyOf(sources),
-                List.copyOf(targets),
+                inOrder(model, inbound),
+                inOrder(model, outbound),
                 List.copyOf(origins));
+    }
+
+    private static final class BranchBuilder {
+        final Ref system;
+        final List<Ref> via = new ArrayList<>();
+        final List<Ref> origins = new ArrayList<>();
+        boolean transfers;
+
+        BranchBuilder(Ref system) {
+            this.system = system;
+        }
+    }
+
+    /** Branches in the domain's system order, so two rows with the same systems line up alike. */
+    private static List<Branch> inOrder(AppModel model, Map<String, BranchBuilder> branches) {
+        var out = new ArrayList<Branch>();
+        for (var system : model.domain().systems()) {
+            var b = branches.remove(system.id());
+            if (b != null) {
+                out.add(new Branch(b.system, List.copyOf(b.via), List.copyOf(b.origins), b.transfers));
+            }
+        }
+        branches.values().forEach(b ->
+                out.add(new Branch(b.system, List.copyOf(b.via), List.copyOf(b.origins), b.transfers)));
+        return List.copyOf(out);
+    }
+
+    private static void addOnce(List<Ref> refs, Ref ref) {
+        if (refs.stream().noneMatch(r -> r.id().equals(ref.id()))) {
+            refs.add(ref);
+        }
     }
 
     /**

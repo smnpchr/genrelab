@@ -13,6 +13,9 @@ import org.genrelab.model.Catalog;
  */
 abstract class EntityTreeSource {
 
+    /** A filled square: legible at text size, and the same glyph the page legend uses. */
+    static final String MARKER = "\u25A0";
+
     /** Attributes of one entity, filtered and sorted, so a diagram never depends on file order. */
     protected static List<Catalog.Item> itemsOf(DiagramContext context, String entityId, DiagramSpec spec) {
         return spec.filter().apply(context.catalog()).stream()
@@ -36,9 +39,26 @@ abstract class EntityTreeSource {
                 .anyMatch(child -> hasContent(context, child, spec));
     }
 
-    /** The stereotype that colours a node, or empty when it is not highlighted. */
-    protected static String highlight(DiagramContext context, Catalog.Item item, String entityId, DiagramSpec spec) {
-        return context.highlighted(item, entityId, spec) ? " <<%s>>".formatted(spec.highlightSystem()) : "";
+    /**
+     * One coloured square per asked-about system this attribute moves to or from, as creole
+     * after the label; empty when there are none. A square per system rather than a fill per
+     * node, because a node can only have one fill and an attribute often reaches several of
+     * the systems a reader is comparing.
+     */
+    protected static String markers(DiagramContext context, Catalog.Item item, String entityId, DiagramSpec spec) {
+        var builder = new StringBuilder();
+        for (var system : context.marks(item, entityId, spec)) {
+            builder.append(' ').append(marker(system.color()));
+        }
+        return builder.toString();
+    }
+
+    /**
+     * One system's square as creole. Larger than the label text: at label size a square is
+     * a speck, and telling two speck colours apart is exactly what the reader has to do.
+     */
+    static String marker(String systemColor) {
+        return "<color:%s><size:16>%s</size></color>".formatted(Colors.marker(systemColor), MARKER);
     }
 
     /** One more level of the WBS/mindmap prefix: {@code *} then {@code **}. */

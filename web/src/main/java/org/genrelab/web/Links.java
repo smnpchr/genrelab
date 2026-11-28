@@ -26,30 +26,22 @@ public final class Links {
         return "/items/" + encode(id) + query(List.<String[]>of(new String[] {"lang", lang}));
     }
 
-    /** The diagram page, or one of its export endpoints when {@code path} differs. */
-    public static String diagram(
-            String path,
-            String kind,
-            String entity,
-            CatalogFilter filter,
-            String lang,
-            String highlightSystem,
-            String highlightMode) {
+    public static String edit(String id, String lang) {
+        return "/items/" + encode(id) + "/edit" + query(List.<String[]>of(new String[] {"lang", lang}));
+    }
 
-        var params = new ArrayList<String[]>();
-        add(params, "kind", kind);
-        add(params, "entity", entity);
-        add(params, "q", filter.text());
-        add(params, "fentity", filter.entity());
-        add(params, "system", filter.system());
-        add(params, "mode", filter.mode());
-        for (var tag : filter.tags().stream().sorted().toList()) {
-            params.add(new String[] {"tag", tag});
-        }
-        add(params, "hs", highlightSystem);
-        add(params, "hm", highlightMode);
-        add(params, "lang", lang);
-        return path + query(params);
+    /** The attribute diagrams, which are also the home page. */
+    public static String diagrams(String lang) {
+        return DiagramQuery.initial(lang).href();
+    }
+
+    /** The data-flow page with nothing picked yet. */
+    public static String flow(String lang) {
+        return FlowQuery.initial(lang).href();
+    }
+
+    public static String findings(String lang) {
+        return "/findings" + query(List.<String[]>of(new String[] {"lang", lang}));
     }
 
     public static String domain(String lang) {
@@ -61,13 +53,13 @@ public final class Links {
         return url + (url.contains("?") ? "&" : "?") + encode(key) + "=" + encode(value);
     }
 
-    private static void add(List<String[]> params, String key, String value) {
+    static void add(List<String[]> params, String key, String value) {
         if (value != null && !value.isBlank()) {
             params.add(new String[] {key, value});
         }
     }
 
-    private static String query(List<String[]> params) {
+    static String query(List<String[]> params) {
         if (params.isEmpty()) {
             return "";
         }
