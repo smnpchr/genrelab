@@ -66,6 +66,7 @@ web/                   the read-only UI and JSON API
   FlowView.java        the data-flow page: picked systems only, its own sidebar
   FlowQuery.java       that page's state
   Facets.java          the filter sidebar, shared by list and diagram
+  FindingsView.java    every validation finding, linked to its attribute; the banner leads here
   EditView.java        the edit form
   EditHandler.java     form fields -> an edit, testable without HTTP
   CatalogEditor.java   the only write path: validate the result, then persist

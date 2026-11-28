@@ -40,6 +40,10 @@ public final class Links {
         return FlowQuery.initial(lang).href();
     }
 
+    public static String findings(String lang) {
+        return "/findings" + query(List.<String[]>of(new String[] {"lang", lang}));
+    }
+
     public static String domain(String lang) {
         return "/domain" + query(List.<String[]>of(new String[] {"lang", lang}));
     }

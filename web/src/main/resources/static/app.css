@@ -169,6 +169,11 @@ dd { margin: 0; }
 
 .notfound { max-width: 520px; }
 
+.findings { max-width: 980px; }
+.findings h2.severity-error { color: #c92a2a; }
+.findings td .hint { margin-top: .15rem; }
+.banner a { color: inherit; text-decoration: underline; }
+
 .chip.origin {
   background: transparent; border-style: dashed; color: var(--muted);
 }

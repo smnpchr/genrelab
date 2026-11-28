@@ -1,0 +1,46 @@
+{{>header}}
+{{#content}}
+<article class="findings">
+  <h1>{{chrome.t.findingsTitle}}</h1>
+  <p class="lead muted">{{chrome.t.findingsIntro}}</p>
+
+  {{#clean}}<p>{{chrome.t.noFindings}}</p>{{/clean}}
+
+  {{#hasErrors}}
+  <section>
+    <h2 class="severity-error">{{chrome.t.errorsHeading}} ({{errorCount}})</h2>
+    <table>
+      <thead><tr><th>{{chrome.t.ruleHeading}}</th><th>{{chrome.t.attributeHeading}}</th><th>{{chrome.t.findingHeading}}</th></tr></thead>
+      <tbody>
+        {{#errors}}
+        <tr>
+          <td><code title="{{rule}}">{{code}}</code></td>
+          <td>{{#hasItem}}<a href="{{item.href}}">{{item.label}}</a>{{#chrome.writable}} <a class="muted" href="{{editHref}}">{{chrome.t.edit}}</a>{{/chrome.writable}}{{/hasItem}}{{^hasItem}}<code>{{path}}</code>{{/hasItem}}</td>
+          <td>{{message}}<div class="hint">{{rule}}</div></td>
+        </tr>
+        {{/errors}}
+      </tbody>
+    </table>
+  </section>
+  {{/hasErrors}}
+
+  {{#hasWarnings}}
+  <section>
+    <h2>{{chrome.t.warningsHeading}} ({{warningCount}})</h2>
+    <table>
+      <thead><tr><th>{{chrome.t.ruleHeading}}</th><th>{{chrome.t.attributeHeading}}</th><th>{{chrome.t.findingHeading}}</th></tr></thead>
+      <tbody>
+        {{#warnings}}
+        <tr>
+          <td><code title="{{rule}}">{{code}}</code></td>
+          <td>{{#hasItem}}<a href="{{item.href}}">{{item.label}}</a>{{#chrome.writable}} <a class="muted" href="{{editHref}}">{{chrome.t.edit}}</a>{{/chrome.writable}}{{/hasItem}}{{^hasItem}}<code>{{path}}</code>{{/hasItem}}</td>
+          <td>{{message}}<div class="hint">{{rule}}</div></td>
+        </tr>
+        {{/warnings}}
+      </tbody>
+    </table>
+  </section>
+  {{/hasWarnings}}
+</article>
+{{/content}}
+{{>footer}}

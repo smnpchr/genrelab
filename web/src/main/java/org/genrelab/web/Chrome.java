@@ -35,6 +35,11 @@ public record Chrome(
                 errorCount, warningCount, notice, value);
     }
 
+    /** Where the banner's count leads: the list of what it counts. */
+    public String findingsHref() {
+        return Links.findings(lang);
+    }
+
     public boolean hasFindings() {
         return errorCount > 0 || warningCount > 0;
     }
@@ -66,6 +71,7 @@ public record Chrome(
             case "flow" -> Links.flow(lang);
             case "catalog" -> Links.catalog(CatalogFilter.NONE, lang);
             case "domain" -> Links.domain(lang);
+            case "findings" -> Links.findings(lang);
             default -> Links.diagrams(lang);
         };
     }

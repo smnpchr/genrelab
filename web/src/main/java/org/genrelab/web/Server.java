@@ -186,6 +186,11 @@ public final class Server implements AutoCloseable {
             return;
         }
 
+        if (path.equals("/findings")) {
+            respond(exchange, params, FindingsView.build(snapshot, lang));
+            return;
+        }
+
         if (path.equals("/domain")) {
             respond(exchange, params, DomainView.build(snapshot, lang));
             return;
