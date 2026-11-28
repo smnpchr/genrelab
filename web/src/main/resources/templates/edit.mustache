@@ -11,8 +11,10 @@
 
   <h1>{{#creating}}{{chrome.t.newAttribute}}{{/creating}}{{#existing}}{{chrome.t.edit}} <code>{{id}}</code>{{/existing}}</h1>
 
+  {{! One form for the whole page: every button submits the fields above it as they stand,
+      so adding a documentation line no longer throws away an unsaved label edit.
+      The button that was clicked names the action; Save comes first, so Enter saves. }}
   <form method="post" action="{{saveHref}}" class="editform">
-    <input type="hidden" name="action" value="{{#creating}}create{{/creating}}{{#existing}}save{{/existing}}">
     <input type="hidden" name="lang" value="{{chrome.lang}}">
 
     <label class="field">
@@ -51,102 +53,109 @@
     </fieldset>
 
     <p class="actions">
-      <button type="submit" class="button primary">{{chrome.t.save}}</button>
+      <button type="submit" name="action" value="{{#creating}}create{{/creating}}{{#existing}}save{{/existing}}" class="button primary">{{chrome.t.save}}</button>
       <a class="button" href="{{cancelHref}}">{{chrome.t.cancel}}</a>
     </p>
+
+    {{#existing}}
+    <section class="editsection">
+      <h2>{{chrome.t.documentation}}</h2>
+      {{#hasDocumentation}}
+      <table>
+        <tbody>
+          {{#documentation}}
+          <tr>
+            <td class="lang">{{lang}}</td>
+            <td>{{typeLabel}}</td>
+            <td>{{value}}{{#hasEntity}} <span class="chip entity small">{{entity}}</span>{{/hasEntity}}</td>
+            <td class="rowaction">
+              <button type="submit" name="action" value="deleteDoc/{{index}}" class="linkbutton">{{chrome.t.delete}}</button>
+            </td>
+          </tr>
+          {{/documentation}}
+        </tbody>
+      </table>
+      {{/hasDocumentation}}
+
+      <div class="addrow">
+        <label>{{chrome.t.language}}
+          <select name="docLang">
+            {{#options.languages}}<option value="{{value}}">{{label}}</option>{{/options.languages}}
+          </select>
+        </label>
+        <label>{{chrome.t.docType}}
+          <select name="docType">
+            {{#options.docTypes}}<option value="{{value}}">{{label}}</option>{{/options.docTypes}}
+          </select>
+        </label>
+        <label>{{chrome.t.entityOptional}}
+          <select name="docEntity">
+            <option value="">—</option>
+            {{#options.entities}}<option value="{{value}}">{{label}}</option>{{/options.entities}}
+          </select>
+        </label>
+        <label class="grow">{{chrome.t.text}}
+          <input type="text" name="docValue">
+        </label>
+        <button type="submit" name="action" value="addDoc" class="button">{{chrome.t.add}}</button>
+      </div>
+    </section>
+
+    <section class="editsection">
+      <h2>{{chrome.t.dataFlow}}</h2>
+      {{#hasFlows}}
+      <table>
+        <thead>
+          <tr><th>{{chrome.t.transfer}}</th><th>{{chrome.t.system}}</th><th>{{chrome.t.from}}</th><th>{{chrome.t.to}}</th><th>{{chrome.t.entities}}</th><th></th></tr>
+        </thead>
+        <tbody>
+          {{#flows}}
+          <tr>
+            <td>{{modeLabel}}</td>
+            <td><span class="chip sys" style="--sys:{{color}}">{{systemLabel}}</span></td>
+            <td>{{from}}</td>
+            <td>{{to}}</td>
+            <td>{{#wildcard}}<span class="muted">{{chrome.t.all}}</span>{{/wildcard}}{{^wildcard}}{{entities}}{{/wildcard}}</td>
+            <td class="rowaction">
+              <button type="submit" name="action" value="deleteFlow/{{index}}" class="linkbutton">{{chrome.t.delete}}</button>
+            </td>
+          </tr>
+          {{/flows}}
+        </tbody>
+      </table>
+      {{/hasFlows}}
+
+      <div class="addrow">
+        <label>{{chrome.t.transfer}}
+          <select name="flowMode">
+            {{#options.modes}}<option value="{{value}}">{{label}}</option>{{/options.modes}}
+          </select>
+        </label>
+        <label>{{chrome.t.system}}
+          <select name="flowSystem">
+            {{#options.systems}}<option value="{{value}}">{{label}}</option>{{/options.systems}}
+          </select>
+        </label>
+        <label>{{chrome.t.from}}
+          <select name="flowFrom">
+            <option value="">{{chrome.t.systemDefault}}</option>
+            {{#options.edgeTypes}}<option value="{{value}}">{{label}}</option>{{/options.edgeTypes}}
+          </select>
+        </label>
+        <label>{{chrome.t.to}}
+          <select name="flowTo">
+            <option value="">{{chrome.t.systemDefault}}</option>
+            {{#options.edgeTypes}}<option value="{{value}}">{{label}}</option>{{/options.edgeTypes}}
+          </select>
+        </label>
+        <button type="submit" name="action" value="addFlow" class="button">{{chrome.t.add}}</button>
+      </div>
+      <p class="hint">{{chrome.t.wildcardHint}}</p>
+    </section>
+    {{/existing}}
   </form>
 
   {{#existing}}
-  <section class="editsection">
-    <h2>{{chrome.t.documentation}}</h2>
-    {{#hasDocumentation}}
-    <table>
-      <tbody>
-        {{#documentation}}
-        <tr>
-          <td class="lang">{{lang}}</td>
-          <td>{{typeLabel}}</td>
-          <td>{{value}}{{#hasEntity}} <span class="chip entity small">{{entity}}</span>{{/hasEntity}}</td>
-          <td class="rowaction">
-            <form method="post" action="{{content.saveHref}}">
-              <input type="hidden" name="action" value="deleteDoc">
-              <input type="hidden" name="index" value="{{index}}">
-              <input type="hidden" name="lang" value="{{chrome.lang}}">
-              <button type="submit" class="linkbutton">{{chrome.t.delete}}</button>
-            </form>
-          </td>
-        </tr>
-        {{/documentation}}
-      </tbody>
-    </table>
-    {{/hasDocumentation}}
-
-    <form method="post" action="{{saveHref}}" class="addrow">
-      <input type="hidden" name="action" value="addDoc">
-      <input type="hidden" name="lang" value="{{chrome.lang}}">
-      <select name="docLang" aria-label="language">
-        {{#options.languages}}<option value="{{value}}">{{label}}</option>{{/options.languages}}
-      </select>
-      <select name="docType" aria-label="type">
-        {{#options.docTypes}}<option value="{{value}}">{{label}}</option>{{/options.docTypes}}
-      </select>
-      <select name="docEntity" aria-label="entity">
-        <option value="">—</option>
-        {{#options.entities}}<option value="{{value}}">{{label}}</option>{{/options.entities}}
-      </select>
-      <input type="text" name="docValue" placeholder="…" required>
-      <button type="submit">{{chrome.t.add}}</button>
-    </form>
-  </section>
-
-  <section class="editsection">
-    <h2>{{chrome.t.dataFlow}}</h2>
-    {{#hasFlows}}
-    <table>
-      <tbody>
-        {{#flows}}
-        <tr>
-          <td>{{modeLabel}}</td>
-          <td><span class="chip sys" style="--sys:{{color}}">{{systemLabel}}</span></td>
-          <td>{{from}}</td>
-          <td>{{to}}</td>
-          <td>{{#wildcard}}<span class="muted">{{chrome.t.all}}</span>{{/wildcard}}{{^wildcard}}{{entities}}{{/wildcard}}</td>
-          <td class="rowaction">
-            <form method="post" action="{{content.saveHref}}">
-              <input type="hidden" name="action" value="deleteFlow">
-              <input type="hidden" name="index" value="{{index}}">
-              <input type="hidden" name="lang" value="{{chrome.lang}}">
-              <button type="submit" class="linkbutton">{{chrome.t.delete}}</button>
-            </form>
-          </td>
-        </tr>
-        {{/flows}}
-      </tbody>
-    </table>
-    {{/hasFlows}}
-
-    <form method="post" action="{{saveHref}}" class="addrow">
-      <input type="hidden" name="action" value="addFlow">
-      <input type="hidden" name="lang" value="{{chrome.lang}}">
-      <select name="flowMode" aria-label="transfer mode">
-        {{#options.modes}}<option value="{{value}}">{{label}}</option>{{/options.modes}}
-      </select>
-      <select name="flowSystem" aria-label="system">
-        {{#options.systems}}<option value="{{value}}">{{label}}</option>{{/options.systems}}
-      </select>
-      <select name="flowFrom" aria-label="from">
-        <option value="">—</option>
-        {{#options.edgeTypes}}<option value="{{value}}">{{label}}</option>{{/options.edgeTypes}}
-      </select>
-      <select name="flowTo" aria-label="to">
-        <option value="">—</option>
-        {{#options.edgeTypes}}<option value="{{value}}">{{label}}</option>{{/options.edgeTypes}}
-      </select>
-      <button type="submit">{{chrome.t.add}}</button>
-    </form>
-    <p class="hint">{{chrome.t.wildcardHint}}</p>
-  </section>
-
   {{#hasMeta}}
   <section class="editsection">
     <h2>{{chrome.t.notes}}</h2>
@@ -155,10 +164,12 @@
   {{/hasMeta}}
 
   <section class="editsection danger">
-    <form method="post" action="{{saveHref}}" onsubmit="return confirm('{{chrome.t.delete}}?')">
+    <h2>{{chrome.t.deleteAttribute}}</h2>
+    <p class="hint">{{chrome.t.deleteHint}}</p>
+    <form method="post" action="{{saveHref}}" onsubmit="return confirm('{{chrome.t.deleteConfirm}}')">
       <input type="hidden" name="action" value="delete">
       <input type="hidden" name="lang" value="{{chrome.lang}}">
-      <button type="submit" class="button danger">{{chrome.t.delete}}</button>
+      <button type="submit" class="button danger">{{chrome.t.deleteAttribute}}</button>
     </form>
   </section>
   {{/existing}}

@@ -95,7 +95,7 @@ public final class ItemView {
                 documentation(model, item, lang),
                 flows(model, item, lang),
                 item.meta().entrySet().stream().map(e -> new Entry(e.getKey(), e.getValue())).toList(),
-                "/items/" + item.id() + "/edit?lang=" + lang);
+                Links.edit(item.id(), lang));
 
         var title = content.label() + " - " + model.text(model.domain().label(), lang, model.domain().id());
         return new Page("item", title, Chrome.of(model, lang, "catalog"), content);

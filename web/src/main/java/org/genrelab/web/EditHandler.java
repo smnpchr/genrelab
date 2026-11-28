@@ -25,6 +25,12 @@ final class EditHandler {
             if (value == null) {
                 return UNKNOWN;
             }
+            // A row's delete button carries its row as "deleteDoc/3": the page is one form,
+            // so a button cannot have an index field of its own. See index().
+            var slash = value.indexOf('/');
+            if (slash >= 0) {
+                value = value.substring(0, slash);
+            }
             return switch (value) {
                 case "save" -> SAVE;
                 case "create" -> CREATE;
@@ -44,6 +50,11 @@ final class EditHandler {
      * the main fields must not silently drop them.
      */
     static Catalog.Item applyCoreFields(Catalog.Item existing, Map<String, List<String>> form, List<String> languages) {
+        // Without an id the form carries no core fields at all -- a scripted "add a flow"
+        // posts only the flow -- and applying it would blank the labels, entities and tags.
+        if (first(form, "id") == null) {
+            return existing;
+        }
         var labels = new LinkedHashMap<String, String>();
         for (var lang : languages) {
             labels.put(lang, first(form, "label." + lang));
@@ -94,9 +105,18 @@ final class EditHandler {
         };
     }
 
+    /** Whether the form carries documentation text, typed but not yet added. */
+    static boolean hasPendingDocumentation(Map<String, List<String>> form) {
+        var value = first(form, "docValue");
+        return value != null && !value.isBlank();
+    }
+
+    /** The row an action names: the suffix of {@code deleteDoc/3}, or an {@code index} field. */
     static int index(Map<String, List<String>> form) {
+        var action = orElse(first(form, "action"), "");
+        var slash = action.indexOf('/');
         try {
-            return Integer.parseInt(orElse(first(form, "index"), "-1"));
+            return Integer.parseInt(slash >= 0 ? action.substring(slash + 1) : orElse(first(form, "index"), "-1"));
         } catch (NumberFormatException notANumber) {
             return -1;
         }

@@ -26,6 +26,10 @@ public final class Links {
         return "/items/" + encode(id) + query(List.<String[]>of(new String[] {"lang", lang}));
     }
 
+    public static String edit(String id, String lang) {
+        return "/items/" + encode(id) + "/edit" + query(List.<String[]>of(new String[] {"lang", lang}));
+    }
+
     /** The attribute diagrams, which are also the home page. */
     public static String diagrams(String lang) {
         return DiagramQuery.initial(lang).href();

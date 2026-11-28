@@ -273,9 +273,14 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
 .checks label { display: flex; gap: .3rem; align-items: center; font-size: .9rem; }
 
 .editsection { margin: 1.5rem 0; }
-.editsection.danger { border-top: 1px solid var(--border); padding-top: 1rem; }
+.editsection.danger { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 2.5rem; }
+.editsection.danger h2 { color: #c92a2a; }
 .addrow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .5rem; }
-.addrow input[type=text] { flex: 1; min-width: 12rem; }
+.addrow { align-items: flex-end; }
+.addrow > label { display: grid; gap: .15rem; font-size: .75rem; color: var(--muted); }
+.addrow > label.grow { flex: 1; min-width: 12rem; }
+.addrow select { max-width: 15rem; }
+.addrow input[type=text] { width: 100%; }
 .addrow button, .rowaction button { cursor: pointer; }
 .rowaction { text-align: right; white-space: nowrap; }
 .linkbutton {

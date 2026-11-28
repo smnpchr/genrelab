@@ -90,7 +90,15 @@ public final class Messages {
                     "readOnly", "Dieser Server ist schreibgeschützt. Start mit --writable zum Bearbeiten.",
                     "conflict", "Die Datei wurde zwischenzeitlich geändert. Bitte neu laden.",
                     "invalid", "Nicht gespeichert: die Änderung verletzt folgende Regeln.",
-                    "wildcardHint", "leer = alle Entitäten des Attributs"),
+                    "wildcardHint", "Ein hier hinzugefügter Datenfluss gilt für alle Entitäten des Attributs.",
+                    "language", "Sprache",
+                    "docType", "Art",
+                    "entityOptional", "Entität (optional)",
+                    "text", "Text",
+                    "systemDefault", "Vorgabe des Systems",
+                    "deleteAttribute", "Attribut löschen",
+                    "deleteHint", "Entfernt das Attribut mit seiner Dokumentation und seinen Datenflüssen aus dem Katalog.",
+                    "deleteConfirm", "Dieses Attribut wirklich löschen?"),
             "en", build(
                     "search", "Search attributes",
                     "searchButton", "Search",
@@ -165,7 +173,15 @@ public final class Messages {
                     "readOnly", "This server is read-only. Start it with --writable to edit.",
                     "conflict", "The file changed in the meantime. Please reload.",
                     "invalid", "Not saved: the change would break these rules.",
-                    "wildcardHint", "empty = every entity the attribute declares"));
+                    "wildcardHint", "A flow added here applies to every entity the attribute declares.",
+                    "language", "Language",
+                    "docType", "Type",
+                    "entityOptional", "Entity (optional)",
+                    "text", "Text",
+                    "systemDefault", "System default",
+                    "deleteAttribute", "Delete attribute",
+                    "deleteHint", "Removes the attribute, with its documentation and data flows, from the catalog.",
+                    "deleteConfirm", "Really delete this attribute?"));
 
     /**
      * Wording for a language: the English set with that language's overrides applied.

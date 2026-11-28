@@ -269,14 +269,25 @@ public final class Server implements AutoCloseable {
         var base = creating ? CatalogEdit.blank("") : existing;
         var languages = snapshot.domain().languages();
 
+        // The edit page is one form, so every button sends the core fields as they stand on
+        // screen, typed changes included, and they are applied before the button's own action.
+        // When it was four forms, adding a documentation line threw away an unsaved label
+        // edit above it.
+        var edited = action == EditHandler.Action.DELETE ? base : EditHandler.applyCoreFields(base, form, languages);
+
         // Build the item the edit would produce, so a rejection can show it back with the
         // submitted values rather than throwing the person's typing away.
         final Catalog.Item proposed = switch (action) {
-            case SAVE, CREATE -> EditHandler.applyCoreFields(base, form, languages);
-            case ADD_DOC -> CatalogEdit.addDocumentation(base, EditHandler.documentationFrom(form));
-            case DELETE_DOC -> CatalogEdit.removeDocumentation(base, EditHandler.index(form));
-            case ADD_FLOW -> CatalogEdit.addFlow(base, EditHandler.flowFrom(form));
-            case DELETE_FLOW -> CatalogEdit.removeFlow(base, EditHandler.index(form));
+            // Enter in the documentation text field submits the form through its first
+            // button, which is Save. Text typed there is added rather than silently dropped.
+            case SAVE -> !creating && EditHandler.hasPendingDocumentation(form)
+                    ? CatalogEdit.addDocumentation(edited, EditHandler.documentationFrom(form))
+                    : edited;
+            case CREATE -> edited;
+            case ADD_DOC -> CatalogEdit.addDocumentation(edited, EditHandler.documentationFrom(form));
+            case DELETE_DOC -> CatalogEdit.removeDocumentation(edited, EditHandler.index(form));
+            case ADD_FLOW -> CatalogEdit.addFlow(edited, EditHandler.flowFrom(form));
+            case DELETE_FLOW -> CatalogEdit.removeFlow(edited, EditHandler.index(form));
             case DELETE, UNKNOWN -> base;
         };
 
@@ -316,8 +327,11 @@ public final class Server implements AutoCloseable {
             case CatalogEditor.Outcome.Saved saved -> {
                 if (action == EditHandler.Action.DELETE) {
                     redirect(exchange, Links.withParam(Links.catalog(CatalogFilter.NONE, lang), "m", "deleted"));
-                } else {
+                } else if (action == EditHandler.Action.SAVE || action == EditHandler.Action.CREATE) {
                     redirect(exchange, Links.withParam(Links.item(proposed.id(), lang), "m", "saved"));
+                } else {
+                    // Adding or removing a row is a step in editing, not the end of it.
+                    redirect(exchange, Links.withParam(Links.edit(proposed.id(), lang), "m", "saved"));
                 }
                 if (saved.note() != null) {
                     System.err.printf("git: %s%n", saved.note());
