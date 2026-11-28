@@ -243,22 +243,32 @@ public final class Validator {
         // C13 -- a value typed into or computed in another system, which then never reaches the
         // documented system, is documented as originating somewhere it has no route from.
         // Usually the inbound flow has not been entered yet: incomplete, so a warning.
+        //
+        // Checked per entity: an origin for the specimen is not completed by an inbound flow
+        // scoped to the aliquot. And the inbound flow may come from any system, not only the
+        // one the value originates in: the catalog records flows relative to the documented
+        // system, so "typed into the KIS, sent on through the DIZ" is stored as an inbound flow
+        // from the DIZ, and nothing ties it back to the KIS. Demanding a direct one warned on
+        // correct data and could only be silenced by documenting a flow that does not exist.
+        var arriving = new LinkedHashSet<String>();
+        for (var flow : item.flows()) {
+            if (Flows.bringsIn(index.transferModes().get(flow.mode()))) {
+                arriving.addAll(Flows.resolvedEntities(flow, item));
+            }
+        }
         for (var j = 0; j < item.flows().size(); j++) {
             var flow = item.flows().get(j);
             var mode = index.transferModes().get(flow.mode());
             if (mode == null || !mode.origin() || flow.system().equals(domain.centralSystem())) {
                 continue;
             }
-            var arrives = item.flows().stream().anyMatch(other -> {
-                var otherMode = index.transferModes().get(other.mode());
-                return other.system().equals(flow.system())
-                        && otherMode != null && !otherMode.origin()
-                        && otherMode.direction() == Direction.IN;
-            });
-            if (!arrives) {
+            var missing = Flows.resolvedEntities(flow, item).stream()
+                    .filter(entity -> !arriving.contains(entity))
+                    .toList();
+            if (!missing.isEmpty()) {
                 found.warn("C13", "%s.flows[%d]".formatted(at, j),
-                        "item '%s' originates in '%s' (%s) but has no inbound flow from it"
-                                .formatted(item.id(), flow.system(), flow.mode()));
+                        "item '%s' originates in '%s' (%s) but no inbound flow brings it in for %s"
+                                .formatted(item.id(), flow.system(), flow.mode(), String.join(", ", missing)));
             }
         }
 
