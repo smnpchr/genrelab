@@ -189,11 +189,15 @@ footer { padding-bottom: 3.75rem; }
 .fork {
   --wire: #868e96;
   margin: .5rem 0 0; display: grid; grid-template-columns: max-content max-content max-content;
+  /* The last resort: a fork wider than its column scrolls inside its row, never the page. */
+  max-width: 100%; overflow-x: auto;
   align-items: center; font-size: .8rem;
 }
 .fork ul { list-style: none; margin: 0; padding: 0; }
 .fork li { position: relative; display: flex; align-items: center; padding: .15rem 0; }
 .fork .node { display: flex; }
+/* A system name long enough to crowd the fork out of its column wraps, as the labels do. */
+.fork .node > .chip { white-space: normal; max-width: 14.5rem; border-radius: .6rem; }
 /* Where a value comes into existence is part of the system it happens in, so it is written
    inside that system's chip: "KIS · ● Manuelle Eingabe". Under the chip it would push the
    wire off the chip's middle. */
@@ -206,9 +210,11 @@ footer { padding-bottom: 3.75rem; }
 .fork .wire::before {
   content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px solid var(--wire);
 }
+/* A label may wrap to two lines: one line each, "FHIR REST-Schnittstelle" twice made the
+   fork wider than the results column even on a wide screen. */
 .fork .via {
   position: relative; background: var(--bg); color: var(--muted); font-size: .7rem;
-  line-height: 1.2; padding: 0 .2rem; margin: 0 auto; white-space: nowrap;
+  line-height: 1.2; padding: 0 .2rem; margin: 0 auto; max-width: 5.5rem; text-align: center;
 }
 .fork li.untransferred .wire::before { border-top-style: dashed; }
 
@@ -437,6 +443,31 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
 .item { position: relative; }
 .pick { margin-right: .4rem; vertical-align: baseline; }
 
+/* The fork needs about 850px side by side with its interface labels. What it has is the
+   results column, not the window: between a phone and a wide screen the sidebar takes its
+   250px and the column runs out first, so a media query on the window let the fork widen
+   the page at 761-1100px. A container query asks the column itself. */
+.results { container: results / inline-size; }
+@container results (max-width: 850px) {
+  /* The fork keeps its shape -- the shape is the point -- but drops the interface labels
+     (the attribute page has them) and lets long system names wrap. Anything still too wide
+     scrolls inside the row rather than widening the page. */
+  .fork { overflow-x: auto; max-width: 100%; }
+  .fork .via { display: none; }
+  .fork .wire { min-width: 1.1rem; padding: 0 .2rem; }
+  .fork .chip { white-space: normal; max-width: 6.3rem; border-radius: .6rem; font-size: .72rem;
+                hyphens: auto; overflow-wrap: break-word; }
+  .fork .origin { display: block; margin: 0; padding: 0; border: 0; }
+  .fork .node > .chip { max-width: 9rem; }
+  .fork.has-in .fork-hub { margin-left: .6rem; }
+  .fork.has-out .fork-hub { margin-right: .6rem; }
+  .fork.has-in .fork-hub::before, .fork.has-out .fork-hub::after { width: .6rem; }
+}
+/* A phone's column fits the compact fork only with every name narrow. */
+@container results (max-width: 420px) {
+  .fork .node > .chip { max-width: 6.3rem; }
+}
+
 /* ---- narrow screens ----------------------------------------------------------------- */
 
 @media (max-width: 760px) {
@@ -451,19 +482,6 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
   /* What the page is for comes first; the filters follow, one tap away. */
   .layout > .results { order: -1; }
   .tofilters { display: inline-block; margin: 0 0 .75rem; font-size: .9rem; }
-
-  /* The fork keeps its shape -- the shape is the point -- but drops the interface labels
-     (the attribute page has them) and lets long system names wrap. Anything still too wide
-     scrolls inside the row rather than widening the page. */
-  .fork { overflow-x: auto; max-width: 100%; }
-  .fork .via { display: none; }
-  .fork .wire { min-width: 1.1rem; padding: 0 .2rem; }
-  .fork .chip { white-space: normal; max-width: 6.3rem; border-radius: .6rem; font-size: .72rem;
-                hyphens: auto; overflow-wrap: break-word; }
-  .fork .origin { display: block; margin: 0; padding: 0; border: 0; }
-  .fork.has-in .fork-hub { margin-left: .6rem; }
-  .fork.has-out .fork-hub { margin-right: .6rem; }
-  .fork.has-in .fork-hub::before, .fork.has-out .fork-hub::after { width: .6rem; }
 
   /* A table too wide for the screen scrolls inside itself instead of widening the page. */
   table { display: block; overflow-x: auto; }
