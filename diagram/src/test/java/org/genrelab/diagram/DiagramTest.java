@@ -157,7 +157,8 @@ class DiagramTest {
 
     /** A per-entity spec asking about some systems. */
     private static DiagramSpec asking(DiagramKind kind, String entity, String mode, String... systems) {
-        return new DiagramSpec(kind, entity, CatalogFilter.NONE, "de", List.of(systems), mode);
+        return new DiagramSpec(kind, entity, CatalogFilter.NONE, "de", List.of(systems),
+                mode == null ? List.of() : List.of(mode));
     }
 
     /** The creole marker a system's square is drawn with. */
@@ -332,6 +333,25 @@ class DiagramTest {
         assertFalse(source.contains("as SYS_KIS_IN "), "no transfers when only manual input is asked for");
         assertFalse(source.contains("CENTRAL <--"), "and so no arrows");
         assertTrue(DIAGRAMS.svg(asking(DiagramKind.FLOW, null, "MANUAL_IN")).startsWith("<svg"));
+    }
+
+    @Test
+    @DisplayName("transfer modes combine: inbound and manual input together, nothing else")
+    void modesCombine() {
+        var spec = new DiagramSpec(DiagramKind.FLOW, null, CatalogFilter.NONE, "de",
+                List.of("KIS", "DIZ"), List.of("IN", "MANUAL_IN"));
+        var source = DIAGRAMS.source(spec);
+
+        assertTrue(source.contains("as SYS_KIS_IN "));
+        assertTrue(source.contains("as SYS_KIS_MANUAL_IN "));
+        assertFalse(source.contains("as SYS_DIZ_OUT "), "outbound was not asked for");
+        assertTrue(DIAGRAMS.svg(spec).startsWith("<svg"));
+
+        // The same combination marks attributes in the per-entity diagrams.
+        var marked = DIAGRAMS.source(new DiagramSpec(DiagramKind.WBS, "ENCOUNTER", CatalogFilter.NONE, "de",
+                List.of("KIS", "DIZ"), List.of("IN", "MANUAL_IN")));
+        assertTrue(lineOf(marked, "ENC_WARD").contains(marker("KIS")));
+        assertFalse(lineOf(marked, "ENC_ID").contains(marker("DIZ")), "DIZ is reached outbound only");
     }
 
     @Test

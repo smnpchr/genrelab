@@ -168,7 +168,7 @@ public final class Server implements AutoCloseable {
                     params.getOrDefault("entity", List.of()),
                     diagramFilter(params),
                     params.getOrDefault("sys", List.of()),
-                    first(params, "tm"),
+                    params.getOrDefault("tm", List.of()),
                     lang)));
             return;
         }
@@ -434,7 +434,7 @@ public final class Server implements AutoCloseable {
     }
 
     private static FlowQuery flowQuery(Map<String, List<String>> params, String lang) {
-        return new FlowQuery(params.getOrDefault("sys", List.of()), first(params, "tm"), lang);
+        return new FlowQuery(params.getOrDefault("sys", List.of()), params.getOrDefault("tm", List.of()), lang);
     }
 
     private static CatalogFilter diagramFilter(Map<String, List<String>> params) {
@@ -462,7 +462,7 @@ public final class Server implements AutoCloseable {
         // The flow export takes no catalog filter: the flow page has none to pass.
         var filter = kind == DiagramKind.FLOW ? CatalogFilter.NONE : diagramFilter(params);
         var spec = new DiagramSpec(kind, entity, filter, lang,
-                params.getOrDefault("sys", List.of()), first(params, "tm"));
+                params.getOrDefault("sys", List.of()), params.getOrDefault("tm", List.of()));
 
         if (engine.isEmpty(spec)) {
             send(exchange, 404, "text/plain; charset=utf-8",

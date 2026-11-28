@@ -22,9 +22,16 @@
 
     <section class="facet">
       <h2>{{chrome.t.transferModesHeading}}</h2>
-      <nav class="kinds small">
-        {{#modes}}<a href="{{href}}" class="{{#current}}current{{/current}}">{{label}}</a>{{/modes}}
-      </nav>
+      <ul>
+        {{#modes}}
+        <li>
+          <a href="{{href}}" class="toggle {{#current}}selected{{/current}}" aria-pressed="{{#current}}true{{/current}}{{^current}}false{{/current}}">
+            <span class="check" aria-hidden="true"></span>
+            <span class="name">{{label}}</span>
+          </a>
+        </li>
+        {{/modes}}
+      </ul>
     </section>
   </aside>
 

@@ -79,7 +79,7 @@ public final class DiagramView {
 
     public static Page build(AppModel model, Diagrams diagrams, DiagramQuery query) {
         var lang = model.resolveLang(query.lang());
-        var q = new DiagramQuery(query.kind(), query.entities(), query.filter(), query.systems(), query.mode(), lang);
+        var q = new DiagramQuery(query.kind(), query.entities(), query.filter(), query.systems(), query.modes(), lang);
         var t = Messages.forLang(lang);
         var roots = model.index().roots();
 
@@ -88,7 +88,7 @@ public final class DiagramView {
             if (q.focused() && !q.entities().contains(root)) {
                 continue;
             }
-            var spec = new DiagramSpec(q.kind(), root, q.filter(), lang, q.systems(), q.mode());
+            var spec = new DiagramSpec(q.kind(), root, q.filter(), lang, q.systems(), q.modes());
             // An entity with nothing to show under this filter is left out, not drawn empty:
             // PlantUML treats an empty tree as an error, and a column of blank boxes says less
             // than their absence.
@@ -112,8 +112,8 @@ public final class DiagramView {
                         .map(mode -> new Chrome.NavItem(
                                 mode.id(),
                                 model.transferMode(mode.id(), lang).label(),
-                                q.withMode(mode.id().equals(q.mode()) ? null : mode.id()).href(),
-                                mode.id().equals(q.mode())))
+                                q.toggleMode(mode.id()).href(),
+                                q.modes().contains(mode.id())))
                         .toList(),
                 !q.systems().isEmpty(),
                 q.noSystems().href(),
@@ -191,9 +191,7 @@ public final class DiagramView {
             out.add(new Hidden("mode", q.filter().mode()));
         }
         q.systems().forEach(id -> out.add(new Hidden("sys", id)));
-        if (q.mode() != null) {
-            out.add(new Hidden("tm", q.mode()));
-        }
+        q.modes().forEach(id -> out.add(new Hidden("tm", id)));
         out.add(new Hidden("lang", q.lang()));
         return out;
     }

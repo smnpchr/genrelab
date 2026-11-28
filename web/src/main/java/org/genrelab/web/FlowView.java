@@ -42,7 +42,7 @@ public final class FlowView {
 
     public static Page build(AppModel model, Diagrams diagrams, FlowQuery query) {
         var lang = model.resolveLang(query.lang());
-        var q = new FlowQuery(query.systems(), query.mode(), lang);
+        var q = new FlowQuery(query.systems(), query.modes(), lang);
         var t = Messages.forLang(lang);
         var central = model.domain().centralSystem();
 
@@ -54,7 +54,7 @@ public final class FlowView {
         if (q.systems().isEmpty()) {
             message = t.get("pickSystems");
         } else {
-            var spec = new DiagramSpec(DiagramKind.FLOW, null, CatalogFilter.NONE, lang, q.systems(), q.mode());
+            var spec = new DiagramSpec(DiagramKind.FLOW, null, CatalogFilter.NONE, lang, q.systems(), q.modes());
             empty = diagrams.isEmpty(spec);
             if (empty) {
                 message = t.get("nothingToDraw");
@@ -83,7 +83,7 @@ public final class FlowView {
                         system.color(),
                         (int) items.stream()
                                 .filter(i -> i.flows().stream().anyMatch(f -> f.system().equals(system.id())
-                                        && (q.mode() == null || f.mode().equals(q.mode()))))
+                                        && (q.modes().isEmpty() || q.modes().contains(f.mode()))))
                                 .count(),
                         q.systems().contains(system.id()),
                         q.toggleSystem(system.id()).href(),
@@ -94,15 +94,15 @@ public final class FlowView {
                 .map(mode -> new Chrome.NavItem(
                         mode.id(),
                         model.transferMode(mode.id(), lang).label(),
-                        q.withMode(mode.id().equals(q.mode()) ? null : mode.id()).href(),
-                        mode.id().equals(q.mode())))
+                        q.toggleMode(mode.id()).href(),
+                        q.modes().contains(mode.id())))
                 .toList();
 
         var content = new Content(
                 systems,
                 modes,
                 !q.systems().isEmpty(),
-                FlowQuery.initial(lang).withMode(q.mode()).href(),
+                q.noSystems().href(),
                 svg,
                 source,
                 q.export("/diagram.svg"),

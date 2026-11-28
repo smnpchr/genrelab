@@ -48,7 +48,7 @@ public record DiagramContext(Domain domain, Catalog catalog, DomainIndex index) 
 
     /**
      * The asked-about systems an item moves to or from, in the domain's order: those with a
-     * flow in the asked-about mode, if there is one, that actually applies to this entity.
+     * flow in one of the asked-about modes, if any were picked, that actually applies to this entity.
      * Empty when nothing was asked about or nothing matches.
      */
     public List<Domain.SystemDef> marks(Catalog.Item item, String entityId, DiagramSpec spec) {
@@ -59,7 +59,7 @@ public record DiagramContext(Domain domain, Catalog catalog, DomainIndex index) 
                 .filter(system -> spec.systems().contains(system.id()))
                 .filter(system -> item.flows().stream().anyMatch(flow ->
                         flow.system().equals(system.id())
-                                && (spec.mode() == null || flow.mode().equals(spec.mode()))
+                                && spec.asksMode(flow.mode())
                                 && (entityId == null || Flows.appliesTo(flow, item, entityId))))
                 .toList();
     }

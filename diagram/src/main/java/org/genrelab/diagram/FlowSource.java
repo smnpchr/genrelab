@@ -175,14 +175,14 @@ final class FlowSource {
     }
 
     /**
-     * Whether a flow is in the picture: its system was asked for and its mode matches. Asking
+     * Whether a flow is in the picture: its system and its mode were both asked for. Asking
      * for no system means all of them, which is what the export does when called without a
      * selection; the page asks for a choice first. The documented system is a system like any
      * other here -- asking for it is asking for what originates in it.
      */
     private static boolean drawn(DiagramSpec spec, Catalog.Flow flow) {
         return (spec.systems().isEmpty() || spec.systems().contains(flow.system()))
-                && (spec.mode() == null || flow.mode().equals(spec.mode()));
+                && spec.asksMode(flow.mode());
     }
 
     private FlowSource() {}

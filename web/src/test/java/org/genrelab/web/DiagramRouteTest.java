@@ -273,6 +273,33 @@ class DiagramRouteTest {
     }
 
     @Test
+    @DisplayName("transfer modes can be picked together, and each link toggles only its own")
+    void modesCombine() throws Exception {
+        for (var page : List.of("/flow?sys=KIS", "/diagrams?entity=ENCOUNTER&sys=KIS")) {
+            var content = content(page + "&tm=IN&tm=MANUAL_IN");
+            var picked = new ArrayList<String>();
+            String inHref = null;
+            for (var mode : content.get("modes")) {
+                if (mode.get("current").asBoolean()) {
+                    picked.add(mode.get("id").asText());
+                }
+                if (mode.get("id").asText().equals("IN")) {
+                    inHref = mode.get("href").asText();
+                }
+            }
+            assertEquals(List.of("IN", "MANUAL_IN"), picked, page);
+
+            var after = new ArrayList<String>();
+            content(inHref).get("modes").forEach(m -> {
+                if (m.get("current").asBoolean()) {
+                    after.add(m.get("id").asText());
+                }
+            });
+            assertEquals(List.of("MANUAL_IN"), after, page + ": unticking inbound keeps manual input");
+        }
+    }
+
+    @Test
     @DisplayName("the flow export draws the same selection as the page")
     void flowExport() throws Exception {
         var page = content("/flow?sys=DIZ&tm=OUT");

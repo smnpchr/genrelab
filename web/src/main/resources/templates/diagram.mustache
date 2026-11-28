@@ -33,9 +33,16 @@
       </ul>
       {{#hasModes}}
       <h3>{{chrome.t.transferModesHeading}}</h3>
-      <nav class="kinds small">
-        {{#modes}}<a href="{{href}}" class="{{#current}}current{{/current}}">{{label}}</a>{{/modes}}
-      </nav>
+      <ul>
+        {{#modes}}
+        <li>
+          <a href="{{href}}" class="toggle {{#current}}selected{{/current}}" aria-pressed="{{#current}}true{{/current}}{{^current}}false{{/current}}">
+            <span class="check" aria-hidden="true"></span>
+            <span class="name">{{label}}</span>
+          </a>
+        </li>
+        {{/modes}}
+      </ul>
       {{/hasModes}}
       {{#marking}}<a class="clear" href="{{clearMarksHref}}">{{chrome.t.clearHighlight}}</a>{{/marking}}
     </section>

@@ -14,8 +14,8 @@ import org.genrelab.model.CatalogFilter;
  * and why adding a second system to it was not a small change.
  *
  * <p>URL parameters: {@code kind}; {@code entity}, repeatable, the root entities to draw (none
- * means all); {@code sys}, repeatable, the systems to mark; {@code tm}, the transfer mode to
- * narrow them to; and the {@link CatalogFilter} as {@code q}, {@code fentity}, {@code tag},
+ * means all); {@code sys}, repeatable, the systems to mark; {@code tm}, repeatable, the
+ * transfer modes to narrow them to; and the {@link CatalogFilter} as {@code q}, {@code fentity}, {@code tag},
  * {@code system}, {@code mode}. {@code fentity} rather than {@code entity} for the filter,
  * because "draw this tree" and "only attributes of this entity" are different questions.
  */
@@ -24,7 +24,7 @@ public record DiagramQuery(
         List<String> entities,
         CatalogFilter filter,
         List<String> systems,
-        String mode,
+        List<String> modes,
         String lang) {
 
     public DiagramQuery {
@@ -32,42 +32,42 @@ public record DiagramQuery(
         entities = clean(entities);
         filter = filter == null ? CatalogFilter.NONE : filter;
         systems = clean(systems);
-        mode = mode == null || mode.isBlank() ? null : mode;
+        modes = clean(modes);
     }
 
     public static DiagramQuery initial(String lang) {
-        return new DiagramQuery(DiagramKind.WBS, List.of(), CatalogFilter.NONE, List.of(), null, lang);
+        return new DiagramQuery(DiagramKind.WBS, List.of(), CatalogFilter.NONE, List.of(), List.of(), lang);
     }
 
     public DiagramQuery withKind(DiagramKind value) {
-        return new DiagramQuery(value, entities, filter, systems, mode, lang);
+        return new DiagramQuery(value, entities, filter, systems, modes, lang);
     }
 
     public DiagramQuery toggleEntity(String id) {
-        return new DiagramQuery(kind, toggle(entities, id), filter, systems, mode, lang);
+        return new DiagramQuery(kind, toggle(entities, id), filter, systems, modes, lang);
     }
 
     public DiagramQuery allEntities() {
-        return new DiagramQuery(kind, List.of(), filter, systems, mode, lang);
+        return new DiagramQuery(kind, List.of(), filter, systems, modes, lang);
     }
 
     public DiagramQuery withFilter(CatalogFilter value) {
-        return new DiagramQuery(kind, entities, value, systems, mode, lang);
+        return new DiagramQuery(kind, entities, value, systems, modes, lang);
     }
 
     public DiagramQuery toggleSystem(String id) {
         var toggled = toggle(systems, id);
-        // The mode narrows the marked systems; with none left it would narrow nothing, and
+        // The modes narrow the marked systems; with none left they would narrow nothing, and
         // would silently reapply the next time a system is ticked.
-        return new DiagramQuery(kind, entities, filter, toggled, toggled.isEmpty() ? null : mode, lang);
+        return new DiagramQuery(kind, entities, filter, toggled, toggled.isEmpty() ? List.of() : modes, lang);
     }
 
-    public DiagramQuery withMode(String value) {
-        return new DiagramQuery(kind, entities, filter, systems, value, lang);
+    public DiagramQuery toggleMode(String id) {
+        return new DiagramQuery(kind, entities, filter, systems, toggle(modes, id), lang);
     }
 
     public DiagramQuery noSystems() {
-        return new DiagramQuery(kind, entities, filter, List.of(), null, lang);
+        return new DiagramQuery(kind, entities, filter, List.of(), List.of(), lang);
     }
 
     /** True when the reader picked particular root entities rather than all of them. */
@@ -94,7 +94,7 @@ public record DiagramQuery(
         Links.add(params, "mode", filter.mode());
         filter.tags().stream().sorted().forEach(tag -> params.add(new String[] {"tag", tag}));
         systems.forEach(id -> params.add(new String[] {"sys", id}));
-        Links.add(params, "tm", mode);
+        modes.forEach(id -> params.add(new String[] {"tm", id}));
         Links.add(params, "lang", lang);
         return params;
     }

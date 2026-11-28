@@ -12,25 +12,30 @@ import java.util.List;
  * entity and tag filters plus a colouring control that the flow diagram ignored -- so the
  * controls on screen did not apply to the picture beside them.
  *
- * <p>URL parameters: {@code sys}, repeatable, and {@code tm}.
+ * <p>URL parameters: {@code sys} and {@code tm}, both repeatable.
  */
-public record FlowQuery(List<String> systems, String mode, String lang) {
+public record FlowQuery(List<String> systems, List<String> modes, String lang) {
 
     public FlowQuery {
         systems = DiagramQuery.clean(systems);
-        mode = mode == null || mode.isBlank() ? null : mode;
+        modes = DiagramQuery.clean(modes);
     }
 
     public static FlowQuery initial(String lang) {
-        return new FlowQuery(List.of(), null, lang);
+        return new FlowQuery(List.of(), List.of(), lang);
     }
 
     public FlowQuery toggleSystem(String id) {
-        return new FlowQuery(DiagramQuery.toggle(systems, id), mode, lang);
+        return new FlowQuery(DiagramQuery.toggle(systems, id), modes, lang);
     }
 
-    public FlowQuery withMode(String value) {
-        return new FlowQuery(systems, value, lang);
+    public FlowQuery toggleMode(String id) {
+        return new FlowQuery(systems, DiagramQuery.toggle(modes, id), lang);
+    }
+
+    /** No systems picked, the modes kept. */
+    public FlowQuery noSystems() {
+        return new FlowQuery(List.of(), modes, lang);
     }
 
     public String href() {
@@ -48,7 +53,7 @@ public record FlowQuery(List<String> systems, String mode, String lang) {
     private List<String[]> params() {
         var params = new ArrayList<String[]>();
         systems.forEach(id -> params.add(new String[] {"sys", id}));
-        Links.add(params, "tm", mode);
+        modes.forEach(id -> params.add(new String[] {"tm", id}));
         Links.add(params, "lang", lang);
         return params;
     }
