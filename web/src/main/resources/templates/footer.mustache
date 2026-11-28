@@ -1,4 +1,7 @@
 </main>
+{{! Always there, because without script a page cannot tell that it has been scrolled. "#top"
+    scrolls to the top of the document by the HTML spec, with no element needed. }}
+<a class="totop" href="#top">&uarr; {{chrome.t.toTop}}</a>
 <footer>
   <span>{{chrome.domain.label}}</span>
   <span class="muted">{{chrome.t.documentedSystem}}: <strong>{{chrome.centralSystem.label}}</strong></span>

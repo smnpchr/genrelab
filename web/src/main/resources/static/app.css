@@ -83,6 +83,34 @@ footer {
 /* ---- catalog --------------------------------------------------------------------- */
 
 .layout { display: grid; grid-template-columns: 250px 1fr; gap: 2rem; align-items: start; }
+
+/* ---- keeping the menus in reach ------------------------------------------------------
+   1.x fixed its side panels and top bar in place. Sticky does the same without taking them
+   out of the layout: the top bar stays at the top, and the filter panel stays beside the
+   results and scrolls on its own when it is taller than the window. Wide screens only -- on
+   a phone the bar wraps to two rows and the filters sit below the results, so there the
+   way back is the "to the top" link. */
+
+:root { --topbar-h: 3rem; }
+[id] { scroll-margin-top: 1rem; }
+@media (min-width: 761px) {
+  .topbar { position: sticky; top: 0; z-index: 10; }
+  .layout > .filters {
+    position: sticky; top: calc(var(--topbar-h) + 1rem);
+    max-height: calc(100vh - var(--topbar-h) - 2rem); overflow-y: auto;
+    overscroll-behavior: contain; padding-right: .25rem;
+  }
+  /* A jump to an anchor lands below the sticky bar, not under it. */
+  [id] { scroll-margin-top: calc(var(--topbar-h) + 1rem); }
+}
+
+.totop {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 10;
+  padding: .35rem .7rem; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text); font-size: .85rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,.12);
+}
+.totop:hover { text-decoration: none; border-color: var(--accent); }
 /* Grid and flex children default to min-width: auto, so one long unbreakable line -- a wide
    select, a table -- props the whole column open and the page scrolls sideways on a phone. */
 .layout > *, .editform > *, .editsection { min-width: 0; }
@@ -133,7 +161,7 @@ footer {
 }
 .entityjump a.child { background: transparent; }
 .entityjump a:hover { text-decoration: none; border-color: var(--accent); }
-.entitygroup { margin: 0 0 1.75rem; scroll-margin-top: 1rem; }
+.entitygroup { margin: 0 0 1.75rem; }
 /* The entity is the structural node: a heading with a rule, not a chip among the tags. */
 .entitygroup h2 {
   text-transform: none; letter-spacing: 0; color: var(--text);
@@ -302,7 +330,7 @@ dd { margin: 0; }
 /* The same glyph and colour the diagram draws, so the sidebar is the legend. */
 .mark { color: var(--mark); font-size: 1.15rem; line-height: 1; align-self: center; }
 
-.entitydiagram { margin: 0 0 2rem; scroll-margin-top: 1rem; }
+.entitydiagram { margin: 0 0 2rem; }
 .entitydiagram h2 { margin-top: 0; }
 
 .diagram {
