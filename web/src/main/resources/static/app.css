@@ -83,6 +83,43 @@ footer {
 /* ---- catalog --------------------------------------------------------------------- */
 
 .layout { display: grid; grid-template-columns: 250px 1fr; gap: 2rem; align-items: start; }
+
+/* ---- keeping the menus in reach ------------------------------------------------------
+   1.x fixed its side panels and top bar in place. Sticky does the same without taking them
+   out of the layout: the top bar stays at the top, and the filter panel stays beside the
+   results and scrolls on its own when it is taller than the window. Wide screens only -- on
+   a phone the bar wraps to two rows and the filters sit below the results, so there the
+   way back is the "to the top" link. */
+
+:root { --topbar-h: 3rem; }
+/* Scroll padding on the page, not scroll margin on targets: it applies to every scroll the
+   browser makes on its own -- an anchor jump, and a link brought into view by keyboard focus,
+   which a margin on [id] elements missed and left behind the sticky bar. */
+html { scroll-padding-top: 1rem; }
+@media (min-width: 761px) {
+  .topbar { position: sticky; top: 0; z-index: 10; }
+  .layout > .filters {
+    position: sticky; top: calc(var(--topbar-h) + 1rem);
+    max-height: calc(100vh - var(--topbar-h) - 2rem); overflow-y: auto;
+    overscroll-behavior: contain; padding-right: .25rem;
+  }
+  html { scroll-padding-top: calc(var(--topbar-h) + 1rem); }
+  /* The offsets above assume a one-line bar. The domain label is catalog data and can be
+     long; wrapping would grow the bar under its own offsets, so it is cut short instead. */
+  .brand { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .mainnav, .langs { flex: none; }
+}
+
+.totop {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 10;
+  padding: .35rem .7rem; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text); font-size: .85rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,.12);
+}
+.totop:hover { text-decoration: none; border-color: var(--accent); }
+/* Room below the footer for the link, which would otherwise cover its end for good: at the
+   bottom of the page there is nothing left to scroll it clear. */
+footer { padding-bottom: 3.75rem; }
 /* Grid and flex children default to min-width: auto, so one long unbreakable line -- a wide
    select, a table -- props the whole column open and the page scrolls sideways on a phone. */
 .layout > *, .editform > *, .editsection { min-width: 0; }
@@ -133,7 +170,7 @@ footer {
 }
 .entityjump a.child { background: transparent; }
 .entityjump a:hover { text-decoration: none; border-color: var(--accent); }
-.entitygroup { margin: 0 0 1.75rem; scroll-margin-top: 1rem; }
+.entitygroup { margin: 0 0 1.75rem; }
 /* The entity is the structural node: a heading with a rule, not a chip among the tags. */
 .entitygroup h2 {
   text-transform: none; letter-spacing: 0; color: var(--text);
@@ -152,11 +189,15 @@ footer {
 .fork {
   --wire: #868e96;
   margin: .5rem 0 0; display: grid; grid-template-columns: max-content max-content max-content;
+  /* The last resort: a fork wider than its column scrolls inside its row, never the page. */
+  max-width: 100%; overflow-x: auto;
   align-items: center; font-size: .8rem;
 }
 .fork ul { list-style: none; margin: 0; padding: 0; }
 .fork li { position: relative; display: flex; align-items: center; padding: .15rem 0; }
 .fork .node { display: flex; }
+/* A system name long enough to crowd the fork out of its column wraps, as the labels do. */
+.fork .node > .chip { white-space: normal; max-width: 14.5rem; border-radius: .6rem; }
 /* Where a value comes into existence is part of the system it happens in, so it is written
    inside that system's chip: "KIS · ● Manuelle Eingabe". Under the chip it would push the
    wire off the chip's middle. */
@@ -169,9 +210,11 @@ footer {
 .fork .wire::before {
   content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px solid var(--wire);
 }
+/* A label may wrap to two lines: one line each, "FHIR REST-Schnittstelle" twice made the
+   fork wider than the results column even on a wide screen. */
 .fork .via {
   position: relative; background: var(--bg); color: var(--muted); font-size: .7rem;
-  line-height: 1.2; padding: 0 .2rem; margin: 0 auto; white-space: nowrap;
+  line-height: 1.2; padding: 0 .2rem; margin: 0 auto; max-width: 5.5rem; text-align: center;
 }
 .fork li.untransferred .wire::before { border-top-style: dashed; }
 
@@ -302,7 +345,7 @@ dd { margin: 0; }
 /* The same glyph and colour the diagram draws, so the sidebar is the legend. */
 .mark { color: var(--mark); font-size: 1.15rem; line-height: 1; align-self: center; }
 
-.entitydiagram { margin: 0 0 2rem; scroll-margin-top: 1rem; }
+.entitydiagram { margin: 0 0 2rem; }
 .entitydiagram h2 { margin-top: 0; }
 
 .diagram {
@@ -400,6 +443,31 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
 .item { position: relative; }
 .pick { margin-right: .4rem; vertical-align: baseline; }
 
+/* The fork needs about 850px side by side with its interface labels. What it has is the
+   results column, not the window: between a phone and a wide screen the sidebar takes its
+   250px and the column runs out first, so a media query on the window let the fork widen
+   the page at 761-1100px. A container query asks the column itself. */
+.results { container: results / inline-size; }
+@container results (max-width: 850px) {
+  /* The fork keeps its shape -- the shape is the point -- but drops the interface labels
+     (the attribute page has them) and lets long system names wrap. Anything still too wide
+     scrolls inside the row rather than widening the page. */
+  .fork { overflow-x: auto; max-width: 100%; }
+  .fork .via { display: none; }
+  .fork .wire { min-width: 1.1rem; padding: 0 .2rem; }
+  .fork .chip { white-space: normal; max-width: 6.3rem; border-radius: .6rem; font-size: .72rem;
+                hyphens: auto; overflow-wrap: break-word; }
+  .fork .origin { display: block; margin: 0; padding: 0; border: 0; }
+  .fork .node > .chip { max-width: 9rem; }
+  .fork.has-in .fork-hub { margin-left: .6rem; }
+  .fork.has-out .fork-hub { margin-right: .6rem; }
+  .fork.has-in .fork-hub::before, .fork.has-out .fork-hub::after { width: .6rem; }
+}
+/* A phone's column fits the compact fork only with every name narrow. */
+@container results (max-width: 420px) {
+  .fork .node > .chip { max-width: 6.3rem; }
+}
+
 /* ---- narrow screens ----------------------------------------------------------------- */
 
 @media (max-width: 760px) {
@@ -414,19 +482,6 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
   /* What the page is for comes first; the filters follow, one tap away. */
   .layout > .results { order: -1; }
   .tofilters { display: inline-block; margin: 0 0 .75rem; font-size: .9rem; }
-
-  /* The fork keeps its shape -- the shape is the point -- but drops the interface labels
-     (the attribute page has them) and lets long system names wrap. Anything still too wide
-     scrolls inside the row rather than widening the page. */
-  .fork { overflow-x: auto; max-width: 100%; }
-  .fork .via { display: none; }
-  .fork .wire { min-width: 1.1rem; padding: 0 .2rem; }
-  .fork .chip { white-space: normal; max-width: 6.3rem; border-radius: .6rem; font-size: .72rem;
-                hyphens: auto; overflow-wrap: break-word; }
-  .fork .origin { display: block; margin: 0; padding: 0; border: 0; }
-  .fork.has-in .fork-hub { margin-left: .6rem; }
-  .fork.has-out .fork-hub { margin-right: .6rem; }
-  .fork.has-in .fork-hub::before, .fork.has-out .fork-hub::after { width: .6rem; }
 
   /* A table too wide for the screen scrolls inside itself instead of widening the page. */
   table { display: block; overflow-x: auto; }
