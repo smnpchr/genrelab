@@ -10,6 +10,7 @@
       {{#entities}}<span class="chip entity">{{label}}</span>{{/entities}}
       {{#hasTags}}{{#tags}}<span class="chip tag">{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</span>{{/tags}}{{/hasTags}}
     </p>
+    {{#chrome.writable}}<p class="actions"><a class="button" href="{{editHref}}">{{chrome.t.edit}}</a></p>{{/chrome.writable}}
   </header>
 
   {{#hasDocumentation}}

@@ -17,8 +17,11 @@ final class Records {
         return value == null ? List.of() : List.copyOf(value);
     }
 
+    /** Order-preserving, for the same reason as {@link Localized}: stable serialisation. */
     static <K, V> Map<K, V> map(Map<K, V> value) {
-        return value == null ? Map.of() : Map.copyOf(value);
+        return value == null
+                ? Map.of()
+                : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(value));
     }
 
     private Records() {}

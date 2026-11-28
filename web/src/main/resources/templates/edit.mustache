@@ -1,0 +1,168 @@
+{{>header}}
+{{#content}}
+<div class="editpage">
+
+  {{#hasErrors}}
+  <div class="banner banner-error">
+    <p>{{chrome.t.invalid}}</p>
+    <ul>{{#errors}}<li><code>{{.}}</code></li>{{/errors}}</ul>
+  </div>
+  {{/hasErrors}}
+
+  <h1>{{#creating}}{{chrome.t.newAttribute}}{{/creating}}{{#existing}}{{chrome.t.edit}} <code>{{id}}</code>{{/existing}}</h1>
+
+  <form method="post" action="{{saveHref}}" class="editform">
+    <input type="hidden" name="action" value="{{#creating}}create{{/creating}}{{#existing}}save{{/existing}}">
+    <input type="hidden" name="lang" value="{{chrome.lang}}">
+
+    <label class="field">
+      <span>{{chrome.t.identifier}}</span>
+      <input type="text" name="id" value="{{id}}" required pattern="[A-Za-z][A-Za-z0-9_.\-]*">
+    </label>
+
+    {{#labels}}
+    <label class="field">
+      <span>{{chrome.t.label}} ({{lang}})</span>
+      <input type="text" name="{{name}}" value="{{value}}">
+    </label>
+    {{/labels}}
+
+    <label class="field">
+      <span>{{chrome.t.aliases}} <em>{{chrome.t.aliasesHint}}</em></span>
+      <input type="text" name="aliases" value="{{aliases}}">
+    </label>
+
+    <fieldset>
+      <legend>{{chrome.t.entitiesHeading}}</legend>
+      <div class="checks">
+        {{#entities}}
+        <label><input type="checkbox" name="entity" value="{{value}}" {{#checked}}checked{{/checked}}> {{label}}</label>
+        {{/entities}}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>{{chrome.t.tagsHeading}}</legend>
+      <div class="checks">
+        {{#tags}}
+        <label><input type="checkbox" name="tag" value="{{value}}" {{#checked}}checked{{/checked}}> {{label}}</label>
+        {{/tags}}
+      </div>
+    </fieldset>
+
+    <p class="actions">
+      <button type="submit" class="button primary">{{chrome.t.save}}</button>
+      <a class="button" href="{{cancelHref}}">{{chrome.t.cancel}}</a>
+    </p>
+  </form>
+
+  {{#existing}}
+  <section class="editsection">
+    <h2>{{chrome.t.documentation}}</h2>
+    {{#hasDocumentation}}
+    <table>
+      <tbody>
+        {{#documentation}}
+        <tr>
+          <td class="lang">{{lang}}</td>
+          <td>{{typeLabel}}</td>
+          <td>{{value}}{{#hasEntity}} <span class="chip entity small">{{entity}}</span>{{/hasEntity}}</td>
+          <td class="rowaction">
+            <form method="post" action="{{content.saveHref}}">
+              <input type="hidden" name="action" value="deleteDoc">
+              <input type="hidden" name="index" value="{{index}}">
+              <input type="hidden" name="lang" value="{{chrome.lang}}">
+              <button type="submit" class="linkbutton">{{chrome.t.delete}}</button>
+            </form>
+          </td>
+        </tr>
+        {{/documentation}}
+      </tbody>
+    </table>
+    {{/hasDocumentation}}
+
+    <form method="post" action="{{saveHref}}" class="addrow">
+      <input type="hidden" name="action" value="addDoc">
+      <input type="hidden" name="lang" value="{{chrome.lang}}">
+      <select name="docLang" aria-label="language">
+        {{#options.languages}}<option value="{{value}}">{{label}}</option>{{/options.languages}}
+      </select>
+      <select name="docType" aria-label="type">
+        {{#options.docTypes}}<option value="{{value}}">{{label}}</option>{{/options.docTypes}}
+      </select>
+      <select name="docEntity" aria-label="entity">
+        <option value="">—</option>
+        {{#options.entities}}<option value="{{value}}">{{label}}</option>{{/options.entities}}
+      </select>
+      <input type="text" name="docValue" placeholder="…" required>
+      <button type="submit">{{chrome.t.add}}</button>
+    </form>
+  </section>
+
+  <section class="editsection">
+    <h2>{{chrome.t.dataFlow}}</h2>
+    {{#hasFlows}}
+    <table>
+      <tbody>
+        {{#flows}}
+        <tr>
+          <td>{{modeLabel}}</td>
+          <td><span class="chip sys" style="--sys:{{color}}">{{systemLabel}}</span></td>
+          <td>{{from}}</td>
+          <td>{{to}}</td>
+          <td>{{#wildcard}}<span class="muted">{{chrome.t.all}}</span>{{/wildcard}}{{^wildcard}}{{entities}}{{/wildcard}}</td>
+          <td class="rowaction">
+            <form method="post" action="{{content.saveHref}}">
+              <input type="hidden" name="action" value="deleteFlow">
+              <input type="hidden" name="index" value="{{index}}">
+              <input type="hidden" name="lang" value="{{chrome.lang}}">
+              <button type="submit" class="linkbutton">{{chrome.t.delete}}</button>
+            </form>
+          </td>
+        </tr>
+        {{/flows}}
+      </tbody>
+    </table>
+    {{/hasFlows}}
+
+    <form method="post" action="{{saveHref}}" class="addrow">
+      <input type="hidden" name="action" value="addFlow">
+      <input type="hidden" name="lang" value="{{chrome.lang}}">
+      <select name="flowMode" aria-label="transfer mode">
+        {{#options.modes}}<option value="{{value}}">{{label}}</option>{{/options.modes}}
+      </select>
+      <select name="flowSystem" aria-label="system">
+        {{#options.systems}}<option value="{{value}}">{{label}}</option>{{/options.systems}}
+      </select>
+      <select name="flowFrom" aria-label="from">
+        <option value="">—</option>
+        {{#options.edgeTypes}}<option value="{{value}}">{{label}}</option>{{/options.edgeTypes}}
+      </select>
+      <select name="flowTo" aria-label="to">
+        <option value="">—</option>
+        {{#options.edgeTypes}}<option value="{{value}}">{{label}}</option>{{/options.edgeTypes}}
+      </select>
+      <button type="submit">{{chrome.t.add}}</button>
+    </form>
+    <p class="hint">{{chrome.t.wildcardHint}}</p>
+  </section>
+
+  {{#hasMeta}}
+  <section class="editsection">
+    <h2>{{chrome.t.notes}}</h2>
+    <dl>{{#meta}}<dt>{{key}}</dt><dd>{{value}}</dd>{{/meta}}</dl>
+  </section>
+  {{/hasMeta}}
+
+  <section class="editsection danger">
+    <form method="post" action="{{saveHref}}" onsubmit="return confirm('{{chrome.t.delete}}?')">
+      <input type="hidden" name="action" value="delete">
+      <input type="hidden" name="lang" value="{{chrome.lang}}">
+      <button type="submit" class="button danger">{{chrome.t.delete}}</button>
+    </form>
+  </section>
+  {{/existing}}
+
+</div>
+{{/content}}
+{{>footer}}

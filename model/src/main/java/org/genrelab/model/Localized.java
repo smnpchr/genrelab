@@ -17,7 +17,12 @@ import java.util.Map;
 public record Localized(Map<String, String> values) {
 
     public Localized {
-        values = values == null ? Map.of() : Map.copyOf(values);
+        // Insertion order is preserved deliberately. Map.copyOf returns an UNORDERED map, so
+        // serialising the same labels twice could emit the keys in different orders and churn
+        // the Git diff of a file whose whole value is being reviewable.
+        values = values == null
+                ? Map.of()
+                : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(values));
     }
 
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)

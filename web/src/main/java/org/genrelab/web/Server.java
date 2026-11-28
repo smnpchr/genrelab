@@ -19,6 +19,8 @@ import org.genrelab.diagram.DiagramSpec;
 import org.genrelab.diagram.Diagrams;
 import org.genrelab.diagram.PlantUml;
 import org.genrelab.model.CatalogFilter;
+import org.genrelab.model.Catalog;
+import org.genrelab.model.CatalogEdit;
 import org.genrelab.model.DataDirectory;
 
 /**
@@ -36,9 +38,16 @@ public final class Server implements AutoCloseable {
     private final AtomicReference<AppModel> model;
     private final AtomicReference<Diagrams> diagramEngine = new AtomicReference<>();
     private final Renderer renderer;
+    private final CatalogEditor editor;
 
     public Server(AppModel initial, String host, int port, boolean cacheTemplates) {
+        this(initial, host, port, cacheTemplates, false, false);
+    }
+
+    public Server(
+            AppModel initial, String host, int port, boolean cacheTemplates, boolean writable, boolean useGit) {
         this.model = new AtomicReference<>(initial);
+        this.editor = new CatalogEditor(this.model, writable, useGit);
         this.renderer = new Renderer(cacheTemplates);
         try {
             this.http = HttpServer.create(new InetSocketAddress(host, port), 0);
@@ -86,7 +95,12 @@ public final class Server implements AutoCloseable {
 
     private void dispatch(HttpExchange exchange) throws IOException {
         try {
-            if (!"GET".equals(exchange.getRequestMethod())) {
+            var method = exchange.getRequestMethod();
+            if ("POST".equals(method)) {
+                post(exchange);
+                return;
+            }
+            if (!"GET".equals(method)) {
                 send(exchange, 405, "text/plain; charset=utf-8", "method not allowed".getBytes(StandardCharsets.UTF_8));
                 return;
             }
@@ -165,6 +179,25 @@ public final class Server implements AutoCloseable {
             return;
         }
 
+        if (path.equals("/items/new")) {
+            respond(exchange, params, EditView.build(
+                    snapshot, CatalogEdit.blank(""), true, lang, List.of()));
+            return;
+        }
+
+        if (path.startsWith("/items/") && path.endsWith("/edit")) {
+            var id = URLDecoder.decode(
+                    path.substring("/items/".length(), path.length() - "/edit".length()),
+                    StandardCharsets.UTF_8);
+            var item = snapshot.item(id);
+            if (item == null) {
+                notFound(exchange, params, snapshot, lang, id);
+                return;
+            }
+            respond(exchange, params, EditView.build(snapshot, item, false, lang, List.of()));
+            return;
+        }
+
         if (path.startsWith("/items/")) {
             var id = URLDecoder.decode(path.substring("/items/".length()), StandardCharsets.UTF_8);
             var item = snapshot.item(id);
@@ -177,6 +210,120 @@ public final class Server implements AutoCloseable {
         }
 
         notFound(exchange, params, snapshot, lang, path);
+    }
+
+    /** Form bodies are small; a cap stops a malformed or hostile request from filling memory. */
+    private static final int MAX_FORM_BYTES = 1 << 20;
+
+    private void post(HttpExchange exchange) throws IOException {
+        var path = exchange.getRequestURI().getPath();
+        var params = parseQuery(exchange.getRequestURI().getRawQuery());
+        var body = exchange.getRequestBody().readNBytes(MAX_FORM_BYTES);
+        var form = parseQuery(new String(body, StandardCharsets.UTF_8));
+
+        var snapshot = model.get();
+        var lang = snapshot.resolveLang(firstOf(form, params, "lang"));
+        var t = Messages.forLang(lang);
+
+        var creating = path.equals("/items");
+        if (!creating && !path.startsWith("/items/")) {
+            send(exchange, 405, "text/plain; charset=utf-8",
+                    "method not allowed".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+
+        if (!editor.isWritable()) {
+            send(exchange, 403, "text/plain; charset=utf-8", t.get("readOnly").getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+
+        var action = EditHandler.Action.of(first(form, "action"));
+        var pathId = creating
+                ? null
+                : URLDecoder.decode(path.substring("/items/".length()), StandardCharsets.UTF_8);
+
+        var existing = pathId == null ? null : snapshot.item(pathId);
+        if (!creating && existing == null) {
+            notFound(exchange, params, snapshot, lang, pathId);
+            return;
+        }
+
+        var base = creating ? CatalogEdit.blank("") : existing;
+        var languages = snapshot.domain().languages();
+
+        // Build the item the edit would produce, so a rejection can show it back with the
+        // submitted values rather than throwing the person's typing away.
+        final Catalog.Item proposed = switch (action) {
+            case SAVE, CREATE -> EditHandler.applyCoreFields(base, form, languages);
+            case ADD_DOC -> CatalogEdit.addDocumentation(base, EditHandler.documentationFrom(form));
+            case DELETE_DOC -> CatalogEdit.removeDocumentation(base, EditHandler.index(form));
+            case ADD_FLOW -> CatalogEdit.addFlow(base, EditHandler.flowFrom(form));
+            case DELETE_FLOW -> CatalogEdit.removeFlow(base, EditHandler.index(form));
+            case DELETE, UNKNOWN -> base;
+        };
+
+        if (action == EditHandler.Action.UNKNOWN) {
+            send(exchange, 400, "text/plain; charset=utf-8", "unknown action".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+
+        // Creating over an existing id has to be caught here: upsert *replaces*, so the
+        // duplicate never exists for rule C1 to find, and the save would silently clobber an
+        // attribute someone else wrote.
+        if (action == EditHandler.Action.CREATE && snapshot.item(proposed.id()) != null) {
+            var clash = new org.genrelab.model.Finding("C1", org.genrelab.model.Severity.ERROR, "id",
+                    "an attribute with id '%s' already exists".formatted(proposed.id()));
+            respond(exchange, params,
+                    decorate(EditView.build(snapshot, proposed, true, lang, List.of(clash)),
+                            t.get("invalid"), true),
+                    422);
+            return;
+        }
+
+        var targetId = action == EditHandler.Action.DELETE ? pathId : proposed.id();
+        var summary = EditHandler.summarise(action, targetId);
+
+        var outcome = editor.apply(summary, catalog -> {
+            if (action == EditHandler.Action.DELETE) {
+                return CatalogEdit.delete(catalog, pathId);
+            }
+            // A changed id is a rename: drop the old entry and add the new one in its place.
+            var renamed = (pathId != null && !pathId.equals(proposed.id()))
+                    ? CatalogEdit.delete(catalog, pathId)
+                    : catalog;
+            return CatalogEdit.upsert(renamed, proposed);
+        });
+
+        switch (outcome) {
+            case CatalogEditor.Outcome.Saved saved -> {
+                if (action == EditHandler.Action.DELETE) {
+                    redirect(exchange, Links.withParam(Links.catalog(CatalogFilter.NONE, lang), "m", "deleted"));
+                } else {
+                    redirect(exchange, Links.withParam(Links.item(proposed.id(), lang), "m", "saved"));
+                }
+                if (saved.note() != null) {
+                    System.err.printf("git: %s%n", saved.note());
+                }
+            }
+            case CatalogEditor.Outcome.Invalid invalid -> {
+                // 422: the request was understood, the result would not be a valid catalog.
+                var page = EditView.build(snapshot, proposed, creating, lang, invalid.errors());
+                respond(exchange, params, decorate(page, t.get("invalid"), true), 422);
+            }
+            case CatalogEditor.Outcome.Conflict conflict -> {
+                System.err.printf("write conflict: %s%n", conflict.message());
+                send(exchange, 409, "text/plain; charset=utf-8",
+                        t.get("conflict").getBytes(StandardCharsets.UTF_8));
+            }
+            case CatalogEditor.Outcome.ReadOnly ignored ->
+                send(exchange, 403, "text/plain; charset=utf-8",
+                        t.get("readOnly").getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static String firstOf(Map<String, List<String>> a, Map<String, List<String>> b, String key) {
+        var value = first(a, key);
+        return value != null ? value : first(b, key);
     }
 
     private static CatalogFilter diagramFilter(Map<String, List<String>> params) {
@@ -240,8 +387,22 @@ public final class Server implements AutoCloseable {
 
     private void respond(HttpExchange exchange, Map<String, List<String>> params, Page page, int status)
             throws IOException {
+        var notice = noticeFor(first(params, "m"), page.chrome().t());
+        var decorated = decorate(page, notice, editor.isWritable());
         var json = renderer.wantsJson(exchange.getRequestHeaders().getFirst("Accept"), first(params, "format"));
-        send(exchange, status, renderer.contentType(json), renderer.render(page, json));
+        send(exchange, status, renderer.contentType(json), renderer.render(decorated, json));
+    }
+
+    private Page decorate(Page page, String notice, boolean writable) {
+        return page.withChrome(page.chrome().withNotice(notice).withWritable(writable));
+    }
+
+    /**
+     * Flash messages travel as a key in the URL rather than in a session: there is no session
+     * here, and a key keeps the message localisable and the URL harmless to share.
+     */
+    private static String noticeFor(String key, Map<String, String> t) {
+        return key == null ? null : t.get(key);
     }
 
     private static void redirect(HttpExchange exchange, String location) throws IOException {

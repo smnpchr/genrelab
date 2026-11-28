@@ -62,6 +62,23 @@ The migration is faithful by design: it converts the shape, reports anything tha
 and changes nothing. Expect to then fix what `validate` reports -- that is the point, and those
 findings are real problems 1.x could not surface.
 
+## Editing
+
+```
+./gradlew :web:run --args="--data /path/to/private-data --writable --git"
+```
+
+`--writable` is off by default. With it, attributes can be created, edited, renamed and
+deleted in the browser. Every write is validated before it lands, so the file on disk always
+loads; an edit that would break a rule is refused with the rule named and nothing is written.
+
+`--git` commits each save to the data directory's repository, which is what makes the audit
+trail automatic. It requires `--writable` and a Git repository; if either is missing the save
+still succeeds and the missing commit is reported.
+
+Only the catalog is edited. The domain file stays hand-written, because its comments carry the
+reasoning behind the vocabulary.
+
 ## Validating a private directory
 
 ```

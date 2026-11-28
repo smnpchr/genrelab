@@ -140,9 +140,14 @@ be saved. Optionally commit each change, making the audit trail automatic.
 **Stage 5 -- retire `legacy-app/`.**
 Once the generators are ported and the owner signs off.
 
-## Known gaps after stage 3
+## Known gaps after stage 4
 
-- The UI is read-only; editing is stage 4.
+- No authentication. `--writable` should only be pointed at a port you control; anyone who
+  can reach it can edit. Putting it behind something is a deployment decision, not a code one.
+- One writer at a time, enforced by a lock plus the revision check. Two people editing
+  different attributes still serialise, and the second gets a 409 rather than a merge. At this
+  scale that is the right trade; a merge would need per-item revisions.
+- The vocabulary is not editable in the UI, on purpose. See above.
 - Diagrams are static layouts. Nodes cannot be dragged and layouts cannot animate; that would
   need a client-side renderer against the JSON endpoint, which is the reason the endpoint
   exists. What is here is clickable and filterable, which covers the documentation job.

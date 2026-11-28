@@ -23,6 +23,8 @@ public final class Main {
               --host      interface to bind (default: 127.0.0.1)
               --port      port to bind, 0 for any free port (default: 8080)
               --no-cache  recompile templates on every request, for development
+              --writable  allow editing; read-only unless given
+              --git       commit each saved change (requires --writable and a git repository)
             """;
 
     public static void main(String[] args) {
@@ -35,6 +37,8 @@ public final class Main {
         var host = "127.0.0.1";
         var port = 8080;
         var cacheTemplates = true;
+        var writable = false;
+        var useGit = false;
 
         for (var i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -42,6 +46,8 @@ public final class Main {
                 case "--host" -> host = require(args, ++i, "--host");
                 case "--port" -> port = Integer.parseInt(require(args, ++i, "--port"));
                 case "--no-cache" -> cacheTemplates = false;
+                case "--writable" -> writable = true;
+                case "--git" -> useGit = true;
                 case "--help", "-h" -> {
                     System.out.print(USAGE);
                     return;
@@ -74,14 +80,20 @@ public final class Main {
             System.out.printf("%d warning(s) in %s%n", validation.warnings().size(), dataDir);
         }
 
-        var server = new Server(model, host, port, cacheTemplates).start();
+        if (useGit && !writable) {
+            System.err.println("--git has no effect without --writable");
+        }
+
+        var server = new Server(model, host, port, cacheTemplates, writable, useGit && writable).start();
         Runtime.getRuntime().addShutdownHook(new Thread(server::close));
 
         System.out.printf("%s: %d attribute(s) from %s%n",
                 model.text(model.domain().label(), model.domain().defaultLanguage(), model.domain().id()),
                 model.catalog().items().size(),
                 dataDir.toAbsolutePath());
-        System.out.printf("listening on http://%s:%d%n", host, server.port());
+        System.out.printf("listening on http://%s:%d (%s)%n",
+                host, server.port(),
+                writable ? (useGit ? "writable, committing to git" : "writable") : "read-only");
     }
 
     static void useUtf8Console() {

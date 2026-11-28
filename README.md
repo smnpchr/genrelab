@@ -7,10 +7,10 @@ Written for biobanking -- patients, samples, aliquots, diagnoses, consent -- but
 itself is data, so it describes any domain with the same shape: things, attributes of those
 things, and systems those attributes move between.
 
-> **Status: rewrite in progress.** The metamodel (`model/`), diagrams (`diagram/`) and a
-> read-only UI with a JSON API (`web/`) are current and tested. Editing is not built yet;
-> `legacy-app/` is the 1.x Groovy prototype, kept as a reference. See
-> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the plan.
+> **Status: the rewrite is feature-complete.** The metamodel (`model/`), diagrams
+> (`diagram/`) and the UI with its JSON API and editing (`web/`) are current and tested.
+> `legacy-app/` is the 1.x Groovy prototype, kept as a reference until it is deleted. See
+> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Quick start
 
@@ -19,6 +19,7 @@ Needs a JDK 21. Nothing else -- no Node, no npm, no database, no Graphviz.
 ```bash
 ./gradlew check                                        # compile + tests + validate the fixtures
 ./gradlew :web:run                                     # browse at http://127.0.0.1:8080
+./gradlew :web:run --args="--writable --git"           # ...and edit, committing each change
 ./gradlew :model:run --args="validate data/example"    # validate one data directory
 ```
 
@@ -32,6 +33,11 @@ Every one of those URLs also serves JSON -- append `?format=json` or send
 
 Diagrams are PlantUML, rendered in-process with `!pragma layout smetana`, so **no Graphviz
 install is needed**.
+
+Editing is off unless you pass `--writable`. Every write is validated before it lands, so the
+catalog on disk always loads and always satisfies every rule; writes are atomic and
+byte-stable, and `--git` commits each change so the history is kept without anyone having to
+remember.
 
 ## What it models
 

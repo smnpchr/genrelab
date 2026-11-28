@@ -15,7 +15,25 @@ public record Chrome(
         java.util.Map<String, String> t,
         /** Findings for the loaded data, shown as a banner rather than hidden in a log. */
         int errorCount,
-        int warningCount) {
+        int warningCount,
+        /** A one-off message after a redirect, e.g. "Saved". Null most of the time. */
+        String notice,
+        /** Whether this server accepts edits; the UI hides its controls when it does not. */
+        boolean writable) {
+
+    public boolean hasNotice() {
+        return notice != null && !notice.isEmpty();
+    }
+
+    public Chrome withNotice(String value) {
+        return new Chrome(lang, languages, homeHref, domain, centralSystem, nav, t,
+                errorCount, warningCount, value, writable);
+    }
+
+    public Chrome withWritable(boolean value) {
+        return new Chrome(lang, languages, homeHref, domain, centralSystem, nav, t,
+                errorCount, warningCount, notice, value);
+    }
 
     public boolean hasFindings() {
         return errorCount > 0 || warningCount > 0;
@@ -63,6 +81,8 @@ public record Chrome(
                 nav,
                 Messages.forLang(resolved),
                 model.validation().errors().size(),
-                model.validation().warnings().size());
+                model.validation().warnings().size(),
+                null,
+                false);
     }
 }

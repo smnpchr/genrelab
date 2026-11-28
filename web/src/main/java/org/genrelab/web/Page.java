@@ -14,4 +14,10 @@ public record Page(
         @JsonIgnore String view,
         String title,
         Chrome chrome,
-        Object content) {}
+        Object content) {
+
+    /** A copy with different chrome, so the server can add flash state after a view is built. */
+    public Page withChrome(Chrome replacement) {
+        return new Page(view, title, replacement, content);
+    }
+}

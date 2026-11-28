@@ -21,7 +21,8 @@ public final class ItemView {
             List<Ref> tags,
             List<DocGroup> documentation,
             List<FlowRow> flows,
-            List<Entry> meta) {
+            List<Entry> meta,
+            String editHref) {
 
         public boolean hasAliases() {
             return !aliases.isEmpty();
@@ -93,7 +94,8 @@ public final class ItemView {
                 item.tags().stream().map(t -> model.tag(t, lang)).toList(),
                 documentation(model, item, lang),
                 flows(model, item, lang),
-                item.meta().entrySet().stream().map(e -> new Entry(e.getKey(), e.getValue())).toList());
+                item.meta().entrySet().stream().map(e -> new Entry(e.getKey(), e.getValue())).toList(),
+                "/items/" + item.id() + "/edit?lang=" + lang);
 
         var title = content.label() + " - " + model.text(model.domain().label(), lang, model.domain().id());
         return new Page("item", title, Chrome.of(model, lang, "catalog"), content);

@@ -205,3 +205,44 @@ dd { margin: 0; }
 
 .exports { margin: .6rem 0 0; display: flex; gap: 1rem; font-size: .85rem; }
 .diagram-error { color: #c92a2a; }
+
+/* ---- editing ---------------------------------------------------------------------- */
+
+.banner-ok { background: #e7f7ec; border-color: #86d79b; }
+@media (prefers-color-scheme: dark) { .banner-ok { background: #16281c; border-color: #2f6b41; } }
+
+.button {
+  display: inline-block; padding: .3rem .7rem; border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--surface); color: var(--text);
+  font-size: .9rem; cursor: pointer;
+}
+.button:hover { text-decoration: none; border-color: var(--accent); }
+.button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.button.danger { background: transparent; border-color: #e5737d; color: #c92a2a; }
+.actions { display: flex; gap: .5rem; align-items: center; margin: .6rem 0; }
+
+.editpage { max-width: 860px; }
+.editform { display: grid; gap: .7rem; margin-bottom: 1.5rem; }
+.field { display: grid; gap: .2rem; }
+.field > span { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.field > span em { text-transform: none; letter-spacing: 0; font-style: normal; }
+.field input, .addrow input, .addrow select, select {
+  padding: .35rem .5rem; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg); color: var(--text); font: inherit; font-size: .9rem;
+}
+fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: .6rem .8rem; }
+legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.checks { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.checks label { display: flex; gap: .3rem; align-items: center; font-size: .9rem; }
+
+.editsection { margin: 1.5rem 0; }
+.editsection.danger { border-top: 1px solid var(--border); padding-top: 1rem; }
+.addrow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .5rem; }
+.addrow input[type=text] { flex: 1; min-width: 12rem; }
+.addrow button, .rowaction button { cursor: pointer; }
+.rowaction { text-align: right; white-space: nowrap; }
+.linkbutton {
+  background: none; border: 0; color: #c92a2a; cursor: pointer; font: inherit;
+  font-size: .82rem; padding: 0; text-decoration: underline;
+}
+.hint { color: var(--muted); font-size: .8rem; margin: .3rem 0 0; }

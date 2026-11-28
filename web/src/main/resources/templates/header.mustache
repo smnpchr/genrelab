@@ -22,4 +22,5 @@
   {{#chrome.hasErrors}}<strong>{{chrome.errorCount}}</strong> {{chrome.t.errorsInData}}{{/chrome.hasErrors}}{{#chrome.hasWarnings}}{{#chrome.hasErrors}} &middot; {{/chrome.hasErrors}}<strong>{{chrome.warningCount}}</strong> {{chrome.t.warningsInData}}{{/chrome.hasWarnings}}
 </div>
 {{/chrome.hasFindings}}
+{{#chrome.hasNotice}}<div class="banner banner-ok">{{chrome.notice}}</div>{{/chrome.hasNotice}}
 <main>

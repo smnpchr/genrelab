@@ -56,6 +56,11 @@ public final class Links {
         return "/domain" + query(List.<String[]>of(new String[] {"lang", lang}));
     }
 
+    /** Append one parameter to a URL that may or may not already have a query string. */
+    public static String withParam(String url, String key, String value) {
+        return url + (url.contains("?") ? "&" : "?") + encode(key) + "=" + encode(value);
+    }
+
     private static void add(List<String[]> params, String key, String value) {
         if (value != null && !value.isBlank()) {
             params.add(new String[] {key, value});

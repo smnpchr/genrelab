@@ -26,18 +26,22 @@ public final class AppModel {
     private final DomainIndex index;
     private final ValidationResult validation;
     private final Path dataDir;
+    private final Path catalogFile;
+    private final String revision;
 
-    private AppModel(Domain domain, Catalog catalog, Path dataDir) {
+    private AppModel(Domain domain, Catalog catalog, Path dataDir, Path catalogFile) {
         this.domain = domain;
         this.catalog = catalog;
         this.index = DomainIndex.of(domain);
         this.validation = Validator.validate(domain, catalog);
         this.dataDir = dataDir;
+        this.catalogFile = catalogFile;
+        this.revision = org.genrelab.model.CatalogStore.revision(catalogFile);
     }
 
     public static AppModel load(Path dataDir) {
         var loaded = DataDirectory.load(dataDir);
-        return new AppModel(loaded.domain(), loaded.catalog(), dataDir);
+        return new AppModel(loaded.domain(), loaded.catalog(), dataDir, loaded.catalogFile());
     }
 
     /** Re-read from disk, returning a fresh snapshot; the old one stays valid for in-flight work. */
@@ -67,6 +71,18 @@ public final class AppModel {
 
     public Path dataDir() {
         return dataDir;
+    }
+
+    public Path catalogFile() {
+        return catalogFile;
+    }
+
+    /**
+     * Fingerprint of the catalog file as loaded. A write carries this back so it can refuse to
+     * clobber a file someone changed in the meantime -- in an editor, or with a `git pull`.
+     */
+    public String revision() {
+        return revision;
     }
 
     /** A language the request may ask for, falling back to the domain's default. */

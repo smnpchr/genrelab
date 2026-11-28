@@ -22,11 +22,13 @@ Useful extras:
 ```
 ./gradlew :web:run                       # serve data/example on http://127.0.0.1:8080
 ./gradlew :web:run --args="--data <dir> --port 9000 --no-cache"
+./gradlew :web:run --args="--data <dir> --writable --git"
 ./gradlew :model:run --args="validate <data-dir>"
 ./gradlew :model:run --args="migrate <metaData.json> <out.catalog.json> [DOMAIN_ID]"
 ```
 
 `--no-cache` recompiles templates per request, which is what you want while editing them.
+`--writable` is off by default: a server nobody asked to be editable should not be.
 
 ## Layout
 
@@ -41,6 +43,8 @@ model/                 the metamodel: records, loading, validation, migration
   Cli.java             validate + migrate commands
   Flows.java           resolving a flow's edge types and entity wildcard
   CatalogFilter.java   selecting a subset of a catalog
+  CatalogEdit.java     pure edits: a catalog in, a changed catalog out
+  CatalogStore.java    atomic, stable, revision-checked writing
 diagram/               PlantUML generation and rendering
   DiagramKind.java     WBS, mind map, JSON, flow -- the one enum that still names things
   WbsSource.java       \
@@ -57,6 +61,10 @@ web/                   the read-only UI and JSON API
   DomainView.java      the vocabulary itself
   DiagramView.java     the picture, with inline SVG
   Facets.java          the filter sidebar, shared by list and diagram
+  EditView.java        the edit form
+  EditHandler.java     form fields -> an edit, testable without HTTP
+  CatalogEditor.java   the only write path: validate the result, then persist
+  GitCommit.java       optional commit per save
   Messages.java        fixed interface wording, per language
   resources/templates  Mustache templates
   resources/static     the one stylesheet, served from the jar
@@ -116,6 +124,17 @@ Nothing is ever loaded from a CDN. Reasoning in `docs/ARCHITECTURE.md`.
     view was a picture of an error on most machines.
 12. **Diagrams filter with `CatalogFilter`, the same object the list uses.** A facet count and
     the picture beside it must never disagree.
+13. **Every write goes through `CatalogEditor`.** It applies the edit to a copy, validates the
+    *result*, and persists only when there are no errors -- so the file on disk always loads
+    and always satisfies every rule. Never write a catalog from anywhere else, and never
+    persist first and validate after.
+14. **Warnings never block a save.** A half-translated attribute is normal while curating.
+    Blocking on C8 would make the editor useless; see rule 2.
+15. **Editing writes the catalog, never the domain file.** The domain is hand-written YAML
+    whose comments carry the reasoning; a machine rewrite would destroy them. Vocabulary
+    changes are a text-editor-and-review job, which is the right weight for them.
+16. **Tests that write must copy the fixture to a temp directory first.** A suite that writes
+    to `data/example` corrupts the repository's own data the first time one fails halfway.
 
 ## Conventions
 
