@@ -137,8 +137,11 @@ and is rebuilt when the data reloads so a cached picture cannot outlive its data
 Write back to the data directory, validating before every write so an invalid catalog can never
 be saved. Optionally commit each change, making the audit trail automatic.
 
-**Stage 5 -- retire `legacy-app/`.**
-Once the generators are ported and the owner signs off.
+**Stage 5 -- retire the 1.x prototype. (done)**
+Deleted once the generators were ported and the owner signed off. It survives in the Git
+history, and its catalog survives as a test fixture: `LegacyFileMigrationTest` migrates the
+real 1.x file on every build, so the migration path stays exercised against something other
+than a hand-written example.
 
 ## Known gaps after stage 4
 
@@ -148,6 +151,10 @@ Once the generators are ported and the owner signs off.
   different attributes still serialise, and the second gets a 409 rather than a merge. At this
   scale that is the right trade; a merge would need per-item revisions.
 - The vocabulary is not editable in the UI, on purpose. See above.
+- **No bulk assignment.** 1.x could apply a tag, or a system-and-mode pairing, to many
+  attributes in one submit (`TagServlet`, `DataNodeServlet`); editing here is per attribute.
+  This is the one genuine regression against 1.x. The browse page already has the filter and
+  the list, so it needs a checkbox column and one more action on `CatalogEditor`.
 - Diagrams are static layouts. Nodes cannot be dragged and layouts cannot animate; that would
   need a client-side renderer against the JSON endpoint, which is the reason the endpoint
   exists. What is here is clickable and filterable, which covers the documentation job.

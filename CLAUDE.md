@@ -70,11 +70,8 @@ web/                   the read-only UI and JSON API
   resources/static     the one stylesheet, served from the jar
 data/minimal/          five items: the migrated 1.x sample, for debugging the loader
 data/example/          ~78 attributes modelled on the MII Kerndatensatz: the dev posture
-legacy-app/            LEGACY GenreLab 1.x (Groovy/Jetty). Reference only -- see below.
 docs/                  architecture, metamodel, data handling
 ```
-
-`legacy-app/` is deliberately **not** a Gradle module. Do not add it to `settings.gradle.kts`.
 
 ## The stack, in one paragraph
 
@@ -165,24 +162,28 @@ Review the resulting diff before committing -- that review is the point of the f
 Keep the dependency count small and justify additions. Current runtime set: PlantUML, Jackson
 (databind, yaml) and snakeyaml.
 
-## The legacy app
+## GenreLab 1.x
 
-`legacy-app/` is GenreLab 1.x: Groovy, Jetty 12 on the `ee8` servlet shim, HTML assembled with
-`MarkupBuilder`, PlantUML rendered to SVG files on disk. It is kept only as a behavioural
-reference for the diagram generators, which have not been ported yet.
+The Groovy/Jetty prototype this replaced was deleted once the rewrite reached parity. It is in
+the Git history (`git show d1cd5b4`) if a behavioural question ever needs settling, and its
+only durable artefact is `model/src/test/resources/legacy/metaData-1x.json` -- the real 1.x
+catalog, kept because `LegacyFileMigrationTest` migrates it on every build. That is the last
+dependency on 1.x and the reason the file outlived the code.
 
-It does not build: it requires a Java 25 toolchain with no download repository configured. Do
-not invest in fixing it. Known defects, for reference when porting:
+**Do not reintroduce it as a module.** The defects it shipped are recorded in the commit that
+removed it, and the rules above exist because of them.
 
-- every page loads `res/js/_doc.js`, but the file is `js/bbd_doc.js`, so no page's JavaScript
-  has ever run
-- `ResourceServlet` passes `request.pathInfo` straight to `new File(...)` (path traversal) and
-  strips newlines while reading
-- no `svg/` directory is created, so diagram generation throws on a clean checkout
-- `DataNodeGenerator` emits a component diagram, which needs Graphviz; without it PlantUML
-  renders an *error image* rather than failing. Use `!pragma layout smetana` when porting.
-- `DataProperty` and `DataNode.STANDARD_OUT_TYPES` are dead; `AttributeDocServlet` is a copy of
-  `TagServlet`; `DataItemDocServlet` is registered nowhere
-- there is no `messages_en.properties`, so the English UI renders raw message keys
+### What 1.x could do that this cannot
 
-Delete `legacy-app/` once the diagram generators are ported and the owner has signed off.
+One thing, and it is a real regression rather than a simplification:
+
+- **Bulk assignment.** `TagServlet` applied a tag selection to many attributes in one submit,
+  and `DataNodeServlet` did the same for a system-and-transfer-mode pairing. Editing here is
+  per attribute. With a catalog in the dozens that is tedious, and it is the obvious next
+  feature: the browse page already has the filter and the list, so it needs a checkbox column
+  and one more action on `CatalogEditor`.
+
+Deliberately not ported: `ERGenerator`, which was never constructed anywhere in 1.x and whose
+output the model page and the flow diagram now cover; `DataItemDocServlet`, registered on no
+route; and `AttributeDocServlet`, a copy of `TagServlet` that updated tags from a page that
+did not show them.

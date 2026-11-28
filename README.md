@@ -7,10 +7,10 @@ Written for biobanking -- patients, samples, aliquots, diagnoses, consent -- but
 itself is data, so it describes any domain with the same shape: things, attributes of those
 things, and systems those attributes move between.
 
-> **Status: the rewrite is feature-complete.** The metamodel (`model/`), diagrams
-> (`diagram/`) and the UI with its JSON API and editing (`web/`) are current and tested.
-> `legacy-app/` is the 1.x Groovy prototype, kept as a reference until it is deleted. See
-> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> **Status: the rewrite is complete.** The metamodel (`model/`), diagrams (`diagram/`) and
+> the UI with its JSON API and editing (`web/`) are current and tested. The 1.x Groovy
+> prototype has been removed; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how this
+> got here and what is still missing.
 
 ## Quick start
 
