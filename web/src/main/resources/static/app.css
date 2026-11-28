@@ -203,11 +203,19 @@ dd { margin: 0; }
 .diagram svg { max-width: 100%; height: auto; display: block; }
 /*
  * Link colour is set once, in PlantUML (Puml.LINK_COLOR), so the exported SVG and the inlined
- * copy cannot drift apart -- there is no CSS rule for it here on purpose. What CSS adds is
- * the hover affordance, which a standalone file does not need and cannot have: links carry no
- * underline at rest, because a dense diagram full of them is unreadable.
+ * copy cannot drift apart -- there is deliberately no CSS rule for it here.
+ *
+ * Diagram links are never underlined, including on hover. A hover underline looked stuck
+ * after clicking one: press Back and the pointer has not moved, so it is still over the link
+ * and :hover is legitimately still on. Nothing clears that until the mouse moves, which reads
+ * as a bug whatever the spec says. The pointer cursor carries the affordance instead, and the
+ * whole class of problem goes away.
+ *
+ * The global `a:hover` rule does not reach SVG text, so neutralising it here is belt and
+ * braces against that changing.
  */
-.diagram a:hover text { text-decoration: underline; }
+.diagram a, .diagram a:hover, .diagram a:focus, .diagram a:visited { text-decoration: none; }
+.diagram a text { text-decoration: none; }
 .diagram a { cursor: pointer; }
 
 .exports { margin: .6rem 0 0; display: flex; gap: 1rem; font-size: .85rem; }
