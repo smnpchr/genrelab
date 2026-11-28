@@ -2,187 +2,199 @@ package org.genrelab.web;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import org.genrelab.diagram.Colors;
 import org.genrelab.diagram.DiagramKind;
 import org.genrelab.diagram.DiagramSpec;
 import org.genrelab.diagram.Diagrams;
 import org.genrelab.diagram.PlantUml;
-import org.genrelab.model.CatalogFilter;
 
 /**
- * The picture.
+ * The attribute diagrams, and the application's home page.
+ *
+ * <p>Every root entity's tree on one page, as 1.x's landing page had it, rather than one
+ * entity per tab: comparing entities is most of what the picture is for. The reader can
+ * narrow it to some roots, and pick any number of systems to mark -- each marked attribute
+ * carries one coloured square per picked system it reaches.
  *
  * <p>The SVG is <strong>inlined</strong> into the page rather than referenced with
  * {@code <img src>}. That is what makes the links PlantUML puts in the diagram behave as
  * ordinary page links -- click an attribute in the picture and you land on its page -- and it
  * lets CSS size and theme the thing. 1.x wrote SVG files to disk and showed them as images,
  * so the diagram was a dead end: you could look at it and nothing else.
+ *
+ * <p>The data-flow diagram is not here: it answers a different question and has its own
+ * page, {@link FlowView}.
  */
 public final class DiagramView {
 
+    /** The filters that apply here; systems are chosen by marking instead. */
+    private static final Set<String> FACETS = Set.of("tag");
+
     public record Content(
             List<Chrome.NavItem> kinds,
+            /** Root entities to draw; none selected means all are drawn. */
             List<Chrome.NavItem> entities,
-            boolean perEntity,
+            String allEntitiesHref,
+            boolean focused,
+            List<SystemChoice> systems,
+            /** Transfer modes narrowing the marked systems; offered once one is marked. */
+            List<Chrome.NavItem> modes,
+            boolean marking,
+            String clearMarksHref,
             List<Facet> facets,
-            List<Highlight> highlights,
+            /** The search box resubmits the whole state; these are its hidden fields. */
+            List<Hidden> hidden,
+            String query,
             String clearHref,
             boolean filtered,
-            boolean highlighting,
-            String clearHighlightHref,
+            List<Section> sections,
+            boolean empty,
+            String message) {
+
+        public boolean hasModes() {
+            return marking && !modes.isEmpty();
+        }
+    }
+
+    /** One root entity's diagram. */
+    public record Section(
+            String entity,
+            String label,
             /** Inline SVG. Generated from our own data by PlantUML, never user-submitted HTML. */
             String svg,
             /** The PlantUML behind it: an export, and the thing to paste into a bug report. */
             String source,
             String svgHref,
             String pumlHref,
-            boolean empty,
             boolean failed,
             String message) {
 
-        public boolean hasDiagram() {
-            return !empty && !failed;
-        }
-
-        public boolean hasEntities() {
-            return perEntity && !entities.isEmpty();
+        public String anchor() {
+            return "e-" + entity;
         }
     }
 
-    /** A system to colour by, with its transfer modes as sub-choices. */
-    public record Highlight(Ref system, boolean selected, String href, List<Chrome.NavItem> modes) {
-        public boolean hasModes() {
-            return !modes.isEmpty();
-        }
-    }
+    public record Hidden(String name, String value) {}
 
-    public static Page build(
-            AppModel model,
-            Diagrams diagrams,
-            DiagramKind kind,
-            String entity,
-            CatalogFilter filter,
-            String lang,
-            String highlightSystem,
-            String highlightMode) {
-
-        var resolved = model.resolveLang(lang);
-        var t = Messages.forLang(resolved);
+    public static Page build(AppModel model, Diagrams diagrams, DiagramQuery query) {
+        var lang = model.resolveLang(query.lang());
+        var q = new DiagramQuery(query.kind(), query.entities(), query.filter(), query.systems(), query.mode(), lang);
+        var t = Messages.forLang(lang);
         var roots = model.index().roots();
-        var chosen = kind.isPerEntity() ? firstPresent(entity, roots) : null;
 
-        var spec = new DiagramSpec(kind, chosen, filter, resolved, highlightSystem, highlightMode);
-
-        var empty = diagrams.isEmpty(spec);
-        var failed = false;
-        var svg = "";
-        var source = "";
-        var message = "";
-
-        if (empty) {
-            message = t.get("nothingToDraw");
-        } else {
-            try {
-                source = diagrams.source(spec);
-                svg = diagrams.svg(spec);
-            } catch (PlantUml.RenderException failure) {
-                // Never show the reader a picture of an apology; say what happened and log
-                // the source. This is the failure mode 1.x shipped silently.
-                failed = true;
-                message = t.get("diagramFailed");
-                System.err.printf("diagram %s/%s failed: %s%n--- source ---%n%s%n",
-                        kind.id(), chosen, failure.getMessage(), failure.source());
+        var sections = new ArrayList<Section>();
+        for (var root : roots) {
+            if (q.focused() && !q.entities().contains(root)) {
+                continue;
             }
+            var spec = new DiagramSpec(q.kind(), root, q.filter(), lang, q.systems(), q.mode());
+            // An entity with nothing to show under this filter is left out, not drawn empty:
+            // PlantUML treats an empty tree as an error, and a column of blank boxes says less
+            // than their absence.
+            if (diagrams.isEmpty(spec)) {
+                continue;
+            }
+            sections.add(section(model, diagrams, spec, q, t));
         }
 
         var content = new Content(
-                kinds(model, kind, chosen, filter, resolved, highlightSystem, highlightMode),
-                entities(model, kind, chosen, filter, resolved, highlightSystem, highlightMode, roots),
-                kind.isPerEntity(),
-                Facets.build(model, filter, resolved, f -> Links.diagram(
-                        "/diagrams", kind.id(), chosen, f, resolved, highlightSystem, highlightMode)),
-                highlights(model, kind, chosen, filter, resolved, highlightSystem, highlightMode),
-                Links.diagram("/diagrams", kind.id(), chosen, CatalogFilter.NONE, resolved,
-                        highlightSystem, highlightMode),
-                !filter.isEmpty(),
-                highlightSystem != null,
-                Links.diagram("/diagrams", kind.id(), chosen, filter, resolved, null, null),
-                svg,
-                source,
-                Links.diagram("/diagram.svg", kind.id(), chosen, filter, resolved, highlightSystem, highlightMode),
-                Links.diagram("/diagram.puml", kind.id(), chosen, filter, resolved, highlightSystem, highlightMode),
-                empty,
-                failed,
-                message);
+                kinds(q, t),
+                roots.stream()
+                        .map(id -> new Chrome.NavItem(
+                                id, model.entity(id, lang).label(), q.toggleEntity(id).href(),
+                                q.entities().contains(id)))
+                        .toList(),
+                q.allEntities().href(),
+                q.focused(),
+                systems(model, q, lang),
+                model.domain().transferModes().stream()
+                        .map(mode -> new Chrome.NavItem(
+                                mode.id(),
+                                model.transferMode(mode.id(), lang).label(),
+                                q.withMode(mode.id().equals(q.mode()) ? null : mode.id()).href(),
+                                mode.id().equals(q.mode())))
+                        .toList(),
+                !q.systems().isEmpty(),
+                q.noSystems().href(),
+                Facets.build(model, q.filter(), lang, f -> q.withFilter(f).href(), FACETS),
+                hidden(q),
+                q.filter().text() == null ? "" : q.filter().text(),
+                q.withFilter(org.genrelab.model.CatalogFilter.NONE).href(),
+                !q.filter().isEmpty(),
+                sections,
+                sections.isEmpty(),
+                sections.isEmpty() ? t.get("nothingToDraw") : "");
 
-        var title = t.get("diagrams") + " - " + model.text(model.domain().label(), resolved, model.domain().id());
-        return new Page("diagram", title, Chrome.of(model, resolved, "diagrams"), content);
+        var title = t.get("navAttributes") + " - " + model.text(model.domain().label(), lang, model.domain().id());
+        return new Page("diagram", title, Chrome.of(model, lang, "diagrams"), content);
     }
 
-    private static List<Chrome.NavItem> kinds(
-            AppModel model, DiagramKind current, String entity, CatalogFilter filter,
-            String lang, String hs, String hm) {
+    private static Section section(
+            AppModel model, Diagrams diagrams, DiagramSpec spec, DiagramQuery q, java.util.Map<String, String> t) {
+        var label = model.entity(spec.entity(), spec.lang()).label();
+        try {
+            return new Section(spec.entity(), label, diagrams.svg(spec), diagrams.source(spec),
+                    q.export("/diagram.svg", spec.entity()), q.export("/diagram.puml", spec.entity()),
+                    false, "");
+        } catch (PlantUml.RenderException failure) {
+            // Never show the reader a picture of an apology; say what happened and log the
+            // source. This is the failure mode 1.x shipped silently. One entity failing does
+            // not take the others down with it.
+            System.err.printf("diagram %s/%s failed: %s%n--- source ---%n%s%n",
+                    spec.kind().id(), spec.entity(), failure.getMessage(), failure.source());
+            return new Section(spec.entity(), label, "", "", "", "", true, t.get("diagramFailed"));
+        }
+    }
 
-        var t = Messages.forLang(lang);
+    private static List<Chrome.NavItem> kinds(DiagramQuery q, java.util.Map<String, String> t) {
         var items = new ArrayList<Chrome.NavItem>();
         for (var kind : DiagramKind.values()) {
-            items.add(new Chrome.NavItem(
-                    kind.id(),
-                    t.getOrDefault("diagram." + kind.id(), kind.id()),
-                    Links.diagram("/diagrams", kind.id(), entity, filter, lang, hs, hm),
-                    kind == current));
+            if (kind.isPerEntity()) {
+                items.add(new Chrome.NavItem(
+                        kind.id(), t.getOrDefault("diagram." + kind.id(), kind.id()),
+                        q.withKind(kind).href(), kind == q.kind()));
+            }
         }
         return items;
     }
 
-    private static List<Chrome.NavItem> entities(
-            AppModel model, DiagramKind kind, String current, CatalogFilter filter,
-            String lang, String hs, String hm, List<String> roots) {
-
-        if (!kind.isPerEntity()) {
-            return List.of();
-        }
-        return roots.stream()
-                .map(id -> new Chrome.NavItem(
-                        id,
-                        model.entity(id, lang).label(),
-                        Links.diagram("/diagrams", kind.id(), id, filter, lang, hs, hm),
-                        id.equals(current)))
+    private static List<SystemChoice> systems(AppModel model, DiagramQuery q, String lang) {
+        var items = q.filter().apply(model.catalog());
+        return model.domain().systems().stream()
+                .map(system -> new SystemChoice(
+                        model.system(system.id(), lang),
+                        Colors.marker(system.color()),
+                        (int) items.stream()
+                                .filter(i -> i.flows().stream().anyMatch(f -> f.system().equals(system.id())))
+                                .count(),
+                        q.systems().contains(system.id()),
+                        q.toggleSystem(system.id()).href()))
+                .filter(choice -> choice.count() > 0 || choice.selected())
                 .toList();
     }
 
-    private static List<Highlight> highlights(
-            AppModel model, DiagramKind kind, String entity, CatalogFilter filter,
-            String lang, String hs, String hm) {
-
-        var out = new ArrayList<Highlight>();
-        for (var system : model.domain().systems()) {
-            var selected = system.id().equals(hs);
-
-            var modes = model.domain().transferModes().stream()
-                    .filter(mode -> system.defaultEdges().containsKey(mode.id()))
-                    .map(mode -> new Chrome.NavItem(
-                            mode.id(),
-                            model.transferMode(mode.id(), lang).label(),
-                            Links.diagram("/diagrams", kind.id(), entity, filter, lang, system.id(),
-                                    selected && mode.id().equals(hm) ? null : mode.id()),
-                            selected && mode.id().equals(hm)))
-                    .toList();
-
-            out.add(new Highlight(
-                    model.system(system.id(), lang),
-                    selected,
-                    Links.diagram("/diagrams", kind.id(), entity, filter, lang,
-                            selected && hm == null ? null : system.id(), null),
-                    modes));
+    /** The state the search box must carry, so searching does not reset everything else. */
+    private static List<Hidden> hidden(DiagramQuery q) {
+        var out = new ArrayList<Hidden>();
+        out.add(new Hidden("kind", q.kind().id()));
+        q.entities().forEach(id -> out.add(new Hidden("entity", id)));
+        if (q.filter().entity() != null) {
+            out.add(new Hidden("fentity", q.filter().entity()));
         }
+        q.filter().tags().stream().sorted().forEach(tag -> out.add(new Hidden("tag", tag)));
+        if (q.filter().system() != null) {
+            out.add(new Hidden("system", q.filter().system()));
+        }
+        if (q.filter().mode() != null) {
+            out.add(new Hidden("mode", q.filter().mode()));
+        }
+        q.systems().forEach(id -> out.add(new Hidden("sys", id)));
+        if (q.mode() != null) {
+            out.add(new Hidden("tm", q.mode()));
+        }
+        out.add(new Hidden("lang", q.lang()));
         return out;
-    }
-
-    private static String firstPresent(String requested, List<String> roots) {
-        if (requested != null && roots.contains(requested)) {
-            return requested;
-        }
-        return roots.isEmpty() ? null : roots.get(0);
     }
 
     private DiagramView() {}

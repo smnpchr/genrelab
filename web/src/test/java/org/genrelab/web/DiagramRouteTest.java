@@ -10,6 +10,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -59,9 +61,9 @@ class DiagramRouteTest {
     }
 
     @Test
-    @DisplayName("every diagram kind renders through the web layer")
+    @DisplayName("every attribute diagram style renders through the web layer")
     void everyKindRenders() throws Exception {
-        for (var kind : new String[] {"wbs", "mindmap", "json", "flow"}) {
+        for (var kind : new String[] {"wbs", "mindmap", "json"}) {
             var response = get("/diagrams?kind=" + kind + "&entity=SPECIMEN");
             assertEquals(200, response.statusCode(), kind);
             assertTrue(response.body().contains("<svg"), kind + " produced no diagram");
@@ -100,11 +102,12 @@ class DiagramRouteTest {
         var root = JSON.readTree(get("/diagrams?kind=wbs&entity=SPECIMEN&format=json").body());
         var content = root.get("content");
 
-        assertTrue(content.get("source").asText().startsWith("@startwbs"));
-        assertTrue(content.get("svg").asText().startsWith("<svg"));
+        var section = content.get("sections").get(0);
+        assertTrue(section.get("source").asText().startsWith("@startwbs"));
+        assertTrue(section.get("svg").asText().startsWith("<svg"));
+        assertFalse(section.get("failed").asBoolean());
         assertTrue(content.get("kinds").isArray());
         assertFalse(content.get("empty").asBoolean());
-        assertFalse(content.get("failed").asBoolean());
     }
 
     @Test
@@ -132,14 +135,146 @@ class DiagramRouteTest {
         assertEquals(404, get("/diagram.svg?kind=wbs&entity=PATIENT&q=zzz-nothing").statusCode());
     }
 
-    @Test
-    @DisplayName("highlighting by system changes the picture")
-    void highlightingChangesOutput() throws Exception {
-        var plain = get("/diagram.puml?kind=wbs&entity=PATIENT").body();
-        var coloured = get("/diagram.puml?kind=wbs&entity=PATIENT&hs=KIS").body();
+    private static com.fasterxml.jackson.databind.JsonNode content(String path) throws Exception {
+        var response = get(path + (path.contains("?") ? "&" : "?") + "format=json");
+        assertEquals(200, response.statusCode(), path);
+        return JSON.readTree(response.body()).get("content");
+    }
 
-        assertFalse(plain.contains("<<KIS>>"));
-        assertTrue(coloured.contains("<<KIS>>"));
+    private static List<String> ids(com.fasterxml.jackson.databind.JsonNode array, String field) {
+        var out = new ArrayList<String>();
+        array.forEach(node -> out.add(node.get(field).asText()));
+        return out;
+    }
+
+    @Test
+    @DisplayName("the home page draws every root entity, not one per tab")
+    void everyRootIsDrawn() throws Exception {
+        var sections = ids(content("/diagrams").get("sections"), "entity");
+        var model = AppModel.load(ViewTest.DATA.resolve("example"));
+        assertEquals(model.index().roots(), sections);
+    }
+
+    @Test
+    @DisplayName("several root entities can be picked together")
+    void severalEntities() throws Exception {
+        var content = content("/diagrams?entity=PATIENT&entity=SPECIMEN");
+        assertEquals(List.of("PATIENT", "SPECIMEN"), ids(content.get("sections"), "entity"));
+
+        // Ticking a third keeps the first two; ticking one again drops only that one.
+        var entities = content.get("entities");
+        for (var entity : entities) {
+            var href = entity.get("href").asText();
+            var drawn = ids(content(href).get("sections"), "entity");
+            switch (entity.get("id").asText()) {
+                case "PATIENT" -> assertEquals(List.of("SPECIMEN"), drawn);
+                case "ENCOUNTER" -> assertEquals(List.of("PATIENT", "ENCOUNTER", "SPECIMEN"), drawn);
+                default -> { }
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("several systems can be marked together, and each link toggles only its own")
+    void severalSystemsMark() throws Exception {
+        var content = content("/diagrams?entity=PATIENT&sys=KIS&sys=DIZ");
+        var selected = new ArrayList<String>();
+        String kisHref = null;
+        for (var choice : content.get("systems")) {
+            var id = choice.get("system").get("id").asText();
+            if (choice.get("selected").asBoolean()) {
+                selected.add(id);
+            }
+            if (id.equals("KIS")) {
+                kisHref = choice.get("href").asText();
+            }
+        }
+        assertEquals(List.of("KIS", "DIZ"), selected);
+
+        var source = content.get("sections").get(0).get("source").asText();
+        assertTrue(source.contains(org.genrelab.diagram.Colors.marker("#FFE4E1")), "KIS is marked");
+
+        // Unticking KIS leaves DIZ ticked.
+        var after = content(kisHref).get("systems");
+        var still = new ArrayList<String>();
+        after.forEach(c -> {
+            if (c.get("selected").asBoolean()) {
+                still.add(c.get("system").get("id").asText());
+            }
+        });
+        assertEquals(List.of("DIZ"), still);
+    }
+
+    @Test
+    @DisplayName("marking by system changes the exported picture")
+    void markingChangesOutput() throws Exception {
+        var plain = get("/diagram.puml?kind=wbs&entity=PATIENT").body();
+        var marked = get("/diagram.puml?kind=wbs&entity=PATIENT&sys=KIS&sys=DIZ").body();
+
+        var systems = AppModel.load(ViewTest.DATA.resolve("example")).index().systems();
+        var kis = "<color:" + org.genrelab.diagram.Colors.marker(systems.get("KIS").color()) + ">";
+        var diz = "<color:" + org.genrelab.diagram.Colors.marker(systems.get("DIZ").color()) + ">";
+
+        assertFalse(plain.contains("<color:"));
+        assertTrue(marked.contains(kis), "KIS is marked");
+        assertTrue(marked.contains(diz), "DIZ is marked too");
+    }
+
+    @Test
+    @DisplayName("the attribute diagrams offer no flow view and no system filter of their own")
+    void diagramPageOffersOnlyWhatApplies() throws Exception {
+        var content = content("/diagrams");
+        assertFalse(ids(content.get("kinds"), "id").contains("flow"));
+        var facets = ids(content.get("facets"), "key");
+        assertFalse(facets.contains("system"), "systems are chosen by marking, not by a second filter");
+        assertFalse(facets.contains("mode"));
+    }
+
+    @Test
+    @DisplayName("an old flow link on the diagram page lands on the flow page")
+    void oldFlowLinkRedirects() throws Exception {
+        var response = get("/diagrams?kind=flow&sys=KIS");
+        assertEquals(302, response.statusCode());
+        assertTrue(response.headers().firstValue("Location").orElseThrow().startsWith("/flow?sys=KIS"));
+    }
+
+    @Test
+    @DisplayName("the flow page draws nothing until a system is picked, and says so")
+    void flowAsksFirst() throws Exception {
+        var content = content("/flow");
+        assertFalse(content.get("chosen").asBoolean());
+        assertEquals("", content.get("svg").asText());
+        assertFalse(content.get("message").asText().isBlank());
+    }
+
+    @Test
+    @DisplayName("the flow page draws exactly the systems picked")
+    void flowDrawsPickedSystems() throws Exception {
+        var content = content("/flow?sys=KIS&sys=LIS");
+        assertTrue(content.get("svg").asText().startsWith("<svg"));
+        var source = content.get("source").asText();
+        assertTrue(source.contains("as SYS_KIS "));
+        assertTrue(source.contains("as SYS_LIS "));
+        assertFalse(source.contains("as SYS_DIZ "), "DIZ was not picked");
+    }
+
+    @Test
+    @DisplayName("the flow page offers systems and modes only, never the documented system")
+    void flowSidebar() throws Exception {
+        var content = content("/flow");
+        assertFalse(content.has("facets"), "entity and tag filters do not apply to the flow");
+        var offered = new ArrayList<String>();
+        content.get("systems").forEach(c -> offered.add(c.get("system").get("id").asText()));
+        assertFalse(offered.contains("BIOBANK_LIMS"), "the documented system is always drawn");
+        assertTrue(offered.containsAll(List.of("KIS", "LIS", "DIZ", "FDPG")), offered.toString());
+    }
+
+    @Test
+    @DisplayName("the flow export draws the same selection as the page")
+    void flowExport() throws Exception {
+        var page = content("/flow?sys=DIZ&tm=OUT");
+        var exported = get(page.get("pumlHref").asText()).body();
+        assertEquals(page.get("source").asText(), exported);
     }
 
     @Test

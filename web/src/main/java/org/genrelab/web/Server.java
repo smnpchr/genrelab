@@ -140,8 +140,9 @@ public final class Server implements AutoCloseable {
 
         var lang = snapshot.resolveLang(first(params, "lang"));
 
+        // The attribute diagrams are the home page, as 1.x's were.
         if (path.equals("/") || path.isEmpty()) {
-            redirect(exchange, Links.catalog(CatalogFilter.NONE, lang));
+            redirect(exchange, Links.diagrams(lang));
             return;
         }
 
@@ -157,14 +158,23 @@ public final class Server implements AutoCloseable {
         }
 
         if (path.equals("/diagrams")) {
-            respond(exchange, params, DiagramView.build(
-                    snapshot, diagrams(snapshot),
+            // The flow diagram used to be a kind on this page. Old links land where it went.
+            if ("flow".equalsIgnoreCase(first(params, "kind"))) {
+                redirect(exchange, flowQuery(params, lang).href());
+                return;
+            }
+            respond(exchange, params, DiagramView.build(snapshot, diagrams(snapshot), new DiagramQuery(
                     DiagramKind.of(first(params, "kind"), DiagramKind.WBS),
-                    first(params, "entity"),
+                    params.getOrDefault("entity", List.of()),
                     diagramFilter(params),
-                    lang,
-                    first(params, "hs"),
-                    first(params, "hm")));
+                    params.getOrDefault("sys", List.of()),
+                    first(params, "tm"),
+                    lang)));
+            return;
+        }
+
+        if (path.equals("/flow")) {
+            respond(exchange, params, FlowView.build(snapshot, diagrams(snapshot), flowQuery(params, lang)));
             return;
         }
 
@@ -423,6 +433,10 @@ public final class Server implements AutoCloseable {
         return value != null ? value : first(b, key);
     }
 
+    private static FlowQuery flowQuery(Map<String, List<String>> params, String lang) {
+        return new FlowQuery(params.getOrDefault("sys", List.of()), first(params, "tm"), lang);
+    }
+
     private static CatalogFilter diagramFilter(Map<String, List<String>> params) {
         return new CatalogFilter(
                 first(params, "q"),
@@ -445,8 +459,10 @@ public final class Server implements AutoCloseable {
             entity = snapshot.index().roots().isEmpty() ? null : snapshot.index().roots().get(0);
         }
 
-        var spec = new DiagramSpec(kind, entity, diagramFilter(params), lang,
-                first(params, "hs"), first(params, "hm"));
+        // The flow export takes no catalog filter: the flow page has none to pass.
+        var filter = kind == DiagramKind.FLOW ? CatalogFilter.NONE : diagramFilter(params);
+        var spec = new DiagramSpec(kind, entity, filter, lang,
+                params.getOrDefault("sys", List.of()), first(params, "tm"));
 
         if (engine.isEmpty(spec)) {
             send(exchange, 404, "text/plain; charset=utf-8",

@@ -52,6 +52,7 @@ diagram/               PlantUML generation and rendering
   MindMapSource.java    > PlantUML text for a root entity and its nested entities
   JsonSource.java      /
   FlowSource.java      systems and what moves between them
+  Colors.java          darkening pastel system colours so a marker shows on white
   PlantUml.java        source -> SVG, refusing to return a picture of a failure
   Diagrams.java        the facade, with an in-memory cache
 web/                   the read-only UI and JSON API
@@ -60,7 +61,10 @@ web/                   the read-only UI and JSON API
   CatalogView.java     browse: facets + attribute list
   ItemView.java        one attribute: documentation and data flow
   DomainView.java      the vocabulary itself
-  DiagramView.java     the picture, with inline SVG
+  DiagramView.java     attribute diagrams, the home page: every root entity, systems marked
+  DiagramQuery.java    that page's state as one value; each link is it with one thing changed
+  FlowView.java        the data-flow page: picked systems only, its own sidebar
+  FlowQuery.java       that page's state
   Facets.java          the filter sidebar, shared by list and diagram
   EditView.java        the edit form
   EditHandler.java     form fields -> an edit, testable without HTTP

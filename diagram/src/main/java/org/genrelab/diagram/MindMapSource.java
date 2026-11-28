@@ -10,7 +10,7 @@ final class MindMapSource extends EntityTreeSource {
 
     static String build(DiagramContext context, DiagramSpec spec) {
         var right = new StringBuilder("@startmindmap\n");
-        right.append(Puml.styles(context.domain(), null));
+        right.append(Puml.styles(null));
         right.append("%s %s\n".formatted(ROOT, Puml.text(context.entityLabel(spec.entity(), spec.lang()))));
 
         var level = deeper(ROOT);
@@ -18,7 +18,7 @@ final class MindMapSource extends EntityTreeSource {
             right.append("%s %s%s\n".formatted(
                     level,
                     Puml.link("/items/" + item.id(), context.itemLabel(item, spec.lang()), item.id()),
-                    highlight(context, item, spec.entity(), spec)));
+                    markers(context, item, spec.entity(), spec)));
         }
 
         var children = childrenOf(context, spec.entity(), spec);
@@ -42,7 +42,7 @@ final class MindMapSource extends EntityTreeSource {
             builder.append("%s %s%s\n".formatted(
                     level,
                     Puml.link("/items/" + item.id(), context.itemLabel(item, spec.lang()), item.id()),
-                    highlight(context, item, entityId, spec)));
+                    markers(context, item, entityId, spec)));
         }
         for (var child : childrenOf(context, entityId, spec)) {
             append(context, spec, child, level, builder);

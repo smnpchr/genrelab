@@ -45,11 +45,11 @@ class ServerTest {
     }
 
     @Test
-    @DisplayName("the root redirects to the catalog")
+    @DisplayName("the root redirects to the attribute diagrams, the home page")
     void rootRedirects() throws Exception {
         var response = get("/");
         assertEquals(302, response.statusCode());
-        assertTrue(response.headers().firstValue("Location").orElseThrow().startsWith("/catalog"));
+        assertTrue(response.headers().firstValue("Location").orElseThrow().startsWith("/diagrams"));
     }
 
     @Test

@@ -188,8 +188,29 @@ dd { margin: 0; }
   width: .8rem; height: .8rem; border-radius: 3px; display: inline-block;
   background: var(--sys, var(--surface)); border: 1px solid rgba(0,0,0,.2); flex: none;
 }
-.modes { margin: .1rem 0 .3rem 1.2rem; }
-.modes a { font-size: .82rem; }
+.kinds.small a { font-size: .8rem; padding: .12rem .45rem; }
+.filters h3 { font-size: .8rem; font-weight: 600; color: var(--muted); margin: .8rem 0 .4rem; }
+.filters .hint { margin: -.2rem 0 .4rem; }
+
+/*
+ * A choice the reader can combine with others. Drawn as a checkbox so it reads as "tick as
+ * many as you like" -- the single-choice links it replaced looked the same as these but
+ * replaced each other, which is how picking a second system silently dropped the first.
+ */
+.toggle .check {
+  width: .85rem; height: .85rem; flex: none; align-self: center;
+  border: 1.5px solid var(--muted); border-radius: 3px; background: var(--bg);
+}
+.toggle.selected .check {
+  border-color: var(--accent); background: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--bg);
+}
+.toggle .swatch { align-self: center; }
+/* The same glyph and colour the diagram draws, so the sidebar is the legend. */
+.mark { color: var(--mark); font-size: 1.15rem; line-height: 1; align-self: center; }
+
+.entitydiagram { margin: 0 0 2rem; scroll-margin-top: 1rem; }
+.entitydiagram h2 { margin-top: 0; }
 
 .diagram {
   margin: 0; padding: 1rem; overflow: auto;

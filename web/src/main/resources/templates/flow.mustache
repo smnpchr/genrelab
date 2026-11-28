@@ -1,0 +1,47 @@
+{{>header}}
+{{#content}}
+<div class="layout">
+
+  <aside class="filters">
+    <section class="facet">
+      <h2>{{chrome.t.systemsHeading}}</h2>
+      <ul>
+        {{#systems}}
+        <li>
+          <a href="{{href}}" class="toggle {{#selected}}selected{{/selected}}" aria-pressed="{{#selected}}true{{/selected}}{{^selected}}false{{/selected}}">
+            <span class="check" aria-hidden="true"></span>
+            <span class="swatch" style="--sys:{{system.color}}" aria-hidden="true"></span>
+            <span class="name">{{system.label}}</span>
+            <span class="count">{{count}}</span>
+          </a>
+        </li>
+        {{/systems}}
+      </ul>
+      {{#chosen}}<a class="clear" href="{{clearHref}}">{{chrome.t.clearSystems}}</a>{{/chosen}}
+    </section>
+
+    <section class="facet">
+      <h2>{{chrome.t.transferModesHeading}}</h2>
+      <nav class="kinds small">
+        {{#modes}}<a href="{{href}}" class="{{#current}}current{{/current}}">{{label}}</a>{{/modes}}
+      </nav>
+    </section>
+  </aside>
+
+  <section class="results">
+    {{^hasDiagram}}<p class="empty {{#failed}}diagram-error{{/failed}}">{{message}}</p>{{/hasDiagram}}
+
+    {{#hasDiagram}}
+    <figure class="diagram">
+      {{{svg}}}
+    </figure>
+    <p class="exports">
+      <a href="{{svgHref}}" download>{{chrome.t.downloadSvg}}</a>
+      <a href="{{pumlHref}}">{{chrome.t.showSource}}</a>
+    </p>
+    {{/hasDiagram}}
+  </section>
+
+</div>
+{{/content}}
+{{>footer}}

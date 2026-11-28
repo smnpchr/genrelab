@@ -1,7 +1,6 @@
 package org.genrelab.diagram;
 
 import java.util.Locale;
-import org.genrelab.model.Domain;
 
 /** Small helpers for assembling PlantUML source safely. */
 final class Puml {
@@ -46,26 +45,23 @@ final class Puml {
     }
 
     /**
-     * A {@code <style>} block giving every system its declared colour as a stereotype class,
-     * so a highlighted node can be tagged {@code <<KIS>>}.
+     * The settings every diagram shares, plus any {@code extra} style rules a kind needs.
+     *
+     * <p>This used to give every system its colour as a stereotype class, for filling a node
+     * with one system's colour. Nodes are no longer filled per system -- they carry one
+     * marker per system instead, see {@link EntityTreeSource#markers} -- so it no longer does.
      */
-    static String styles(Domain domain, String extra) {
+    static String styles(String extra) {
         var builder = new StringBuilder();
-
         // PlantUML renders hyperlinks as 1990s blue-and-underlined. Both are settable, but
         // only as skinparams: `hyperlinkColor` also works inside <style>, `hyperlinkUnderline`
         // does not (verified against 1.2024.8), so both are set the one way that works for
         // both. This matters for the SVG *export*, which is read without the page's CSS;
-        // the inlined copy is additionally styled by app.css, which restores an underline on
-        // hover so the affordance is not lost.
+        // the inlined copy is additionally styled by app.css.
         builder.append("skinparam hyperlinkColor %s\n".formatted(LINK_COLOR));
         builder.append("skinparam hyperlinkUnderline false\n");
-
         builder.append("<style>\n");
         builder.append("rootNode {\n  FontStyle bold\n  FontSize 16\n}\n");
-        for (var system : domain.systems()) {
-            builder.append(".%s {\n  BackGroundColor %s\n}\n".formatted(system.id(), system.color()));
-        }
         if (extra != null && !extra.isEmpty()) {
             builder.append(extra);
         }

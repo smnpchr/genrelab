@@ -10,8 +10,8 @@ import org.genrelab.model.Direction;
 import org.genrelab.model.Flows;
 
 /**
- * Where attributes actually move: the documented system in the middle, every other system
- * around it, grouped by transfer mode.
+ * Where attributes actually move: the documented system in the middle, the systems the
+ * reader picked around it, grouped by transfer mode.
  *
  * <p>This is 1.x's {@code DataNodeGenerator}, with three changes. It emits
  * {@code !pragma layout smetana}, so it no longer needs a native Graphviz install -- without
@@ -38,9 +38,15 @@ final class FlowSource {
 
         for (var item : items) {
             for (var flow : item.flows()) {
+                if (spec.mode() != null && !flow.mode().equals(spec.mode())) {
+                    continue;
+                }
                 if (flow.system().equals(central)) {
                     // Manual entry or derivation: not a transfer between two systems.
                     originModes.add(flow.mode());
+                    continue;
+                }
+                if (!asked(spec, flow.system())) {
                     continue;
                 }
                 for (var entity : Flows.resolvedEntities(flow, item)) {
@@ -69,7 +75,15 @@ final class FlowSource {
 
         var edges = new StringBuilder();
 
-        for (var systemEntry : grouped.entrySet()) {
+        // The domain's order, not the order flows happen to appear in the catalog, so the
+        // picture does not reshuffle when an attribute is added.
+        var ordered = new ArrayList<Map.Entry<String, Map<String, Map<String, List<String>>>>>();
+        for (var system : context.domain().systems()) {
+            if (grouped.containsKey(system.id())) {
+                ordered.add(Map.entry(system.id(), grouped.get(system.id())));
+            }
+        }
+        for (var systemEntry : ordered) {
             var systemId = systemEntry.getKey();
             var systemDef = context.index().systems().get(systemId);
             var systemAlias = Puml.id("SYS", systemId);
@@ -144,7 +158,17 @@ final class FlowSource {
         var central = context.domain().centralSystem();
         return spec.filter().apply(context.catalog()).stream()
                 .flatMap(item -> item.flows().stream())
-                .noneMatch(flow -> !flow.system().equals(central));
+                .noneMatch(flow -> !flow.system().equals(central)
+                        && asked(spec, flow.system())
+                        && (spec.mode() == null || flow.mode().equals(spec.mode())));
+    }
+
+    /**
+     * Whether the reader asked for this system. Asking for none means all of them, which is
+     * what the export does when called without a selection; the page asks for a choice first.
+     */
+    private static boolean asked(DiagramSpec spec, String systemId) {
+        return spec.systems().isEmpty() || spec.systems().contains(systemId);
     }
 
     private FlowSource() {}

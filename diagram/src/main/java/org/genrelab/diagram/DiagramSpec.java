@@ -1,5 +1,6 @@
 package org.genrelab.diagram;
 
+import java.util.List;
 import org.genrelab.model.CatalogFilter;
 
 /**
@@ -8,6 +9,12 @@ import org.genrelab.model.CatalogFilter;
  * <p>The same {@link CatalogFilter} the browse list uses, so a picture and a list of the same
  * selection can never disagree -- which they could in 1.x, where the servlet and the
  * generators filtered separately.
+ *
+ * <p>{@code systems} and {@code mode} mean one thing for every kind: the systems the reader
+ * asked about, optionally narrowed to one transfer mode. A per-entity diagram marks the
+ * attributes that move to or from them; the flow diagram draws only those systems. An earlier
+ * version took a single "highlight" system that the flow diagram ignored, so ticking a system
+ * there changed nothing and every system was drawn regardless.
  */
 public record DiagramSpec(
         DiagramKind kind,
@@ -16,18 +23,28 @@ public record DiagramSpec(
         CatalogFilter filter,
         String lang,
         /**
-         * Colour attributes that touch this system. 1.x called this "Einfärben" and could only
-         * colour by a compiled-in {@code DataNode.Type}.
+         * The systems asked about, in any order; generators follow the domain's order. Empty
+         * means none marked in a per-entity diagram, and every system in the flow diagram.
          */
-        String highlightSystem,
-        /** Narrow the highlight to one transfer mode; null means any. */
-        String highlightMode) {
+        List<String> systems,
+        /** Narrow {@code systems} to one transfer mode; null means any. */
+        String mode) {
 
     public DiagramSpec {
         filter = filter == null ? CatalogFilter.NONE : filter;
+        systems = systems == null
+                ? List.of()
+                : systems.stream().filter(s -> s != null && !s.isBlank()).distinct().toList();
+        mode = mode == null || mode.isBlank() ? null : mode;
     }
 
-    public boolean highlights() {
-        return highlightSystem != null && !highlightSystem.isBlank();
+    /** A spec with nothing asked about: the plain picture. */
+    public static DiagramSpec plain(DiagramKind kind, String entity, CatalogFilter filter, String lang) {
+        return new DiagramSpec(kind, entity, filter, lang, List.of(), null);
+    }
+
+    /** True when the reader asked about at least one system. */
+    public boolean marks() {
+        return !systems.isEmpty();
     }
 }
