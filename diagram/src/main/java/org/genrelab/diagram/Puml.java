@@ -6,8 +6,14 @@ import org.genrelab.model.Domain;
 /** Small helpers for assembling PlantUML source safely. */
 final class Puml {
 
-    /** Matches the application's accent, so a diagram reads as part of the page. */
-    static final String LINK_COLOR = "#3B5BDB";
+    /**
+     * Link text is plain black, like every other label.
+     *
+     * <p>A diagram carries eighty of these; colouring them all turns the picture into a wall
+     * of highlights and competes with the system colours, which are the part that means
+     * something. The cursor and the hover underline carry the affordance instead.
+     */
+    static final String LINK_COLOR = "#000000";
 
     /**
      * Make a string safe to drop into PlantUML node text.

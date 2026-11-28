@@ -98,7 +98,15 @@ class DiagramTest {
         var svg = DIAGRAMS.svg(spec(DiagramKind.WBS, "SPECIMEN"));
         assertFalse(svg.contains("text-decoration=\"underline\""), "no underline at rest");
         assertFalse(svg.contains("fill=\"#0000FF\""), "not PlantUML's default blue");
-        assertTrue(svg.contains("fill=\"#3B5BDB\""), "the application's accent");
+
+        // Assert on the text inside the anchor, not on the document: #000000 appears
+        // elsewhere too, so a bare contains() would pass whatever the links looked like.
+        var anchor = java.util.regex.Pattern
+                .compile("<a href=\"/items/SPECIMEN_TYPE\".*?</a>", java.util.regex.Pattern.DOTALL)
+                .matcher(svg);
+        assertTrue(anchor.find(), "the link is in the SVG");
+        assertTrue(anchor.group().contains("fill=\"#000000\""), "link text is black: " + anchor.group());
+        assertFalse(anchor.group().contains("text-decoration"), "and not underlined");
     }
 
     @Test

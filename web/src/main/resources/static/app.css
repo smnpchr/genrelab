@@ -202,13 +202,12 @@ dd { margin: 0; }
  */
 .diagram svg { max-width: 100%; height: auto; display: block; }
 /*
- * PlantUML writes the link colour as a presentation attribute, which any CSS rule outranks
- * without !important -- so the inlined copy can be restyled while the exported file keeps
- * what PlantUML put there. Links are not underlined at rest (a dense diagram becomes
- * unreadable); the underline comes back on hover so the affordance survives.
+ * Link colour is set once, in PlantUML (Puml.LINK_COLOR), so the exported SVG and the inlined
+ * copy cannot drift apart -- there is no CSS rule for it here on purpose. What CSS adds is
+ * the hover affordance, which a standalone file does not need and cannot have: links carry no
+ * underline at rest, because a dense diagram full of them is unreadable.
  */
-.diagram a text { fill: var(--accent); }
-.diagram a:hover text { fill: #1a3bb3; text-decoration: underline; }
+.diagram a:hover text { text-decoration: underline; }
 .diagram a { cursor: pointer; }
 
 .exports { margin: .6rem 0 0; display: flex; gap: 1rem; font-size: .85rem; }
