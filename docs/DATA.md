@@ -51,11 +51,45 @@ Check before committing:
 git status --short data/
 ```
 
-## Migrating a 1.x catalog
+## Migrating from GenreLab 1.x
+
+Two things have to move, and they come from different places. The **catalog** was already
+data, in `metaData.json`. The **vocabulary** was not: it lived in Groovy enums
+(`DataEntity`, `DataNode.Type`, `DataEdge`, `Tag`, `TransferMode`, `Documentation.DocType`).
+
+Both are automated. Nothing has to be transcribed by hand.
+
+### 1. The domain, from the compiled enums
 
 ```
-./gradlew :model:run --args="migrate /path/to/metaData.json /path/to/out.catalog.json BIOBANK"
-./gradlew :model:run --args="validate /path/to/data-dir"
+./gradlew importDomain \
+    -Pclasses=/path/to/1x/build/classes/groovy/main \
+    -Pout=mydata/biobank.domain.yaml \
+    -Pmessages=/path/to/messages_de.properties \
+    -PdomainId=BIOBANK -PcentralSystem=LIQUID_LIMS
+```
+
+`-Pclasses` takes a full classpath, not just one directory -- a 1.x build needs its own
+dependencies present to load. `-Pmessages` is optional but worth giving: doc types and
+transfer modes carried no labels in the enums, only in the bundle.
+
+Labels, colours, the entity hierarchy and the default edges all come out of the enum fields.
+Four things cannot, and each is listed as a `TODO` at the end of the generated file:
+
+| not in the enums | why |
+| --- | --- |
+| transfer mode direction | 1.x's `TransferMode` was a bare enum; direction lived in a `switch` in `DataNodeGenerator`. The four known values are mapped; anything else is written as `none`. |
+| `centralSystem` | 1.x hardcoded the string `"LIMS"`, which was not a `DataNode.Type` value. Pass `-PcentralSystem`. |
+| English labels | 1.x shipped no `messages_en`, so the German text is copied and every instance is flagged. |
+| tag icons | stored as PlantUML markup (`<:test_tube:>`), which would render as literal text. Replace with the glyph. |
+
+Read the TODO block and fix what it lists before going further.
+
+### 2. The catalog
+
+```
+./gradlew :model:run --args="migrate /path/to/metaData.json mydata/biobank.catalog.json BIOBANK"
+./gradlew :model:run --args="validate mydata"
 ```
 
 The migration is faithful by design: it converts the shape, reports anything that looks wrong,

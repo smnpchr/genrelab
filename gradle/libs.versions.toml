@@ -7,6 +7,8 @@ plantuml = "1.2024.8"
 jackson = "2.18.2"
 junit = "5.11.4"
 jmustache = "1.16"
+# Tool-only: matches the Groovy that compiled GenreLab 1.x, so its classes load.
+groovy = "5.1.3"
 
 [libraries]
 plantuml = { module = "net.sourceforge.plantuml:plantuml", version.ref = "plantuml" }
@@ -15,3 +17,4 @@ jackson-yaml = { module = "com.fasterxml.jackson.dataformat:jackson-dataformat-y
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 jmustache = { module = "com.samskivert:jmustache", version.ref = "jmustache" }
+groovy = { module = "org.apache.groovy:groovy", version.ref = "groovy" }

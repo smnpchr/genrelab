@@ -25,6 +25,7 @@ Useful extras:
 ./gradlew :web:run --args="--data <dir> --writable --git"
 ./gradlew :model:run --args="validate <data-dir>"
 ./gradlew :model:run --args="migrate <metaData.json> <out.catalog.json> [DOMAIN_ID]"
+./gradlew importDomain -Pclasses=<1.x classpath> -Pout=<file.yaml>   # see docs/DATA.md
 ```
 
 `--no-cache` recompiles templates per request, which is what you want while editing them.
@@ -68,6 +69,9 @@ web/                   the read-only UI and JSON API
   Messages.java        fixed interface wording, per language
   resources/templates  Mustache templates
   resources/static     the one stylesheet, served from the jar
+tools/                 one-shot migration tooling, not part of any module
+  import-domain.groovy writes a domain definition from a compiled 1.x build's enums
+  css-colors.properties colour names -> hex, for 1.x's X11 colour names
 data/minimal/          five items: the migrated 1.x sample, for debugging the loader
 data/example/          ~78 attributes modelled on the MII Kerndatensatz: the dev posture
 docs/                  architecture, metamodel, data handling
@@ -162,6 +166,11 @@ Review the resulting diff before committing -- that review is the point of the f
 Keep the dependency count small and justify additions. Current runtime set: PlantUML, Jackson
 (databind, yaml) and snakeyaml.
 
+Groovy is declared too, in a `legacyImport` configuration of its own at the repository root.
+It exists only for `tools/import-domain.groovy`, which has to load Groovy-compiled 1.x
+classes, and it is deliberately not a dependency of any module -- `./gradlew :web:run` must
+not pull in a language runtime that only a one-off migration needs.
+
 ## GenreLab 1.x
 
 The Groovy/Jetty prototype this replaced was deleted once the rewrite reached parity. It is in
@@ -172,6 +181,13 @@ dependency on 1.x and the reason the file outlived the code.
 
 **Do not reintroduce it as a module.** The defects it shipped are recorded in the commit that
 removed it, and the rules above exist because of them.
+
+### Migrating from it
+
+`tools/import-domain.groovy` reads the enums out of a compiled 1.x build and writes the
+domain definition; `./gradlew :model:run --args="migrate ..."` converts the catalog. Together
+they replace what used to be a transcription exercise. See `docs/DATA.md` for the procedure
+and the script's own header for how it was verified.
 
 ### What 1.x could do that this cannot
 
