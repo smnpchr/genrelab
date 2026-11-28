@@ -88,3 +88,36 @@ tasks.register("check") {
     group = "verification"
     dependsOn(checkImporterCompiles)
 }
+
+/**
+ * Resolve every resolvable configuration in every module.
+ *
+ * Only useful with `--write-verification-metadata`. Gradle records a checksum for what the
+ * build actually reads, and it caches *parsed* module metadata -- so on a warm cache it never
+ * re-reads a parent POM and the checksum for that POM is never written. The file then passes
+ * here and fails on a cold machine or in CI, which is exactly what happened: four parent POMs
+ * and BOMs that this project never names directly, but that Gradle must read to parse the
+ * POMs of things it does.
+ *
+ * So regeneration needs two things: every configuration resolved, and nothing warm.
+ *
+ *   ./gradlew --write-verification-metadata sha256 resolveAll --refresh-dependencies
+ */
+tasks.register("resolveAll") {
+    group = "verification"
+    description = "Resolve every configuration, so dependency verification can see all of it."
+
+    // Reaches across projects deliberately, which the configuration cache forbids. Saying so
+    // gives a clear message instead of an obscure failure if the cache is turned on later.
+    notCompatibleWithConfigurationCache("resolves every project's configurations on purpose")
+
+    val configurations = allprojects.flatMap { project ->
+        project.configurations.filter { it.isCanBeResolved }
+    }
+    doLast {
+        configurations.forEach { configuration ->
+            runCatching { configuration.resolve() }
+                .onFailure { logger.info("skipped ${configuration.name}: ${it.message}") }
+        }
+    }
+}

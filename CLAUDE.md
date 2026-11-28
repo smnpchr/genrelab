@@ -169,13 +169,30 @@ Versions live in `gradle/libs.versions.toml`, nowhere else.
 
 `gradle/verification-metadata.xml` pins a SHA-256 for every artifact in the build; a changed
 or substituted jar fails the build. After deliberately adding or upgrading a dependency,
-regenerate it:
+regenerate it **against a cold dependency cache**:
 
 ```
-./gradlew --write-verification-metadata sha256 check
+rm -rf /tmp/genrelab-cold && mkdir -p /tmp/genrelab-cold
+ln -s ~/.gradle/wrapper /tmp/genrelab-cold/wrapper          # reuse the distribution only
+GRADLE_USER_HOME=/tmp/genrelab-cold \
+    ./gradlew --write-verification-metadata sha256 resolveAll
+GRADLE_USER_HOME=/tmp/genrelab-cold ./gradlew clean check   # prove it on that cold cache
 ```
 
-Review the resulting diff before committing -- that review is the point of the file.
+Both halves matter, and skipping either is how the file came to be wrong once already:
+
+- **`resolveAll`**, because Gradle records only what the build actually resolves. Running it
+  against `check` misses configurations that task does not touch.
+- **A cold cache**, because Gradle caches *parsed* module metadata. On a warm cache it never
+  re-reads a parent POM, so no checksum is written for it -- and the file then passes locally
+  and fails on a clean machine or in CI. That is precisely what happened: four parent POMs and
+  BOMs this project never names, which Gradle must read to parse the POMs of things it does
+  (`jackson-base`, `jackson-dataformats-text`, `junit-bom` 5.10.2 and the `.pom` beside
+  `junit-bom` 5.11.4's `.module`).
+
+Review the resulting diff before committing -- that review is the point of the file. A
+regeneration that adds artifacts you did not expect is worth understanding, not waving
+through.
 
 Keep the dependency count small and justify additions. Current runtime set: PlantUML, Jackson
 (databind, yaml) and snakeyaml.
