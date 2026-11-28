@@ -114,10 +114,14 @@ CI output reference them, so they are never renumbered or reused.
 | C10 | item ids start with a letter and use only letters, digits, `_`, `.`, `-` | error |
 | C11 | a documentation entry has text | error |
 | C12 | an item declares at least one entity | error |
-| C13 | a value originating outside the documented system has an inbound flow from that system | **warning** |
+| C13 | a value originating outside the documented system has an inbound flow, for each entity the origin covers | **warning** |
 
 C13 is a warning for the same reason: an origin entered before its inbound flow is
-unfinished work, not broken data.
+unfinished work, not broken data. The inbound flow may come from any system, not only the
+one the value originates in: flows are recorded relative to the documented system, so a value
+typed into the KIS and passed on through the DIZ is an inbound flow from the DIZ, and nothing
+in the catalog could tie it back to the KIS. "Inbound" means a transfer mode whose direction
+is not `out`; an undirected transfer counts.
 
 C8 is a warning on purpose: a catalog is curated over time, and failing a build over an
 untranslated attribute would make the tool unpleasant to actually use. Errors mean the data

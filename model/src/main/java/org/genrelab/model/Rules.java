@@ -40,7 +40,7 @@ public final class Rules {
         TEXT.put("C10", "item ids must start with a letter and use only letters, digits, _ . -");
         TEXT.put("C11", "a documentation entry must have text");
         TEXT.put("C12", "an item must declare at least one entity");
-        TEXT.put("C13", "a value originating outside the documented system should have a flow bringing it in");
+        TEXT.put("C13", "a value originating outside the documented system should have an inbound flow, for each of its entities");
     }
 
     /** Human-readable text for a rule code, for CLI output and error messages. */

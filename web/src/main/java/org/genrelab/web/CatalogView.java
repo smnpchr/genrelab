@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Set;
 import org.genrelab.model.Catalog;
 import org.genrelab.model.CatalogFilter;
-import org.genrelab.model.Direction;
 import org.genrelab.model.Flows;
 
 /**
@@ -95,8 +94,10 @@ public final class CatalogView {
      *
      * @param via the interface kinds at that system's end, e.g. "HL7 v2", in the order the flows give them
      * @param origins origin modes that happen in that system, e.g. typed into the KIS
-     * @param transfers false when the system only originates the value and nothing documents it
-     *     moving on (the case rule C13 warns about), so the branch is drawn as incomplete
+     * @param transfers false when the system only originates the value and no transfer from that
+     *     system is documented, so its wire is drawn dashed. Rule C13 warns only when no
+     *     inbound flow from any system covers the entity, since the value may arrive through
+     *     another one.
      */
     public record Branch(Ref system, List<Ref> via, List<Ref> origins, boolean transfers) {
         public boolean hasVia() {
@@ -277,7 +278,8 @@ public final class CatalogView {
 
             // An origin elsewhere -- typed into the KIS -- is where the value comes from, so it
             // sits with the sources, inside that system's branch.
-            var out = !origin && mode != null && mode.direction() == Direction.OUT;
+            // The same test rule C13 uses, so a branch drawn complete is one C13 accepts.
+            var out = mode != null && !origin && !Flows.bringsIn(mode);
             var branch = (out ? outbound : inbound)
                     .computeIfAbsent(flow.system(), id -> new BranchBuilder(model.system(id, lang)));
             if (origin) {

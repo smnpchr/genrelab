@@ -51,5 +51,16 @@ public final class Flows {
         return item.entities().stream().filter(entity -> appliesTo(flow, item, entity)).toList();
     }
 
+    /**
+     * Whether a flow in this mode brings a value into the documented system: a transfer, not an
+     * origin, in any direction but out. Direction {@code none} counts, because a transfer the
+     * domain leaves undirected (a sync, say) still delivers. Rule C13 and the browse list's
+     * fork both ask this, and once asked it differently -- the list drew a direction-none
+     * branch as complete while C13 warned about it.
+     */
+    public static boolean bringsIn(Domain.TransferModeDef mode) {
+        return mode != null && !mode.origin() && mode.direction() != Direction.OUT;
+    }
+
     private Flows() {}
 }
