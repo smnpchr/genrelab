@@ -92,7 +92,10 @@ footer {
    way back is the "to the top" link. */
 
 :root { --topbar-h: 3rem; }
-[id] { scroll-margin-top: 1rem; }
+/* Scroll padding on the page, not scroll margin on targets: it applies to every scroll the
+   browser makes on its own -- an anchor jump, and a link brought into view by keyboard focus,
+   which a margin on [id] elements missed and left behind the sticky bar. */
+html { scroll-padding-top: 1rem; }
 @media (min-width: 761px) {
   .topbar { position: sticky; top: 0; z-index: 10; }
   .layout > .filters {
@@ -100,8 +103,11 @@ footer {
     max-height: calc(100vh - var(--topbar-h) - 2rem); overflow-y: auto;
     overscroll-behavior: contain; padding-right: .25rem;
   }
-  /* A jump to an anchor lands below the sticky bar, not under it. */
-  [id] { scroll-margin-top: calc(var(--topbar-h) + 1rem); }
+  html { scroll-padding-top: calc(var(--topbar-h) + 1rem); }
+  /* The offsets above assume a one-line bar. The domain label is catalog data and can be
+     long; wrapping would grow the bar under its own offsets, so it is cut short instead. */
+  .brand { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .mainnav, .langs { flex: none; }
 }
 
 .totop {
@@ -111,6 +117,9 @@ footer {
   box-shadow: 0 1px 4px rgba(0,0,0,.12);
 }
 .totop:hover { text-decoration: none; border-color: var(--accent); }
+/* Room below the footer for the link, which would otherwise cover its end for good: at the
+   bottom of the page there is nothing left to scroll it clear. */
+footer { padding-bottom: 3.75rem; }
 /* Grid and flex children default to min-width: auto, so one long unbreakable line -- a wide
    select, a table -- props the whole column open and the page scrolls sideways on a phone. */
 .layout > *, .editform > *, .editsection { min-width: 0; }
