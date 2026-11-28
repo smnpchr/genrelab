@@ -17,7 +17,7 @@ final class MindMapSource extends EntityTreeSource {
         for (var item : itemsOf(context, spec.entity(), spec)) {
             right.append("%s %s%s\n".formatted(
                     level,
-                    Puml.link("/items/" + item.id(), context.itemLabel(item, spec.lang())),
+                    Puml.link("/items/" + item.id(), context.itemLabel(item, spec.lang()), item.id()),
                     highlight(context, item, spec.entity(), spec)));
         }
 
@@ -41,7 +41,7 @@ final class MindMapSource extends EntityTreeSource {
         for (var item : itemsOf(context, entityId, spec)) {
             builder.append("%s %s%s\n".formatted(
                     level,
-                    Puml.link("/items/" + item.id(), context.itemLabel(item, spec.lang())),
+                    Puml.link("/items/" + item.id(), context.itemLabel(item, spec.lang()), item.id()),
                     highlight(context, item, entityId, spec)));
         }
         for (var child : childrenOf(context, entityId, spec)) {

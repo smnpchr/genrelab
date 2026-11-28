@@ -201,7 +201,15 @@ dd { margin: 0; }
  * colours, which carry meaning here.
  */
 .diagram svg { max-width: 100%; height: auto; display: block; }
-.diagram a:hover text { text-decoration: underline; }
+/*
+ * PlantUML writes the link colour as a presentation attribute, which any CSS rule outranks
+ * without !important -- so the inlined copy can be restyled while the exported file keeps
+ * what PlantUML put there. Links are not underlined at rest (a dense diagram becomes
+ * unreadable); the underline comes back on hover so the affordance survives.
+ */
+.diagram a text { fill: var(--accent); }
+.diagram a:hover text { fill: #1a3bb3; text-decoration: underline; }
+.diagram a { cursor: pointer; }
 
 .exports { margin: .6rem 0 0; display: flex; gap: 1rem; font-size: .85rem; }
 .diagram-error { color: #c92a2a; }

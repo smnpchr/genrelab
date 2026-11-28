@@ -161,6 +161,9 @@ Nothing is ever loaded from a CDN. Reasoning in `docs/ARCHITECTURE.md`.
 - The validator **collects** findings, never throws. One run must report every problem in a
   file, which is what makes a freshly migrated catalog fixable in one pass.
 - Tests assert on rule codes, not on message wording, so messages stay editable.
+- A test that matches generated PlantUML text should anchor on the part that carries meaning,
+  not the syntax around it. Two broke when a link gained a tooltip because they searched for
+  `[[/items/X ` with a trailing space; `[[/items/X{` says the same thing and survives.
 - Comments explain *why*, especially where the shape differs from 1.x.
 
 ## Dependencies

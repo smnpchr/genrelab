@@ -40,7 +40,7 @@ final class WbsSource extends EntityTreeSource {
                 builder.append("%s%s %s%s\n".formatted(
                         leaf,
                         stereotype.isEmpty() ? "_" : "",
-                        Puml.link("/items/" + item.id(), context.itemLabel(item, spec.lang())),
+                        Puml.link("/items/" + item.id(), context.itemLabel(item, spec.lang()), item.id()),
                         stereotype));
             }
         }

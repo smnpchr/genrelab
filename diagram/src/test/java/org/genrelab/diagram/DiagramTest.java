@@ -80,10 +80,44 @@ class DiagramTest {
     @DisplayName("WBS nodes link to the attribute page, so the picture is navigable")
     void wbsNodesAreLinks() {
         var source = DIAGRAMS.source(spec(DiagramKind.WBS, "SPECIMEN"));
-        assertTrue(source.contains("[[/items/SPECIMEN_TYPE "), source);
+        assertTrue(source.contains("[[/items/SPECIMEN_TYPE{"), source);
 
         var svg = DIAGRAMS.svg(spec(DiagramKind.WBS, "SPECIMEN"));
         assertTrue(svg.contains("href=\"/items/SPECIMEN_TYPE\""), "the link survives into the SVG");
+    }
+
+    @Test
+    @DisplayName("links are not rendered as blue underlined text")
+    void linksAreStyled() {
+        // PlantUML's default is #0000FF with an underline, which in a dense WBS is unreadable
+        // and looks nothing like the rest of the page.
+        var source = DIAGRAMS.source(spec(DiagramKind.WBS, "SPECIMEN"));
+        assertTrue(source.contains("skinparam hyperlinkUnderline false"), source);
+        assertTrue(source.contains("skinparam hyperlinkColor "), source);
+
+        var svg = DIAGRAMS.svg(spec(DiagramKind.WBS, "SPECIMEN"));
+        assertFalse(svg.contains("text-decoration=\"underline\""), "no underline at rest");
+        assertFalse(svg.contains("fill=\"#0000FF\""), "not PlantUML's default blue");
+        assertTrue(svg.contains("fill=\"#3B5BDB\""), "the application's accent");
+    }
+
+    @Test
+    @DisplayName("a link's tooltip is the attribute id, not the raw URL")
+    void linkTooltipIsUseful() {
+        // The label is already on screen; the id is the thing worth revealing on hover.
+        var svg = DIAGRAMS.svg(spec(DiagramKind.WBS, "SPECIMEN"));
+        assertTrue(svg.contains("title=\"SPECIMEN_TYPE\""), "tooltip shows the id");
+        assertFalse(svg.contains("title=\"/items/SPECIMEN_TYPE\""), "not the URL");
+        // The link itself is unaffected.
+        assertTrue(svg.contains("href=\"/items/SPECIMEN_TYPE\""));
+    }
+
+    @Test
+    @DisplayName("the mind map is styled the same way")
+    void mindMapLinksMatch() {
+        var svg = DIAGRAMS.svg(spec(DiagramKind.MINDMAP, "SPECIMEN"));
+        assertFalse(svg.contains("fill=\"#0000FF\""));
+        assertFalse(svg.contains("text-decoration=\"underline\""));
     }
 
     @Test
@@ -106,7 +140,7 @@ class DiagramTest {
         // Every attribute drawn is one the same filter keeps.
         var kept = filter.apply(CONTEXT.catalog()).stream().map(i -> i.id()).toList();
         for (var item : CONTEXT.catalog().items()) {
-            if (!kept.contains(item.id()) && tissue.contains("[[/items/" + item.id() + " ")) {
+            if (!kept.contains(item.id()) && tissue.contains("[[/items/" + item.id() + "{")) {
                 throw new AssertionError(item.id() + " was drawn but the filter excludes it");
             }
         }

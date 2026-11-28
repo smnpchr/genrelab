@@ -154,7 +154,7 @@ class DiagramRouteTest {
 
         assertTrue(listed.size() > 0);
         for (var item : listed) {
-            assertTrue(source.contains("[[/items/" + item.get("id").asText() + " "),
+            assertTrue(source.contains("[[/items/" + item.get("id").asText() + "{"),
                     item.get("id").asText() + " is listed but not drawn");
         }
     }
