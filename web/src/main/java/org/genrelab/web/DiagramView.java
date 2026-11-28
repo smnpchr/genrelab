@@ -77,9 +77,32 @@ public final class DiagramView {
 
     public record Hidden(String name, String value) {}
 
+    /**
+     * The asked-for entities as the root entities that are drawn. A child entity -- an old
+     * bookmark from when any entity could be the diagram -- means the tree it is in; an
+     * unknown one is dropped. Kept as asked, either showed "nothing to draw" and every toggle
+     * link carried the bad value on.
+     */
+    static List<String> roots(AppModel model, List<String> asked) {
+        var out = new java.util.LinkedHashSet<String>();
+        for (var id : asked) {
+            var entity = model.index().entities().get(id);
+            var seen = new java.util.HashSet<String>();
+            // An entity with two parents follows the first; a cycle (a D-rule error) stops.
+            while (entity != null && !entity.parents().isEmpty() && seen.add(entity.id())) {
+                entity = model.index().entities().get(entity.parents().get(0));
+            }
+            if (entity != null) {
+                out.add(entity.id());
+            }
+        }
+        return List.copyOf(out);
+    }
+
     public static Page build(AppModel model, Diagrams diagrams, DiagramQuery query) {
         var lang = model.resolveLang(query.lang());
-        var q = new DiagramQuery(query.kind(), query.entities(), query.filter(), query.systems(), query.modes(), lang);
+        var q = new DiagramQuery(query.kind(), roots(model, query.entities()), query.filter(),
+                query.systems(), query.modes(), lang);
         var t = Messages.forLang(lang);
         var roots = model.index().roots();
 

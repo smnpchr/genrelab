@@ -189,6 +189,13 @@ class ViewTest {
     }
 
     @Test
+    @DisplayName("a diagram link naming a child entity draws the tree it is in; an unknown one is dropped")
+    void diagramEntitiesResolveToRoots() {
+        assertEquals(List.of("DIAGNOSIS", "SPECIMEN"),
+                DiagramView.roots(MODEL, List.of("TNM_CLASSIFICATION", "NO_SUCH_ENTITY", "ALIQUOT", "TUMOR")));
+    }
+
+    @Test
     @DisplayName("the item view resolves edge types against the system defaults")
     void itemResolvesDefaultEdges() {
         var item = MODEL.item("SPECIMEN_TYPE");

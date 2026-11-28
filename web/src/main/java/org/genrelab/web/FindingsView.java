@@ -66,7 +66,10 @@ public final class FindingsView {
     private static List<Row> rows(AppModel model, List<Finding> findings, String lang) {
         var items = model.catalog().items();
         return findings.stream()
-                .sorted(Comparator.comparing((Finding f) -> rank(f.code())).thenComparing(Finding::path))
+                // By item position as a number, or items[10] sorts before items[9].
+                .sorted(Comparator.comparing((Finding f) -> rank(f.code()))
+                        .thenComparingInt(FindingsView::itemIndex)
+                        .thenComparing(f -> f.path() == null ? "" : f.path()))
                 .map(finding -> {
                     Ref item = null;
                     String edit = null;
@@ -84,6 +87,12 @@ public final class FindingsView {
                             finding.message(), item, edit);
                 })
                 .toList();
+    }
+
+    /** The catalog position a finding's path names, or -1 for one about the domain or file. */
+    private static int itemIndex(Finding finding) {
+        var match = ITEM_PATH.matcher(finding.path() == null ? "" : finding.path());
+        return match.find() ? Integer.parseInt(match.group(1)) : -1;
     }
 
     /** C2 before C10: by letter, then number, the way the rule table reads. */

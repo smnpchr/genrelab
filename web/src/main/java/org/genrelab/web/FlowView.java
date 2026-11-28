@@ -80,7 +80,7 @@ public final class FlowView {
         var systems = ordered.stream()
                 .map(system -> new SystemChoice(
                         model.system(system.id(), lang),
-                        system.color(),
+                        org.genrelab.diagram.Colors.marker(system.color()),
                         (int) items.stream()
                                 .filter(i -> i.flows().stream().anyMatch(f -> f.system().equals(system.id())
                                         && (q.modes().isEmpty() || q.modes().contains(f.mode()))))

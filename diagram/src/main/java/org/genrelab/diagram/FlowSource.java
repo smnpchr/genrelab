@@ -60,20 +60,27 @@ final class FlowSource {
 
         var edges = new StringBuilder();
         // The domain's order, not the order flows happen to appear in the catalog, so the
-        // picture does not reshuffle when an attribute is added.
-        for (var system : context.domain().systems()) {
-            var modes = grouped.get(system.id());
-            if (modes == null || system.id().equals(central)) {
+        // picture does not reshuffle when an attribute is added. A system the domain does not
+        // declare (a validation error) follows, uncoloured, rather than being dropped from a
+        // picture that isEmpty has already said is not empty.
+        var order = new ArrayList<String>();
+        context.domain().systems().forEach(system -> order.add(system.id()));
+        grouped.keySet().stream().filter(id -> !order.contains(id)).forEach(order::add);
+        for (var systemId : order) {
+            var modes = grouped.get(systemId);
+            if (modes == null || systemId.equals(central)) {
                 continue;
             }
-            var alias = Puml.id("SYS", system.id());
-            builder.append("cloud \"%s\" as %s %s {\n".formatted(
-                    Puml.text(context.systemLabel(system.id(), spec.lang())), alias, system.color()));
+            var declared = context.index().systems().get(systemId);
+            var alias = Puml.id("SYS", systemId);
+            builder.append("cloud \"%s\" as %s%s {\n".formatted(
+                    Puml.text(context.systemLabel(systemId, spec.lang())), alias,
+                    declared == null ? "" : " " + declared.color()));
             folders(context, spec, alias, modes, builder);
             builder.append("}\n\n");
             for (var modeId : modes.keySet()) {
                 if (!isOrigin(context, modeId)) {
-                    edges.append(edge(context, spec, system.id(), modeId, Puml.id(alias, modeId)));
+                    edges.append(edge(context, spec, systemId, modeId, Puml.id(alias, modeId)));
                 }
             }
         }
