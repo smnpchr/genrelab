@@ -248,6 +248,67 @@ class EditRouteTest {
     }
 
     @Test
+    @DisplayName("a row action posted to the create path is refused, not applied to an existing id")
+    void createPathRefusesRowActions() throws Exception {
+        var before = AppModel.load(dir).item("PAT_GENDER");
+        var response = post("/items", form(
+                "action", "addDoc", "id", "PAT_GENDER", "label.de", "X", "label.en", "X", "entity", "PATIENT",
+                "docLang", "de", "docType", "NOTE", "docValue", "Überschrieben", "docEntity", ""));
+        assertEquals(400, response.statusCode());
+        assertEquals(before, AppModel.load(dir).item("PAT_GENDER"), "nothing was replaced");
+    }
+
+    @Test
+    @DisplayName("renaming onto an existing id is refused by rule C1 instead of replacing it")
+    void renameOntoExistingIdRefused() throws Exception {
+        var target = AppModel.load(dir).item("PATIENT_ID");
+        var response = post("/items/PAT_GENDER", form(
+                "action", "save", "id", "PATIENT_ID", "label.de", "X", "label.en", "X", "entity", "PATIENT"));
+        assertEquals(422, response.statusCode());
+        assertTrue(response.body().contains("C1"));
+        var after = AppModel.load(dir);
+        assertEquals(target, after.item("PATIENT_ID"));
+        assertTrue(after.item("PAT_GENDER") != null, "the renamed attribute is still there");
+    }
+
+    @Test
+    @DisplayName("a rejected add shows the stored rows and gives the typed text back to its field")
+    void rejectedAddKeepsRowsInStep() throws Exception {
+        var stored = AppModel.load(dir).item("ENC_WARD").documentation().size();
+        // No entity ticked: C12 rejects the whole submission, the add included.
+        var response = post("/items/ENC_WARD", form(
+                "action", "addDoc", "id", "ENC_WARD", "label.de", "Station", "label.en", "",
+                "docLang", "de", "docType", "NOTE", "docValue", "WichtigeNotiz", "docEntity", ""));
+        assertEquals(422, response.statusCode());
+        var html = response.body();
+        assertFalse(html.contains("deleteDoc/" + stored), "the unsaved line is not listed as a stored row");
+        assertTrue(html.contains("name=\"docValue\" value=\"WichtigeNotiz\""), "the text is back in its field");
+
+        // Fixing the entity and pressing Save keeps the note, as the page promised.
+        post("/items/ENC_WARD", form(
+                "action", "save", "id", "ENC_WARD", "label.de", "Station", "label.en", "", "entity", "ENCOUNTER",
+                "docLang", "de", "docType", "NOTE", "docValue", "WichtigeNotiz", "docEntity", ""));
+        var after = AppModel.load(dir).item("ENC_WARD").documentation();
+        assertEquals(stored + 1, after.size());
+        assertEquals("WichtigeNotiz", after.get(after.size() - 1).value());
+    }
+
+    @Test
+    @DisplayName("another row's button carries typed documentation text back to the edit page")
+    void rowActionCarriesPendingText() throws Exception {
+        var response = post("/items/PAT_GENDER", form(
+                "action", "deleteFlow/0", "id", "PAT_GENDER", "label.de", "Geschlecht", "label.en", "Gender",
+                "entity", "PATIENT", "docLang", "en", "docType", "NOTE", "docValue", "Halb getippt", "docEntity", ""));
+        assertEquals(302, response.statusCode());
+        var location = response.headers().firstValue("Location").orElseThrow();
+        assertTrue(location.contains("docValue="), location);
+
+        var html = get(location).body();
+        assertTrue(html.contains("name=\"docValue\" value=\"Halb getippt\""));
+        assertTrue(html.contains("<option value=\"en\" selected>"), "the language choice came back too");
+    }
+
+    @Test
     @DisplayName("the edit page is one form, plus the separate delete form")
     void editPageIsOneForm() throws Exception {
         var html = client.send(

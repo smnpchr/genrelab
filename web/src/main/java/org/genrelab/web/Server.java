@@ -211,7 +211,10 @@ public final class Server implements AutoCloseable {
                 notFound(exchange, params, snapshot, lang, id);
                 return;
             }
-            respond(exchange, params, EditView.build(snapshot, item, false, lang, List.of()));
+            // A row button that redirected here carries the add-documentation text that was
+            // typed but not added, so the click does not throw it away.
+            respond(exchange, params, EditView.build(snapshot, item, false, lang, List.of(),
+                    new EditView.Pending(params)));
             return;
         }
 
@@ -300,15 +303,23 @@ public final class Server implements AutoCloseable {
             send(exchange, 400, "text/plain; charset=utf-8", "unknown action".getBytes(StandardCharsets.UTF_8));
             return;
         }
+        // The create page has one button. A row action posted to /items would build an item
+        // from a blank base under whatever id the form names.
+        if (creating != (action == EditHandler.Action.CREATE)) {
+            send(exchange, 400, "text/plain; charset=utf-8", "unknown action".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
 
-        // Creating over an existing id has to be caught here: upsert *replaces*, so the
-        // duplicate never exists for rule C1 to find, and the save would silently clobber an
-        // attribute someone else wrote.
-        if (action == EditHandler.Action.CREATE && snapshot.item(proposed.id()) != null) {
+        // Taking an existing id -- by creating, or by renaming onto it -- has to be caught here:
+        // upsert *replaces*, so the duplicate never exists for rule C1 to find, and the save
+        // would silently clobber an attribute someone else wrote.
+        var takesId = action != EditHandler.Action.DELETE && (creating || !pathId.equals(proposed.id()));
+        if (takesId && snapshot.item(proposed.id()) != null) {
             var clash = new org.genrelab.model.Finding("C1", org.genrelab.model.Severity.ERROR, "id",
                     "an attribute with id '%s' already exists".formatted(proposed.id()));
             respond(exchange, params,
-                    decorate(EditView.build(snapshot, proposed, true, lang, List.of(clash)),
+                    decorate(EditView.build(snapshot, edited, creating, lang, List.of(clash),
+                                    new EditView.Pending(form)),
                             t.get("invalid"), true),
                     422);
             return;
@@ -335,8 +346,19 @@ public final class Server implements AutoCloseable {
                 } else if (action == EditHandler.Action.SAVE || action == EditHandler.Action.CREATE) {
                     redirect(exchange, Links.withParam(Links.item(proposed.id(), lang), "m", "saved"));
                 } else {
-                    // Adding or removing a row is a step in editing, not the end of it.
-                    redirect(exchange, Links.withParam(Links.edit(proposed.id(), lang), "m", "saved"));
+                    // Adding or removing a row is a step in editing, not the end of it. Text
+                    // typed into the add-documentation field rides along unless this click
+                    // was the one adding it.
+                    var back = Links.withParam(Links.edit(proposed.id(), lang), "m", "saved");
+                    if (action != EditHandler.Action.ADD_DOC && EditHandler.hasPendingDocumentation(form)) {
+                        for (var field : List.of("docLang", "docType", "docEntity", "docValue")) {
+                            var value = first(form, field);
+                            if (value != null && !value.isEmpty()) {
+                                back = Links.withParam(back, field, value);
+                            }
+                        }
+                    }
+                    redirect(exchange, back);
                 }
                 if (saved.note() != null) {
                     System.err.printf("git: %s%n", saved.note());
@@ -344,7 +366,13 @@ public final class Server implements AutoCloseable {
             }
             case CatalogEditor.Outcome.Invalid invalid -> {
                 // 422: the request was understood, the result would not be a valid catalog.
-                var page = EditView.build(snapshot, proposed, creating, lang, invalid.errors());
+                // The page shows the stored rows with the submitted core fields, and the add
+                // rows as they were typed. Showing the proposed rows instead listed a row
+                // that was never saved, and numbered the rows differently from the stored
+                // list the next click is applied to -- so Save dropped it and Delete could
+                // hit the wrong row.
+                var page = EditView.build(snapshot, edited, creating, lang, invalid.errors(),
+                        new EditView.Pending(form));
                 respond(exchange, params, decorate(page, t.get("invalid"), true), 422);
             }
             case CatalogEditor.Outcome.Conflict conflict -> {

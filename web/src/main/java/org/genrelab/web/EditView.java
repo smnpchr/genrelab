@@ -2,6 +2,7 @@ package org.genrelab.web;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.genrelab.model.Catalog;
 import org.genrelab.model.CatalogFilter;
 import org.genrelab.model.Finding;
@@ -75,17 +76,46 @@ public final class EditView {
             int index, String mode, String modeLabel, String system, String systemLabel,
             String color, String from, String to, String entities, boolean wildcard) {}
 
-    /** Everything the selects need, built from the domain so nothing is hardcoded. */
+    /**
+     * Everything the selects need, built from the domain so nothing is hardcoded. Each select
+     * has its own list because each carries its own selection: the from and to selects offer
+     * the same edge types but rarely have the same one chosen.
+     */
     public record Options(
             List<Opt> languages,
             List<Opt> docTypes,
             List<Opt> entities,
             List<Opt> modes,
             List<Opt> systems,
-            List<Opt> edgeTypes) {}
+            List<Opt> edgeTypesFrom,
+            List<Opt> edgeTypesTo,
+            /** Text typed into the add-documentation field and not yet added. */
+            String docValue) {}
+
+    /**
+     * What the add rows held when the page was last submitted, so a rejected save or a click on
+     * another row's button gives them back instead of blanking them.
+     */
+    public record Pending(Map<String, List<String>> fields) {
+        public static final Pending NONE = new Pending(Map.of());
+
+        public Pending {
+            fields = fields == null ? Map.of() : fields;
+        }
+
+        String get(String name) {
+            var values = fields.get(name);
+            return values == null || values.isEmpty() ? null : values.get(0);
+        }
+    }
 
     public static Page build(AppModel model, Catalog.Item item, boolean creating, String lang,
             List<Finding> errors) {
+        return build(model, item, creating, lang, errors, Pending.NONE);
+    }
+
+    public static Page build(AppModel model, Catalog.Item item, boolean creating, String lang,
+            List<Finding> errors, Pending pending) {
 
         var resolved = model.resolveLang(lang);
         var t = Messages.forLang(resolved);
@@ -128,17 +158,23 @@ public final class EditView {
         }
 
         var options = new Options(
-                model.domain().languages().stream().map(c -> new Opt(c, c, false)).toList(),
+                model.domain().languages().stream()
+                        .map(c -> new Opt(c, c, c.equals(pending.get("docLang")))).toList(),
                 model.docTypesInOrder().stream()
-                        .map(d -> new Opt(d.id(), model.docType(d.id(), resolved).label(), false)).toList(),
+                        .map(d -> new Opt(d.id(), model.docType(d.id(), resolved).label(),
+                                d.id().equals(pending.get("docType")))).toList(),
                 model.domain().entities().stream()
-                        .map(d -> new Opt(d.id(), model.entity(d.id(), resolved).label(), false)).toList(),
+                        .map(d -> new Opt(d.id(), model.entity(d.id(), resolved).label(),
+                                d.id().equals(pending.get("docEntity")))).toList(),
                 model.domain().transferModes().stream()
-                        .map(d -> new Opt(d.id(), model.transferMode(d.id(), resolved).label(), false)).toList(),
+                        .map(d -> new Opt(d.id(), model.transferMode(d.id(), resolved).label(),
+                                d.id().equals(pending.get("flowMode")))).toList(),
                 model.domain().systems().stream()
-                        .map(d -> new Opt(d.id(), model.system(d.id(), resolved).label(), false)).toList(),
-                model.domain().edgeTypes().stream()
-                        .map(d -> new Opt(d.id(), model.edgeType(d.id(), resolved).label(), false)).toList());
+                        .map(d -> new Opt(d.id(), model.system(d.id(), resolved).label(),
+                                d.id().equals(pending.get("flowSystem")))).toList(),
+                edgeTypes(model, resolved, pending.get("flowFrom")),
+                edgeTypes(model, resolved, pending.get("flowTo")),
+                nullToEmpty(pending.get("docValue")));
 
         var content = new Content(
                 creating,
@@ -158,6 +194,12 @@ public final class EditView {
         var title = (creating ? t.get("newAttribute") : t.get("edit") + " " + item.id())
                 + " - " + model.text(model.domain().label(), resolved, model.domain().id());
         return new Page("edit", title, Chrome.of(model, resolved, "catalog"), content);
+    }
+
+    private static List<Opt> edgeTypes(AppModel model, String lang, String selected) {
+        return model.domain().edgeTypes().stream()
+                .map(d -> new Opt(d.id(), model.edgeType(d.id(), lang).label(), d.id().equals(selected)))
+                .toList();
     }
 
     private static String labelOf(Ref ref) {

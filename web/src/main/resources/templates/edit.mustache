@@ -80,22 +80,22 @@
       <div class="addrow">
         <label>{{chrome.t.language}}
           <select name="docLang">
-            {{#options.languages}}<option value="{{value}}">{{label}}</option>{{/options.languages}}
+            {{#options.languages}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options.languages}}
           </select>
         </label>
         <label>{{chrome.t.docType}}
           <select name="docType">
-            {{#options.docTypes}}<option value="{{value}}">{{label}}</option>{{/options.docTypes}}
+            {{#options.docTypes}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options.docTypes}}
           </select>
         </label>
         <label>{{chrome.t.entityOptional}}
           <select name="docEntity">
             <option value="">—</option>
-            {{#options.entities}}<option value="{{value}}">{{label}}</option>{{/options.entities}}
+            {{#options.entities}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options.entities}}
           </select>
         </label>
         <label class="grow">{{chrome.t.text}}
-          <input type="text" name="docValue">
+          <input type="text" name="docValue" value="{{options.docValue}}">
         </label>
         <button type="submit" name="action" value="addDoc" class="button">{{chrome.t.add}}</button>
       </div>
@@ -128,24 +128,24 @@
       <div class="addrow">
         <label>{{chrome.t.transfer}}
           <select name="flowMode">
-            {{#options.modes}}<option value="{{value}}">{{label}}</option>{{/options.modes}}
+            {{#options.modes}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options.modes}}
           </select>
         </label>
         <label>{{chrome.t.system}}
           <select name="flowSystem">
-            {{#options.systems}}<option value="{{value}}">{{label}}</option>{{/options.systems}}
+            {{#options.systems}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options.systems}}
           </select>
         </label>
         <label>{{chrome.t.from}}
           <select name="flowFrom">
             <option value="">{{chrome.t.systemDefault}}</option>
-            {{#options.edgeTypes}}<option value="{{value}}">{{label}}</option>{{/options.edgeTypes}}
+            {{#options.edgeTypesFrom}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options.edgeTypesFrom}}
           </select>
         </label>
         <label>{{chrome.t.to}}
           <select name="flowTo">
             <option value="">{{chrome.t.systemDefault}}</option>
-            {{#options.edgeTypes}}<option value="{{value}}">{{label}}</option>{{/options.edgeTypes}}
+            {{#options.edgeTypesTo}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options.edgeTypesTo}}
           </select>
         </label>
         <button type="submit" name="action" value="addFlow" class="button">{{chrome.t.add}}</button>
