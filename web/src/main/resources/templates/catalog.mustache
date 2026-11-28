@@ -76,26 +76,50 @@
       </fieldset>
     {{/hasItems}}{{/chrome.writable}}
 
-    <ul class="items">
-      {{#items}}
-      <li class="item">
-        {{#chrome.writable}}<input class="pick" type="checkbox" name="item" value="{{id}}" aria-label="{{label}}">{{/chrome.writable}}
-        <a class="itemname" href="{{href}}">{{label}}</a>
-        <code class="itemid">{{id}}</code>
-        {{#hasShortText}}<p class="short">{{shortText}}</p>{{/hasShortText}}
-        <p class="meta">
-          {{#entities}}<span class="chip entity">{{label}}</span>{{/entities}}
-          {{#tags}}<span class="chip tag">{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</span>{{/tags}}
-        </p>
-        <p class="lineage">
-          {{#hasSources}}{{#sources}}<span class="chip sys" style="--sys:{{color}}">{{label}}</span>{{/sources}} <span class="arrow">&rarr;</span>{{/hasSources}}
-          <span class="chip sys central">{{chrome.centralSystem.label}}</span>
-          {{#hasOrigins}}{{#origins}}<span class="chip origin">{{label}}</span>{{/origins}}{{/hasOrigins}}
-          {{#hasTargets}}<span class="arrow">&rarr;</span> {{#targets}}<span class="chip sys" style="--sys:{{color}}">{{label}}</span>{{/targets}}{{/hasTargets}}
-        </p>
-      </li>
-      {{/items}}
-    </ul>
+    {{#hasItems}}
+    <nav class="entityjump" aria-label="{{chrome.t.jumpTo}}">
+      {{#groups}}<a href="#{{anchor}}" class="{{#hasPath}}child{{/hasPath}}">{{entity.label}} <span class="count">{{count}}</span></a>{{/groups}}
+    </nav>
+    {{/hasItems}}
+
+    {{#groups}}
+    <section class="entitygroup" id="{{anchor}}">
+      <h2>{{#hasPath}}<span class="path">{{#path}}{{label}} &rsaquo; {{/path}}</span>{{/hasPath}}{{entity.label}} <span class="count">{{count}}</span></h2>
+      <ul class="items">
+        {{#items}}{{#item}}
+        <li class="item">
+          {{#chrome.writable}}<input class="pick" type="checkbox" name="item" value="{{id}}" aria-label="{{label}}">{{/chrome.writable}}
+          <a class="itemname" href="{{href}}">{{label}}</a>
+          <code class="itemid">{{id}}</code>
+          {{#hasShortText}}<p class="short">{{shortText}}</p>{{/hasShortText}}
+          <p class="meta entities" aria-label="{{chrome.t.entitiesHeading}}">{{#entityChips}}{{#current}}<span class="chip entity current" aria-current="true">{{entity.label}}</span>{{/current}}{{^current}}<a class="chip entity" href="{{entity.href}}">{{entity.label}}</a>{{/current}}{{/entityChips}}</p>
+          {{#hasTags}}<p class="meta">{{#tags}}<span class="chip tag">{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</span>{{/tags}}</p>{{/hasTags}}
+          <div class="fork{{#hasInbound}} has-in{{/hasInbound}}{{#hasOutbound}} has-out{{/hasOutbound}}" role="group" aria-label="{{chrome.t.dataFlow}}">
+            <ul class="fork-in">
+              {{#inbound}}
+              <li class="{{^transfers}}untransferred{{/transfers}}">
+                <span class="node"><span class="chip sys" style="--sys:{{system.color}}">{{system.label}}{{#origins}}<span class="origin">&#9679; {{label}}</span>{{/origins}}</span></span>
+                <span class="wire">{{#via}}<span class="via">{{label}}</span>{{/via}}</span>
+              </li>
+              {{/inbound}}
+            </ul>
+            <div class="fork-hub">
+              <span class="chip sys central">{{chrome.centralSystem.label}}{{#origins}}<span class="origin">&#9679; {{label}}</span>{{/origins}}</span>
+            </div>
+            <ul class="fork-out">
+              {{#outbound}}
+              <li>
+                <span class="wire">{{#via}}<span class="via">{{label}}</span>{{/via}}</span>
+                <span class="node"><span class="chip sys" style="--sys:{{system.color}}">{{system.label}}</span></span>
+              </li>
+              {{/outbound}}
+            </ul>
+          </div>
+        </li>
+        {{/item}}{{/items}}
+      </ul>
+    </section>
+    {{/groups}}
     {{#chrome.writable}}{{#hasItems}}</form>{{/hasItems}}{{/chrome.writable}}
   </section>
 

@@ -119,6 +119,13 @@ biobank domain extracted from the enums into `data/example`.
 Serve the catalog: browse, filter, search, attribute detail. JSON alongside HTML from the
 first endpoint. First point at which the owner can see a real catalog in something new.
 
+The browse list is grouped by entity, in the domain's tree order, with a jump bar at the top;
+an attribute on two entities is listed under both, its entity chips marking the group it is
+shown in and linking to the other. Each row
+draws its data flow as a fork -- sources fanning into the documented system, targets fanning
+out, the interface on each wire -- in plain HTML and CSS. Not Mermaid or PlantUML: one diagram
+per row would mean a vendored script or 78 renders per page, for a shape CSS draws exactly.
+
 **Stage 3 -- diagrams. (done)**
 `diagram/`: the WBS, mind map and JSON views per root entity, plus the system-flow view, all
 driven by the same `CatalogFilter` as the browse list. Colouring by system -- 1.x's

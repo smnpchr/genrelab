@@ -58,7 +58,7 @@ diagram/               PlantUML generation and rendering
 web/                   the read-only UI and JSON API
   Server.java          routing on the JDK's own HTTP server
   Renderer.java        one Page rendered as HTML (Mustache) or JSON
-  CatalogView.java     browse: facets + attribute list
+  CatalogView.java     browse: facets + attributes grouped by entity, each flow drawn as a fork
   ItemView.java        one attribute: documentation and data flow
   DomainView.java      the vocabulary itself
   DiagramView.java     attribute diagrams, the home page: every root entity, systems marked

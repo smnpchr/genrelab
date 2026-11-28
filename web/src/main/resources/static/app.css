@@ -119,7 +119,86 @@ footer {
 .itemname { font-weight: 600; font-size: 1.02rem; }
 .itemid { color: var(--muted); margin-left: .5rem; }
 .short { margin: .3rem 0; }
-.meta, .lineage { margin: .35rem 0 0; display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.meta { margin: .35rem 0 0; display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+/* The row's entities, apart from the tags: the group it is listed in filled, any other one an
+   outlined link to where the attribute is listed again. */
+.chip.entity.current { background: var(--accent); color: #fff; }
+
+/* ---- the list, by entity ------------------------------------------------------------ */
+
+.entityjump { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 1.25rem; }
+.entityjump a {
+  padding: .2rem .55rem; border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--text); font-size: .85rem; background: var(--surface);
+}
+.entityjump a.child { background: transparent; }
+.entityjump a:hover { text-decoration: none; border-color: var(--accent); }
+.entitygroup { margin: 0 0 1.75rem; scroll-margin-top: 1rem; }
+/* The entity is the structural node: a heading with a rule, not a chip among the tags. */
+.entitygroup h2 {
+  text-transform: none; letter-spacing: 0; color: var(--text);
+  margin: 0 0 .25rem; padding-bottom: .35rem; border-bottom: 2px solid var(--accent);
+  font-size: 1.15rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem;
+}
+.entitygroup h2 .path { color: var(--muted); font-weight: 400; font-size: .9rem; }
+.entitygroup h2 .count { font-weight: 400; }
+
+/* ---- the fork: sources fan into the documented system, targets fan out ---------------
+   Three columns. Each branch is a node and a wire; a vertical bar joins the wires on the
+   hub's side (drawn per row, so the first row's bar starts at its middle and the last row's
+   ends at its middle), and a short stub carries it to the hub. No script and no diagram
+   library: 78 rows of inline SVG would cost more than the list itself. */
+
+.fork {
+  --wire: #868e96;
+  margin: .5rem 0 0; display: grid; grid-template-columns: max-content max-content max-content;
+  align-items: center; font-size: .8rem;
+}
+.fork ul { list-style: none; margin: 0; padding: 0; }
+.fork li { position: relative; display: flex; align-items: center; padding: .15rem 0; }
+.fork .node { display: flex; }
+/* Where a value comes into existence is part of the system it happens in, so it is written
+   inside that system's chip: "KIS · ● Manuelle Eingabe". Under the chip it would push the
+   wire off the chip's middle. */
+.fork .origin { margin-left: .4rem; padding-left: .4rem; border-left: 1px solid currentColor;
+                font-size: .72rem; opacity: .8; }
+.fork .wire {
+  position: relative; flex: 1; min-width: 2.5rem; align-self: stretch;
+  display: flex; flex-direction: column; justify-content: center; padding: 0 .45rem;
+}
+.fork .wire::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px solid var(--wire);
+}
+.fork .via {
+  position: relative; background: var(--bg); color: var(--muted); font-size: .7rem;
+  line-height: 1.2; padding: 0 .2rem; margin: 0 auto; white-space: nowrap;
+}
+.fork li.untransferred .wire::before { border-top-style: dashed; }
+
+/* The bar joining the branches, on the side facing the hub. */
+.fork-in li::after, .fork-out li::after {
+  content: ""; position: absolute; top: 0; bottom: 0; border-left: 1.5px solid var(--wire);
+}
+.fork-in li::after { right: 0; }
+.fork-out li::after { left: 0; }
+.fork li:first-child::after { top: 50%; }
+.fork li:last-child::after { bottom: 50%; }
+.fork li:only-child::after { display: none; }
+
+.fork-hub { position: relative; display: flex; }
+.fork.has-in .fork-hub { margin-left: .9rem; }
+.fork.has-out .fork-hub { margin-right: .9rem; }
+.fork.has-in .fork-hub::before, .fork.has-out .fork-hub::after {
+  content: ""; position: absolute; top: 50%; width: .9rem; border-top: 1.5px solid var(--wire);
+}
+.fork.has-in .fork-hub::before { right: 100%; }
+.fork.has-out .fork-hub::after { left: 100%; }
+/* Arrowheads where a value arrives: at the hub from the left, at each target on the right. */
+.fork.has-in .fork-hub > .chip, .fork-out .node > .chip { position: relative; }
+.fork.has-in .fork-hub > .chip::before, .fork-out .node > .chip::before {
+  content: ""; position: absolute; left: -6px; top: 50%; margin-top: -4px;
+  border: 4px solid transparent; border-left: 5px solid var(--wire); border-right: 0;
+}
 
 .chip {
   display: inline-block; padding: .08rem .45rem; border-radius: 999px;
@@ -335,6 +414,19 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
   /* What the page is for comes first; the filters follow, one tap away. */
   .layout > .results { order: -1; }
   .tofilters { display: inline-block; margin: 0 0 .75rem; font-size: .9rem; }
+
+  /* The fork keeps its shape -- the shape is the point -- but drops the interface labels
+     (the attribute page has them) and lets long system names wrap. Anything still too wide
+     scrolls inside the row rather than widening the page. */
+  .fork { overflow-x: auto; max-width: 100%; }
+  .fork .via { display: none; }
+  .fork .wire { min-width: 1.1rem; padding: 0 .2rem; }
+  .fork .chip { white-space: normal; max-width: 6.3rem; border-radius: .6rem; font-size: .72rem;
+                hyphens: auto; overflow-wrap: break-word; }
+  .fork .origin { display: block; margin: 0; padding: 0; border: 0; }
+  .fork.has-in .fork-hub { margin-left: .6rem; }
+  .fork.has-out .fork-hub { margin-right: .6rem; }
+  .fork.has-in .fork-hub::before, .fork.has-out .fork-hub::after { width: .6rem; }
 
   /* A table too wide for the screen scrolls inside itself instead of widening the page. */
   table { display: block; overflow-x: auto; }

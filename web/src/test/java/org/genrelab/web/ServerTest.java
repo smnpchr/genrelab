@@ -65,6 +65,10 @@ class ServerTest {
         assertTrue(body.contains("78") && body.contains("Attribute"), "the count should appear");
         // UTF-8 all the way through, not mojibake.
         assertTrue(body.contains("Universitätsbiobank"));
+        // Grouped by entity, with a jump to each group.
+        assertTrue(body.contains("id=\"e-SPECIMEN\""));
+        assertTrue(body.contains("href=\"#e-SPECIMEN\""));
+        assertTrue(body.contains("class=\"fork"), "the data flow is a fork, not a line of chips");
     }
 
     @Test
