@@ -69,15 +69,12 @@ public final class Main {
         }
 
         // The data is served whether or not it validates -- a catalog with problems is exactly
-        // when someone needs to look at it -- but the findings are stated here and banner-ed
-        // in the UI rather than left to be discovered.
+        // when someone needs to look at it -- but errors are stated here and banner-ed in the
+        // UI rather than left to be discovered. Warnings are the check's business: validate.
         var validation = model.validation();
         if (!validation.isValid()) {
             System.err.printf("%d error(s) in %s:%n%s%n",
                     validation.errors().size(), dataDir, Finding.format(validation.errors()));
-        }
-        if (!validation.warnings().isEmpty()) {
-            System.out.printf("%d warning(s) in %s%n", validation.warnings().size(), dataDir);
         }
 
         if (useGit && !writable) {

@@ -11,10 +11,13 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** End to end over real HTTP, on an ephemeral port. */
 class ServerTest {
@@ -230,33 +233,57 @@ class ServerTest {
     }
 
     @Test
-    @DisplayName("the banner's count links to a page listing every finding")
-    void findingsPage() throws Exception {
+    @DisplayName("warnings appear nowhere in the UI: no banner, nothing on the findings page")
+    void warningsStayOutOfTheUi() throws Exception {
         var catalog = get("/catalog").body();
-        // Mustache escapes '=' in attributes; the browser decodes it.
-        assertTrue(catalog.contains("href=\"/findings?lang"), "the banner links to the findings");
+        assertFalse(catalog.contains("class=\"banner"), "no banner for warnings alone");
 
-        var response = get("/findings");
-        assertEquals(200, response.statusCode());
-        assertTrue(response.body().contains("C8"));
-        assertTrue(response.body().contains("href=\"/items/ENC_WARD?lang"),
-                "a finding about an attribute links to it");
+        var page = get("/findings").body();
+        assertFalse(page.contains("C8"), "the fixture's C8 warnings are not listed");
+        var content = JSON.readTree(get("/findings?format=json").body()).get("content");
+        assertEquals(0, content.get("errors").size());
+        assertFalse(content.has("warnings"));
     }
 
     @Test
-    @DisplayName("the findings page serves JSON too, with each finding tied to its attribute")
-    void findingsJson() throws Exception {
-        var content = new com.fasterxml.jackson.databind.ObjectMapper()
-                .readTree(get("/findings?format=json").body()).get("content");
-        assertEquals(0, content.get("errors").size());
-        var warnings = content.get("warnings");
-        assertEquals(3, warnings.size());
-        var ids = new java.util.ArrayList<String>();
-        warnings.forEach(w -> {
-            assertEquals("C8", w.get("code").asText());
-            assertFalse(w.get("rule").asText().isBlank());
-            ids.add(w.get("item").get("id").asText());
-        });
-        assertTrue(ids.contains("ENC_WARD"), ids.toString());
+    @DisplayName("an error gets a banner leading to a page listing it, linked to its attribute")
+    void errorsReachTheUi(@TempDir Path dir) throws Exception {
+        try (var files = Files.list(ViewTest.DATA.resolve("example"))) {
+            for (var file : files.toList()) {
+                Files.copy(file, dir.resolve(file.getFileName()));
+            }
+        }
+        // ENC_WARD names an entity the domain does not declare: an error, not a warning.
+        var catalogFile = dir.resolve("mii.catalog.json");
+        var text = Files.readString(catalogFile);
+        var at = text.indexOf("\"id\" : \"ENC_WARD\"");
+        var entities = text.indexOf("[ \"ENCOUNTER\" ]", at);
+        Files.writeString(catalogFile,
+                text.substring(0, entities) + "[ \"NO_SUCH_ENTITY\" ]"
+                        + text.substring(entities + "[ \"ENCOUNTER\" ]".length()));
+
+        var broken = new Server(AppModel.load(dir), "127.0.0.1", 0, true).start();
+        try {
+            var base = "http://127.0.0.1:" + broken.port();
+            var catalog = client.send(HttpRequest.newBuilder(URI.create(base + "/catalog")).build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).body();
+            // Mustache escapes '=' in attributes; the browser decodes it.
+            assertTrue(catalog.contains("banner-error"));
+            assertTrue(catalog.contains("href=\"/findings?lang"), "the banner links to the findings");
+
+            var json = JSON.readTree(client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/findings?format=json")).build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).body()).get("content");
+            var ids = new java.util.ArrayList<String>();
+            json.get("errors").forEach(e -> {
+                assertFalse(e.get("rule").asText().isBlank());
+                if (e.hasNonNull("item")) {
+                    ids.add(e.get("item").get("id").asText());
+                }
+            });
+            assertTrue(ids.contains("ENC_WARD"), ids.toString());
+        } finally {
+            broken.close();
+        }
     }
 }

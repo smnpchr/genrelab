@@ -292,12 +292,11 @@ class ViewTest {
     }
 
     @Test
-    @DisplayName("chrome carries the validation findings so the UI can say so")
-    void chromeCarriesFindings() {
+    @DisplayName("chrome counts errors only: warnings are the check's business, not the UI's")
+    void chromeCountsErrorsOnly() {
+        assertFalse(MODEL.validation().warnings().isEmpty(), "the fixture should have warnings");
         var chrome = CatalogView.build(MODEL, CatalogFilter.NONE, "de").chrome();
         assertEquals(0, chrome.errorCount());
-        assertEquals(3, chrome.warningCount());
-        assertTrue(chrome.hasFindings());
         assertFalse(chrome.hasErrors());
     }
 

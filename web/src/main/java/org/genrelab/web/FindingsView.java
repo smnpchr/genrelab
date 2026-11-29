@@ -7,37 +7,32 @@ import org.genrelab.model.Finding;
 import org.genrelab.model.Rules;
 
 /**
- * Every validation finding for the loaded data, each linked to the attribute it is about.
+ * Every validation error in the loaded data, each linked to the attribute it is about.
  *
- * <p>The banner on every page used to say "3 warnings in the loaded data" and stop there:
- * no way to see which, or where. A finding nobody can find does not get fixed, and a count
- * that never goes down teaches people to ignore the banner -- including the day it says
- * "error".
+ * <p>The banner on every page used to say "3 errors in the loaded data" and stop there: no
+ * way to see which, or where. An error nobody can find does not get fixed.
+ *
+ * <p>Warnings are not shown here or anywhere in the UI. They mark data that is merely
+ * incomplete, which is the maintainer's business at {@code validate} or {@code ./gradlew check},
+ * not every reader's: a count on every page that never goes down teaches people to ignore
+ * the banner, including the day it says "error".
  */
 public final class FindingsView {
 
     /** Validator paths into the catalog start with the item's position, e.g. {@code items[75].label.en}. */
     private static final Pattern ITEM_PATH = Pattern.compile("^items\\[(\\d+)]");
 
-    public record Content(List<Row> errors, List<Row> warnings) {
+    public record Content(List<Row> errors) {
         public boolean hasErrors() {
             return !errors.isEmpty();
-        }
-
-        public boolean hasWarnings() {
-            return !warnings.isEmpty();
         }
 
         public int errorCount() {
             return errors.size();
         }
 
-        public int warningCount() {
-            return warnings.size();
-        }
-
         public boolean clean() {
-            return errors.isEmpty() && warnings.isEmpty();
+            return errors.isEmpty();
         }
     }
 
@@ -56,9 +51,7 @@ public final class FindingsView {
     public static Page build(AppModel model, String lang) {
         var resolved = model.resolveLang(lang);
         var t = Messages.forLang(resolved);
-        var content = new Content(
-                rows(model, model.validation().errors(), resolved),
-                rows(model, model.validation().warnings(), resolved));
+        var content = new Content(rows(model, model.validation().errors(), resolved));
         var title = t.get("findingsTitle") + " - " + model.text(model.domain().label(), resolved, model.domain().id());
         return new Page("findings", title, Chrome.of(model, resolved, "findings"), content);
     }

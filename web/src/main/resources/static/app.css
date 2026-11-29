@@ -12,8 +12,6 @@
   --muted: #6b7280;
   --accent: #3b5bdb;
   --accent-soft: #e7ecfd;
-  --warn-bg: #fff8e1;
-  --warn-border: #f0c36d;
   --error-bg: #fdeced;
   --error-border: #e5737d;
   --radius: 6px;
@@ -28,8 +26,6 @@
     --muted: #9aa3ad;
     --accent: #8ca4ff;
     --accent-soft: #232a3d;
-    --warn-bg: #2e2716;
-    --warn-border: #6d5a2a;
     --error-bg: #2f1b1d;
     --error-border: #7d3b42;
   }
@@ -67,7 +63,6 @@ h2 { font-size: 0.95rem; margin: 1.5rem 0 .5rem; text-transform: uppercase;
 .langs { display: flex; gap: .5rem; font-size: .85rem; }
 
 .banner { padding: .5rem 1.25rem; font-size: .9rem; border-bottom: 1px solid; }
-.banner-warn { background: var(--warn-bg); border-color: var(--warn-border); }
 .banner-error { background: var(--error-bg); border-color: var(--error-border); }
 
 main { padding: 1.25rem; max-width: 1180px; margin: 0 auto; }
@@ -87,28 +82,23 @@ footer {
 /* ---- keeping the menus in reach ------------------------------------------------------
    1.x fixed its side panels and top bar in place. Sticky does the same without taking them
    out of the layout: the top bar stays at the top, and the filter panel stays beside the
-   results and scrolls on its own when it is taller than the window. Wide screens only -- on
-   a phone the bar wraps to two rows and the filters sit below the results, so there the
-   way back is the "to the top" link. */
+   results and scrolls on its own when it is taller than the window. */
 
 :root { --topbar-h: 3rem; }
+.topbar { position: sticky; top: 0; z-index: 10; }
+.layout > .filters {
+  position: sticky; top: calc(var(--topbar-h) + 1rem);
+  max-height: calc(100vh - var(--topbar-h) - 2rem); overflow-y: auto;
+  overscroll-behavior: contain; padding-right: .25rem;
+}
 /* Scroll padding on the page, not scroll margin on targets: it applies to every scroll the
    browser makes on its own -- an anchor jump, and a link brought into view by keyboard focus,
    which a margin on [id] elements missed and left behind the sticky bar. */
-html { scroll-padding-top: 1rem; }
-@media (min-width: 761px) {
-  .topbar { position: sticky; top: 0; z-index: 10; }
-  .layout > .filters {
-    position: sticky; top: calc(var(--topbar-h) + 1rem);
-    max-height: calc(100vh - var(--topbar-h) - 2rem); overflow-y: auto;
-    overscroll-behavior: contain; padding-right: .25rem;
-  }
-  html { scroll-padding-top: calc(var(--topbar-h) + 1rem); }
-  /* The offsets above assume a one-line bar. The domain label is catalog data and can be
-     long; wrapping would grow the bar under its own offsets, so it is cut short instead. */
-  .brand { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .mainnav, .langs { flex: none; }
-}
+html { scroll-padding-top: calc(var(--topbar-h) + 1rem); }
+/* The offsets above assume a one-line bar. The domain label is catalog data and can be long;
+   wrapping would grow the bar under its own offsets, so it is cut short instead. */
+.brand { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mainnav, .langs { flex: none; }
 
 .totop {
   position: fixed; right: 1rem; bottom: 1rem; z-index: 10;
@@ -121,9 +111,8 @@ html { scroll-padding-top: 1rem; }
    bottom of the page there is nothing left to scroll it clear. */
 footer { padding-bottom: 3.75rem; }
 /* Grid and flex children default to min-width: auto, so one long unbreakable line -- a wide
-   select, a table -- props the whole column open and the page scrolls sideways on a phone. */
+   select, a table -- props the whole column open and the page scrolls sideways. */
 .layout > *, .editform > *, .editsection { min-width: 0; }
-.tofilters { display: none; }
 
 .search { display: flex; gap: .4rem; margin-bottom: .75rem; }
 .search input[type=search] {
@@ -444,9 +433,9 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
 .pick { margin-right: .4rem; vertical-align: baseline; }
 
 /* The fork needs about 850px side by side with its interface labels. What it has is the
-   results column, not the window: between a phone and a wide screen the sidebar takes its
-   250px and the column runs out first, so a media query on the window let the fork widen
-   the page at 761-1100px. A container query asks the column itself. */
+   results column, not the window: the sidebar takes its 250px and the column runs out
+   first, so a media query on the window let the fork widen the page on a smaller screen.
+   A container query asks the column itself. */
 .results { container: results / inline-size; }
 @container results (max-width: 850px) {
   /* The fork keeps its shape -- the shape is the point -- but drops the interface labels
@@ -462,29 +451,4 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
   .fork.has-in .fork-hub { margin-left: .6rem; }
   .fork.has-out .fork-hub { margin-right: .6rem; }
   .fork.has-in .fork-hub::before, .fork.has-out .fork-hub::after { width: .6rem; }
-}
-/* A phone's column fits the compact fork only with every name narrow. */
-@container results (max-width: 420px) {
-  .fork .node > .chip { max-width: 6.3rem; }
-}
-
-/* ---- narrow screens ----------------------------------------------------------------- */
-
-@media (max-width: 760px) {
-  main { padding: 1rem; }
-  .topbar { flex-wrap: wrap; gap: .35rem 1rem; padding: .6rem 1rem; }
-  .spacer { display: none; }
-  .langs { margin-left: auto; }
-  /* The section links get a row of their own, and scroll rather than run off the edge. */
-  .mainnav { order: 3; width: 100%; overflow-x: auto; white-space: nowrap; }
-
-  .layout { grid-template-columns: 1fr; gap: 1.25rem; }
-  /* What the page is for comes first; the filters follow, one tap away. */
-  .layout > .results { order: -1; }
-  .tofilters { display: inline-block; margin: 0 0 .75rem; font-size: .9rem; }
-
-  /* A table too wide for the screen scrolls inside itself instead of widening the page. */
-  table { display: block; overflow-x: auto; }
-
-  footer { flex-direction: column; gap: .25rem; }
 }

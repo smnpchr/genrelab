@@ -13,9 +13,12 @@ public record Chrome(
         List<NavItem> nav,
         /** Fixed interface wording for {@link #lang}. */
         java.util.Map<String, String> t,
-        /** Findings for the loaded data, shown as a banner rather than hidden in a log. */
+        /**
+         * Errors in the loaded data, shown as a banner rather than hidden in a log. Warnings
+         * are not counted: they are reported by {@code validate} and {@code ./gradlew check},
+         * where the maintainer works on the data, not to every reader of every page.
+         */
         int errorCount,
-        int warningCount,
         /** A one-off message after a redirect, e.g. "Saved". Null most of the time. */
         String notice,
         /** Whether this server accepts edits; the UI hides its controls when it does not. */
@@ -27,12 +30,12 @@ public record Chrome(
 
     public Chrome withNotice(String value) {
         return new Chrome(lang, languages, homeHref, domain, centralSystem, nav, t,
-                errorCount, warningCount, value, writable);
+                errorCount, value, writable);
     }
 
     public Chrome withWritable(boolean value) {
         return new Chrome(lang, languages, homeHref, domain, centralSystem, nav, t,
-                errorCount, warningCount, notice, value);
+                errorCount, notice, value);
     }
 
     /** Where the banner's count leads: the list of what it counts. */
@@ -40,16 +43,8 @@ public record Chrome(
         return Links.findings(lang);
     }
 
-    public boolean hasFindings() {
-        return errorCount > 0 || warningCount > 0;
-    }
-
     public boolean hasErrors() {
         return errorCount > 0;
-    }
-
-    public boolean hasWarnings() {
-        return warningCount > 0;
     }
 
     /** A top-level destination, and whether it is the page being shown. */
@@ -106,7 +101,6 @@ public record Chrome(
                 nav,
                 Messages.forLang(resolved),
                 model.validation().errors().size(),
-                model.validation().warnings().size(),
                 null,
                 false);
     }
