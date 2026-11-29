@@ -17,11 +17,11 @@
     {{#chrome.languages}}<a href="{{href}}" class="{{#current}}current{{/current}}">{{label}}</a>{{/chrome.languages}}
   </div>
 </header>
-{{#chrome.hasFindings}}
-<div class="banner {{#chrome.hasErrors}}banner-error{{/chrome.hasErrors}}{{^chrome.hasErrors}}banner-warn{{/chrome.hasErrors}}">
-  {{#chrome.hasErrors}}<strong>{{chrome.errorCount}}</strong> {{chrome.t.errorsInData}}{{/chrome.hasErrors}}{{#chrome.hasWarnings}}{{#chrome.hasErrors}} &middot; {{/chrome.hasErrors}}<strong>{{chrome.warningCount}}</strong> {{chrome.t.warningsInData}}{{/chrome.hasWarnings}}
+{{#chrome.hasErrors}}
+<div class="banner banner-error">
+  <strong>{{chrome.errorCount}}</strong> {{chrome.t.errorsInData}}
   &middot; <a href="{{chrome.findingsHref}}">{{chrome.t.showFindings}}</a>
 </div>
-{{/chrome.hasFindings}}
+{{/chrome.hasErrors}}
 {{#chrome.hasNotice}}<div class="banner banner-ok">{{chrome.notice}}</div>{{/chrome.hasNotice}}
 <main>
