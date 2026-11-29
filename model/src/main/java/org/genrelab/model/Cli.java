@@ -34,8 +34,9 @@ public final class Cli {
               migrate <legacy metaData.json> <out.catalog.json> [DOMAIN_ID]
                   converts a GenreLab 1.x catalog; reports suspect data but does not repair it
 
-              format <file.catalog.json | file.domain.yaml>
-                  rewrite a catalog or a domain definition in canonical form, in place
+              format <file.catalog.json | file.domain.yaml> [--force]
+                  rewrite a catalog or a domain definition in canonical form, in place;
+                  refuses a domain with comments, which it would drop, unless --force
             """;
 
     public static void main(String[] args) {
@@ -120,7 +121,29 @@ public final class Cli {
         var before = CatalogStore.revision(file);
         if (file.getFileName().toString().toLowerCase(java.util.Locale.ROOT).contains(".domain.")) {
             var domain = DataDirectory.loadDomain(file);
-            var written = DomainStore.write(file, domain, null);
+            // Rewriting drops comments. A domain that still carries reasoning in them -- one
+            // written before notes existed -- would lose it without a word; say so instead.
+            var force = java.util.Arrays.asList(args).contains("--force");
+            var comments = file.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".json")
+                    ? java.util.List.<String>of()
+                    : DomainStore.comments(readText(file));
+            if (!comments.isEmpty() && !force) {
+                err.printf("%s has %d comment(s), which rewriting would drop:%n", file, comments.size());
+                comments.stream().limit(10).forEach(c -> err.printf("  # %s%n", c));
+                if (comments.size() > 10) {
+                    err.printf("  ... and %d more%n", comments.size() - 10);
+                }
+                err.printf("Move what matters into `note` fields, then run format again;"
+                        + " or add --force to drop them.%n");
+                return 1;
+            }
+            String written;
+            try {
+                written = DomainStore.write(file, domain, null);
+            } catch (DomainStore.UnwritableException unwritable) {
+                err.printf("%s: %s; nothing was written%n", file, unwritable.getMessage());
+                return 1;
+            }
             out.printf("%s: domain %s, %s%n", file, domain.id(),
                     written.equals(before) ? "already canonical" : "reformatted");
             return 0;
@@ -131,6 +154,14 @@ public final class Cli {
         out.printf("%s: %d item(s), %s%n", file, catalog.items().size(),
                 after.equals(before) ? "already canonical" : "reformatted");
         return 0;
+    }
+
+    private static String readText(Path file) {
+        try {
+            return Files.readString(file);
+        } catch (java.io.IOException cause) {
+            throw new java.io.UncheckedIOException("cannot read " + file, cause);
+        }
     }
 
     private static int migrate(String[] args, PrintStream out, PrintStream err) {

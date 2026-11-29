@@ -48,17 +48,34 @@ data moves between, the interface kinds those transfers use, and the tags you fi
 **catalog** is the documented attributes, written in that vocabulary.
 
 ```yaml
-# data/example/mii.domain.yaml  (excerpt)
+id: MII_BIOBANK                 # data/example/mii.domain.yaml, excerpt
+centralSystem: BIOBANK_LIMS
 entities:
-  - id: MASTER_SAMPLE
-    label: { de: Stammprobe, en: Master sample }
+  - id: SPECIMEN
+    label:
+      de: Bioprobe
+      en: Biospecimen
 systems:
   - id: KIS
-    label: { de: KIS, en: HIS }
+    label:
+      de: KIS
+      en: HIS
     color: "#FFE4E1"
-    defaultEdges: { IN: HL7_V2, OUT: NONE }
-centralSystem: BIOBANK_LIMS   # IN and OUT are relative to this
+    defaultEdges:
+      IN: HL7_V2
+      OUT: NONE
+transferModes:
+  - id: MANUAL_IN
+    label:
+      de: Manuelle Eingabe
+      en: Manual input
+    direction: in
+    origin: true
+    note: "An origin, not a transfer: the flow names the system the value is typed *into*. ..."
 ```
+
+`centralSystem` is the system being documented; `IN` and `OUT` are relative to it. The file is
+written by the tool in one canonical form, so reasoning goes in `note` fields, not comments.
 
 ```json
 // data/example/mii.catalog.json  (excerpt)

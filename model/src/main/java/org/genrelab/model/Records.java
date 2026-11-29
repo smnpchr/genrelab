@@ -18,6 +18,11 @@ final class Records {
     }
 
     /** Order-preserving, for the same reason as {@link Localized}: stable serialisation. */
+    /** A free-text note, or null for none: blank and absent are the same. */
+    static String note(String value) {
+        return value == null || value.isBlank() ? null : value;
+    }
+
     static <K, V> Map<K, V> map(Map<K, V> value) {
         return value == null
                 ? Map.of()

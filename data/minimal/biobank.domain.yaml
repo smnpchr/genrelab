@@ -119,7 +119,7 @@ edgeTypes:
     label:
       de: keine
       en: none
-    note: 1.x gave NONE empty descriptions so that arrow captions came out blank. Here it carries a real label and renderers omit the caption for NONE instead -- a label describes the concept; whether to draw it is a presentation decision.
+    note: "1.x gave NONE empty descriptions so that arrow captions came out blank. Here it carries a real label and renderers omit the caption for NONE instead -- a label describes the concept; whether to draw it is a presentation decision."
 systems:
   - id: LIQUID_LIMS
     label:
@@ -179,7 +179,7 @@ tags:
     label:
       de: Keine Messprofile
       en: No lab profiles
-    note: "1.x read \"No labor profiles\" in English, a false friend for German \"Labor\" = lab."
+    note: "1.x called non-root entities \"Messprofile\" (lab profiles) in its UI and collected them into one dropdown; this tag's label refers to them. 1.x read \"No labor profiles\" in English, a false friend for German \"Labor\" = lab."
   - id: MIN_LIMS
     label:
       de: Minimaler LIMS-Import Datensatz

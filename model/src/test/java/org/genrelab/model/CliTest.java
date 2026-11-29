@@ -112,4 +112,19 @@ class CliTest {
         var validate = cli("validate", data.toString());
         assertEquals(0, validate.code(), validate.err());
     }
+
+    @Test
+    @DisplayName("format refuses to drop a domain's comments unless forced")
+    void formatKeepsComments(@TempDir Path dir) throws Exception {
+        var file = dir.resolve("biobank.domain.yaml");
+        Files.writeString(file, "# why this domain looks the way it does\n"
+                + Files.readString(MINIMAL.resolve("biobank.domain.yaml")));
+        var refused = cli("format", file.toString());
+        assertEquals(1, refused.code());
+        assertTrue(refused.err().contains("why this domain looks the way it does"), refused.err());
+        assertTrue(Files.readString(file).startsWith("# why"), "nothing was written");
+
+        assertEquals(0, cli("format", file.toString(), "--force").code());
+        assertEquals(Files.readString(MINIMAL.resolve("biobank.domain.yaml")), Files.readString(file));
+    }
 }

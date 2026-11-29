@@ -152,10 +152,10 @@ Nothing is ever loaded from a CDN. Reasoning in `docs/ARCHITECTURE.md`.
 16. **Tests that write must copy the fixture to a temp directory first.** A suite that writes
     to `data/example` corrupts the repository's own data the first time one fails halfway.
 17. **Committed catalogs and domains stay in canonical form.** `ShippedDataTest` asserts that
-    each file is byte-identical to what `CatalogStore` or `DomainStore` would write. A file formatted any other way
-    is rewritten wholesale by the first edit, burying a one-line change in a thousand-line
-    diff -- which is exactly what happened the first time a bulk edit ran against a fixture a
-    script had generated. Fix a failure with
+    each file is byte-identical to what `CatalogStore` or `DomainStore` would write. A file
+    formatted any other way is rewritten wholesale by the first edit, burying a one-line
+    change in a thousand-line diff -- which is exactly what happened the first time a bulk
+    edit ran against a fixture a script had generated. Fix a failure with
     `./gradlew :model:run --args="format <file>"`, never by relaxing the test.
 18. **Every message key exists in every language.** `MessagesTest` enforces it. The English
     set once fell 34 keys behind the German one across three stages: lookups returned null,

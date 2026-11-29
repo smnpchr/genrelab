@@ -14,8 +14,8 @@ import java.util.List;
  * <p>Every definition, and the domain itself, has an optional {@code note}: the maintainer's
  * reasoning -- why a mode exists, what a placeholder label still needs. It used to live in
  * comments in a hand-written YAML file, where any program that wrote the file would have
- * dropped it. As a field it survives being edited in the browser, and is shown on the model
- * page, where a reader looking at the vocabulary can find it.
+ * dropped it. As a field it survives the file being written by the tool. A blank note is no
+ * note: an emptied text box and an absent field are the same value.
  */
 public record Domain(
         String id,
@@ -53,6 +53,7 @@ public record Domain(
 
     public Domain {
         label = label == null ? new Localized(null) : label;
+        note = Records.note(note);
         languages = Records.list(languages);
         entities = Records.list(entities);
         transferModes = Records.list(transferModes);
@@ -70,6 +71,7 @@ public record Domain(
 
         public EntityDef {
             label = label == null ? new Localized(null) : label;
+            note = Records.note(note);
             // A list, not a single value, because 1.x's DataEntity.parentReference was already a
             // List even though no instance used more than one. An entity with no parents is a
             // root and gets its own top-level diagram.
@@ -98,6 +100,7 @@ public record Domain(
             String note) {
         public TransferModeDef {
             label = label == null ? new Localized(null) : label;
+            note = Records.note(note);
         }
 
         public TransferModeDef(String id, Localized label, Direction direction, boolean origin) {
@@ -118,6 +121,7 @@ public record Domain(
 
         public EdgeTypeDef {
             label = label == null ? new Localized(null) : label;
+            note = Records.note(note);
         }
     }
 
@@ -144,6 +148,7 @@ public record Domain(
 
         public SystemDef {
             label = label == null ? new Localized(null) : label;
+            note = Records.note(note);
             defaultEdges = Records.map(defaultEdges);
         }
     }
@@ -167,6 +172,7 @@ public record Domain(
 
         public TagDef {
             label = label == null ? new Localized(null) : label;
+            note = Records.note(note);
         }
     }
 
@@ -178,6 +184,7 @@ public record Domain(
 
         public DocTypeDef {
             label = label == null ? new Localized(null) : label;
+            note = Records.note(note);
         }
     }
 }

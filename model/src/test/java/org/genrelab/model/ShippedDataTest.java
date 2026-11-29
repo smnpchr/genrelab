@@ -144,8 +144,8 @@ class ShippedDataTest {
                 var domain = DataDirectory.loadDomain(file);
                 assertEquals(DomainStore.toText(domain, file), text,
                         file + " is not canonical; run the format command on it");
-                assertFalse(text.lines().anyMatch(line -> line.stripLeading().startsWith("#")),
-                        file + " has a comment, which the next save would drop; make it a note");
+                assertEquals(List.of(), DomainStore.comments(text),
+                        file + " has comments, which the next save would drop; make them notes");
                 var copy = Files.createTempFile("domain", file.getFileName().toString());
                 try {
                     DomainStore.write(copy, domain, null);
