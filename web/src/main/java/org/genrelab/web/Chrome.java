@@ -140,6 +140,6 @@ public record Chrome(
                 model.validation().errors().size(),
                 null,
                 false,
-                model.revision());
+                model.dataRevision());
     }
 }

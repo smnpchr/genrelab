@@ -153,7 +153,7 @@ class ReloadTest {
                                 URI.create("http://127.0.0.1:" + editor.port() + page)).build(),
                         HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).body();
                 var forms = html.split("<form method=\"post\"", -1).length - 1;
-                var carried = html.split("name=\"revision\" value=\"" + AppModel.load(dir).revision() + "\"", -1).length - 1;
+                var carried = html.split("name=\"revision\" value=\"" + AppModel.load(dir).dataRevision() + "\"", -1).length - 1;
                 assertEquals(forms, carried, page);
                 org.junit.jupiter.api.Assertions.assertTrue(forms > 0, page);
             }

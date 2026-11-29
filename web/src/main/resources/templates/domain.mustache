@@ -6,40 +6,19 @@
     {{chrome.t.declaredInDomain}}
     <strong>{{itemCount}}</strong> {{chrome.t.documentedFor}}
     <span class="chip sys central">{{centralSystem.label}}</span>.
+    {{#chrome.writable}}<a class="button" href="{{editHref}}">{{chrome.t.editDomain}}</a>{{/chrome.writable}}
   </p>
+  {{#note}}<p class="defnote">{{note}}</p>{{/note}}
 
   <section>
-    <h2>{{chrome.t.entitiesHeading}}</h2>
+    <h2>{{chrome.t.entitiesHeading}}{{#chrome.writable}} <a class="newlink" href="{{newHrefs.entities}}">+ {{chrome.t.newDefinition}}</a>{{/chrome.writable}}</h2>
     <ul class="tree">
-      {{#entities}}
-      <li>
-        <a href="{{href}}">{{ref.label}}</a> <span class="count">{{itemCount}}</span>
-        <code class="itemid">{{ref.id}}</code>
-        {{#hasChildren}}
-        <ul>
-          {{#children}}
-          <li>
-            <a href="{{href}}">{{ref.label}}</a> <span class="count">{{itemCount}}</span>
-            <code class="itemid">{{ref.id}}</code>
-            {{#hasChildren}}
-            <ul>
-              {{#children}}
-              <li><a href="{{href}}">{{ref.label}}</a> <span class="count">{{itemCount}}</span>
-                  <code class="itemid">{{ref.id}}</code></li>
-              {{/children}}
-            </ul>
-            {{/hasChildren}}
-          </li>
-          {{/children}}
-        </ul>
-        {{/hasChildren}}
-      </li>
-      {{/entities}}
+      {{#entities}}{{>entitynode}}{{/entities}}
     </ul>
   </section>
 
   <section>
-    <h2>{{chrome.t.systemsHeading}}</h2>
+    <h2>{{chrome.t.systemsHeading}}{{#chrome.writable}} <a class="newlink" href="{{newHrefs.systems}}">+ {{chrome.t.newDefinition}}</a>{{/chrome.writable}}</h2>
     <table>
       <thead><tr><th>{{chrome.t.system}}</th><th>{{chrome.t.attributes}}</th><th>{{chrome.t.inbound}}</th><th>{{chrome.t.outbound}}</th></tr></thead>
       <tbody>
@@ -48,6 +27,8 @@
           <td>
             <a href="{{href}}"><span class="chip sys" style="--sys:{{ref.color}}">{{ref.label}}</span></a>
             {{#central}}<span class="badge">{{chrome.t.documentedSystem}}</span>{{/central}}
+            {{#chrome.writable}}<a class="editlink" href="{{editHref}}">{{chrome.t.edit}}</a>{{/chrome.writable}}
+            {{#note}}<p class="defnote">{{note}}</p>{{/note}}
           </td>
           <td>{{itemCount}}</td>
           <td>{{inbound}}</td>
@@ -60,35 +41,47 @@
 
   <div class="columns">
     <section>
-      <h2>{{chrome.t.tagsHeading}}</h2>
+      <h2>{{chrome.t.tagsHeading}}{{#chrome.writable}} <a class="newlink" href="{{newHrefs.tags}}">+ {{chrome.t.newDefinition}}</a>{{/chrome.writable}}</h2>
       <ul class="plain">
         {{#tags}}
         <li><a href="{{href}}">{{#ref.hasIcon}}{{ref.icon}} {{/ref.hasIcon}}{{ref.label}}</a>
-            <span class="count">{{count}}</span></li>
+            <span class="count">{{count}}</span>
+            {{#chrome.writable}}<a class="editlink" href="{{editHref}}">{{chrome.t.edit}}</a>{{/chrome.writable}}
+            {{#note}}<p class="defnote">{{note}}</p>{{/note}}</li>
         {{/tags}}
       </ul>
     </section>
 
     <section>
-      <h2>{{chrome.t.transferModesHeading}}</h2>
+      <h2>{{chrome.t.transferModesHeading}}{{#chrome.writable}} <a class="newlink" href="{{newHrefs.transferModes}}">+ {{chrome.t.newDefinition}}</a>{{/chrome.writable}}</h2>
       <ul class="plain">
         {{#transferModes}}
-        <li><a href="{{href}}">{{ref.label}}</a> <span class="count">{{count}}</span></li>
+        <li><a href="{{href}}">{{ref.label}}</a> <span class="count">{{count}}</span>
+            {{#chrome.writable}}<a class="editlink" href="{{editHref}}">{{chrome.t.edit}}</a>{{/chrome.writable}}
+            {{#note}}<p class="defnote">{{note}}</p>{{/note}}</li>
         {{/transferModes}}
       </ul>
     </section>
 
     <section>
-      <h2>{{chrome.t.edgeTypesHeading}}</h2>
+      <h2>{{chrome.t.edgeTypesHeading}}{{#chrome.writable}} <a class="newlink" href="{{newHrefs.edgeTypes}}">+ {{chrome.t.newDefinition}}</a>{{/chrome.writable}}</h2>
       <ul class="plain">
-        {{#edgeTypes}}<li>{{ref.label}} <span class="count">{{count}}</span></li>{{/edgeTypes}}
+        {{#edgeTypes}}
+        <li>{{ref.label}} <span class="count">{{count}}</span>
+            {{#chrome.writable}}<a class="editlink" href="{{editHref}}">{{chrome.t.edit}}</a>{{/chrome.writable}}
+            {{#note}}<p class="defnote">{{note}}</p>{{/note}}</li>
+        {{/edgeTypes}}
       </ul>
     </section>
 
     <section>
-      <h2>{{chrome.t.docTypesHeading}}</h2>
+      <h2>{{chrome.t.docTypesHeading}}{{#chrome.writable}} <a class="newlink" href="{{newHrefs.docTypes}}">+ {{chrome.t.newDefinition}}</a>{{/chrome.writable}}</h2>
       <ul class="plain">
-        {{#docTypes}}<li>{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</li>{{/docTypes}}
+        {{#docTypes}}
+        <li>{{#ref.hasIcon}}{{ref.icon}} {{/ref.hasIcon}}{{ref.label}} <span class="count">{{count}}</span>
+            {{#chrome.writable}}<a class="editlink" href="{{editHref}}">{{chrome.t.edit}}</a>{{/chrome.writable}}
+            {{#note}}<p class="defnote">{{note}}</p>{{/note}}</li>
+        {{/docTypes}}
       </ul>
     </section>
   </div>

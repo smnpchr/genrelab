@@ -1,20 +1,27 @@
 package org.genrelab.web;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.UnaryOperator;
 import org.genrelab.model.Catalog;
 import org.genrelab.model.CatalogStore;
+import org.genrelab.model.Domain;
+import org.genrelab.model.DomainStore;
 import org.genrelab.model.Finding;
 import org.genrelab.model.Validator;
 
 /**
- * The only path by which anything is written.
+ * The only path by which anything is written: the catalog, and the domain.
  *
  * <p>Every edit goes: apply to an in-memory copy, validate the <em>result</em>, and persist
- * only if it has no errors. So the catalog on disk is always loadable and always satisfies
+ * only if it has no errors. So the files on disk are always loadable and always satisfy
  * every rule -- there is no way to save a file that the validator would reject, and therefore
- * no way for the tool to produce data it cannot itself read back.
+ * no way for the tool to produce data it cannot itself read back. A domain edit is validated
+ * together with the catalog, because removing a tag or a system can break attributes that use
+ * it; the refusal then names them.
  *
  * <p>Warnings do not block. A half-translated attribute is normal while curating, and a tool
  * that refuses to save one is a tool nobody uses.
@@ -34,6 +41,12 @@ final class CatalogEditor {
 
         /** The file changed underneath us. Nothing was written. */
         record Conflict(String message) implements Outcome {}
+
+        /**
+         * Refused for a reason the person can act on, named by a {@link Messages} key -- a
+         * domain file that still has comments a write would drop. Nothing was written.
+         */
+        record Refused(String messageKey, String detail) implements Outcome {}
 
         /** The server is read-only. */
         record ReadOnly() implements Outcome {}
@@ -75,7 +88,7 @@ final class CatalogEditor {
             // server saved, or a file was edited by hand and reloaded. Applying the edit now
             // would replace what the reader never saw.
             if (expectedRevision != null && !expectedRevision.isBlank()
-                    && !expectedRevision.equals(current.revision())) {
+                    && !expectedRevision.equals(current.dataRevision())) {
                 return new Outcome.Conflict("the catalog changed since this page was loaded");
             }
             var proposed = edit.apply(current.catalog());
@@ -99,5 +112,62 @@ final class CatalogEditor {
             var note = git == null ? null : git.commit(reloaded.catalogFile(), summary);
             return new Outcome.Saved(reloaded, note);
         }
+    }
+
+    /**
+     * A domain edit: the same steps as a catalog edit, under the same lock, validated against
+     * the catalog as it stands, and written with {@link DomainStore}.
+     */
+    Outcome applyDomain(String summary, String expectedRevision, UnaryOperator<Domain> edit) {
+        if (!writable) {
+            return new Outcome.ReadOnly();
+        }
+
+        synchronized (writeLock) {
+            var current = model.get();
+            if (expectedRevision != null && !expectedRevision.isBlank()
+                    && !expectedRevision.equals(current.dataRevision())) {
+                return new Outcome.Conflict("the data changed since this page was loaded");
+            }
+
+            // A domain written before notes existed may keep its reasoning in comments, and any
+            // write drops them. Say so rather than lose them; the maintainer moves them into
+            // notes (or runs `format --force`) once.
+            if (!isJson(current.domainFile())) {
+                List<String> comments;
+                try {
+                    comments = DomainStore.comments(Files.readString(current.domainFile()));
+                } catch (IOException cause) {
+                    return new Outcome.Conflict("cannot read " + current.domainFile() + ": " + cause.getMessage());
+                }
+                if (!comments.isEmpty()) {
+                    return new Outcome.Refused("domainHasComments", String.join("\n", comments));
+                }
+            }
+
+            var proposed = edit.apply(current.domain());
+            var validation = Validator.validate(proposed, current.catalog());
+            if (!validation.isValid()) {
+                return new Outcome.Invalid(validation.errors());
+            }
+
+            try {
+                DomainStore.write(current.domainFile(), proposed, current.domainRevision());
+            } catch (CatalogStore.StaleWriteException conflict) {
+                return new Outcome.Conflict(conflict.getMessage());
+            } catch (DomainStore.UnwritableException unwritable) {
+                return new Outcome.Refused("domainUnwritable", unwritable.getMessage());
+            }
+
+            var reloaded = current.reload();
+            model.set(reloaded);
+
+            var note = git == null ? null : git.commit(reloaded.domainFile(), summary);
+            return new Outcome.Saved(reloaded, note);
+        }
+    }
+
+    private static boolean isJson(Path file) {
+        return file.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".json");
     }
 }

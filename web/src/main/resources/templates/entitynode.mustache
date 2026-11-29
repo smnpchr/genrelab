@@ -1,0 +1,11 @@
+<li>
+  <a href="{{href}}">{{ref.label}}</a> <span class="count">{{itemCount}}</span>
+  <code class="itemid">{{ref.id}}</code>
+  {{#chrome.writable}}<a class="editlink" href="{{editHref}}">{{chrome.t.edit}}</a>{{/chrome.writable}}
+  {{#note}}<p class="defnote">{{note}}</p>{{/note}}
+  {{#hasChildren}}
+  <ul>
+    {{#children}}{{>entitynode}}{{/children}}
+  </ul>
+  {{/hasChildren}}
+</li>

@@ -44,6 +44,35 @@ public final class Links {
         return "/findings" + query(List.<String[]>of(new String[] {"lang", lang}));
     }
 
+    /** The form for a definition: {@code /domain/systems/KIS/edit}. */
+    public static String domainEdit(org.genrelab.model.DomainEdit.Kind kind, String id, String lang) {
+        return "/domain/" + kind.key() + "/" + encode(id) + "/edit" + query(List.<String[]>of(new String[] {"lang", lang}));
+    }
+
+    /** The form for a new definition of a kind: {@code /domain/tags/new}. */
+    public static String domainNew(org.genrelab.model.DomainEdit.Kind kind, String lang) {
+        return "/domain/" + kind.key() + "/new" + query(List.<String[]>of(new String[] {"lang", lang}));
+    }
+
+    /** The form for the domain's own fields. */
+    public static String domainHeaderEdit(String lang) {
+        return "/domain/edit" + query(List.<String[]>of(new String[] {"lang", lang}));
+    }
+
+    /**
+     * Where a form posts: the definition ({@code /domain/systems/KIS}), the kind for a new one
+     * ({@code /domain/systems}), or {@code /domain} for the domain's own fields.
+     */
+    public static String domainSave(org.genrelab.model.DomainEdit.Kind kind, String id, String lang) {
+        var path = kind == null ? "/domain" : "/domain/" + kind.key() + (id == null ? "" : "/" + encode(id));
+        return path + query(List.<String[]>of(new String[] {"lang", lang}));
+    }
+
+    /** The message key heading a kind's section: {@code systemsHeading}. */
+    static String domainKindHeading(org.genrelab.model.DomainEdit.Kind kind) {
+        return kind.key() + "Heading";
+    }
+
     public static String domain(String lang) {
         return "/domain" + query(List.<String[]>of(new String[] {"lang", lang}));
     }

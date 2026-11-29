@@ -21,6 +21,7 @@ import org.genrelab.diagram.DiagramSpec;
 import org.genrelab.diagram.Diagrams;
 import org.genrelab.diagram.PlantUml;
 import org.genrelab.model.CatalogFilter;
+import org.genrelab.model.DomainEdit;
 import org.genrelab.model.Catalog;
 import org.genrelab.model.CatalogEdit;
 import org.genrelab.model.DataDirectory;
@@ -282,6 +283,11 @@ public final class Server implements AutoCloseable {
             return;
         }
 
+        if (path.startsWith("/domain/")) {
+            domainForm(exchange, params, snapshot, lang, path.substring("/domain/".length()));
+            return;
+        }
+
         if (path.equals("/items/new")) {
             respond(exchange, params, EditView.build(
                     snapshot, CatalogEdit.blank(""), true, lang, List.of()));
@@ -330,6 +336,11 @@ public final class Server implements AutoCloseable {
         var snapshot = model.get();
         var lang = snapshot.resolveLang(firstOf(form, params, "lang"));
         var t = Messages.forLang(lang);
+
+        if (path.equals("/domain") || path.startsWith("/domain/")) {
+            domainPost(exchange, params, form, snapshot, lang, t, path.substring("/domain".length()));
+            return;
+        }
 
         // Before the per-item branch: "/items/bulk" is an operation, not an attribute id.
         if (path.equals("/items/bulk")) {
@@ -466,6 +477,7 @@ public final class Server implements AutoCloseable {
                 send(exchange, 409, "text/plain; charset=utf-8",
                         t.get("conflict").getBytes(StandardCharsets.UTF_8));
             }
+            case CatalogEditor.Outcome.Refused refused -> refuse(exchange, t, refused);
             case CatalogEditor.Outcome.ReadOnly ignored ->
                 send(exchange, 403, "text/plain; charset=utf-8",
                         t.get("readOnly").getBytes(StandardCharsets.UTF_8));
@@ -555,6 +567,7 @@ public final class Server implements AutoCloseable {
                 send(exchange, 409, "text/plain; charset=utf-8",
                         t.get("conflict").getBytes(StandardCharsets.UTF_8));
             }
+            case CatalogEditor.Outcome.Refused refused -> refuse(exchange, t, refused);
             case CatalogEditor.Outcome.ReadOnly ignored ->
                 send(exchange, 403, "text/plain; charset=utf-8",
                         t.get("readOnly").getBytes(StandardCharsets.UTF_8));
@@ -616,6 +629,131 @@ public final class Server implements AutoCloseable {
         }
     }
 
+    // ---- the domain ----------------------------------------------------------------------
+
+    /**
+     * The forms: {@code edit} (the domain's own fields), {@code <kind>/new}, and
+     * {@code <kind>/<id>/edit}. Only on a writable server: a form nobody can save is a trap.
+     */
+    private void domainForm(HttpExchange exchange, Map<String, List<String>> params, AppModel snapshot, String lang,
+            String rest) throws IOException {
+        var t = Messages.forLang(lang);
+        if (!editor.isWritable()) {
+            send(exchange, 403, "text/plain; charset=utf-8", t.get("readOnly").getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        var parts = rest.split("/", -1);
+        if (parts.length == 1 && parts[0].equals("edit")) {
+            respond(exchange, params, decorate(DomainEditView.build(snapshot, null, null,
+                    DomainEditView.values(snapshot.domain()), List.of(), lang), null, true));
+            return;
+        }
+        var kind = DomainEdit.Kind.of(parts[0]);
+        if (kind != null && parts.length == 2 && parts[1].equals("new")) {
+            respond(exchange, params, decorate(DomainEditView.build(snapshot, kind, null,
+                    DomainEditView.blank(snapshot.domain(), kind), List.of(), lang), null, true));
+            return;
+        }
+        if (kind != null && parts.length == 3 && parts[2].equals("edit")) {
+            var id = URLDecoder.decode(parts[1], StandardCharsets.UTF_8);
+            var values = DomainEditView.values(snapshot.domain(), kind, id);
+            if (values != null) {
+                respond(exchange, params, decorate(DomainEditView.build(snapshot, kind, id, values, List.of(), lang),
+                        null, true));
+                return;
+            }
+        }
+        notFound(exchange, params, snapshot, lang, "/domain/" + rest);
+    }
+
+    /** Saves: {@code /domain}, {@code /domain/<kind>} (create), {@code /domain/<kind>/<id>}. */
+    private void domainPost(HttpExchange exchange, Map<String, List<String>> params, Map<String, List<String>> form,
+            AppModel snapshot, String lang, Map<String, String> t, String rest) throws IOException {
+        if (!editor.isWritable()) {
+            send(exchange, 403, "text/plain; charset=utf-8", t.get("readOnly").getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        var parts = rest.isEmpty() ? new String[0] : rest.substring(1).split("/", -1);
+        var values = DomainEditView.of(form);
+        var deleting = "delete".equals(first(form, "action"));
+
+        DomainEdit.Kind kind = null;
+        String id = null;
+        if (parts.length >= 1) {
+            kind = DomainEdit.Kind.of(parts[0]);
+            if (kind == null || parts.length > 2) {
+                notFound(exchange, params, snapshot, lang, "/domain" + rest);
+                return;
+            }
+            if (parts.length == 2) {
+                id = URLDecoder.decode(parts[1], StandardCharsets.UTF_8);
+                if (!DomainEdit.has(snapshot.domain(), kind, id)) {
+                    notFound(exchange, params, snapshot, lang, "/domain" + rest);
+                    return;
+                }
+            }
+        }
+        if (deleting && id == null) {
+            send(exchange, 400, "text/plain; charset=utf-8", "nothing to delete".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+
+        // Creating onto an id that exists would replace that definition; refuse it as D1,
+        // the rule it would break, rather than let the form overwrite what it never showed.
+        if (kind != null && id == null) {
+            var wanted = values.first("id").strip();
+            if (!wanted.isEmpty() && DomainEdit.has(snapshot.domain(), kind, wanted)) {
+                var clash = new org.genrelab.model.Finding("D1", org.genrelab.model.Severity.ERROR,
+                        kind.key() + "." + wanted, "a definition with id '%s' already exists".formatted(wanted));
+                respond(exchange, params, decorate(DomainEditView.build(snapshot, kind, null, values,
+                        List.of(clash), lang), t.get("invalid"), true, first(form, "revision")), 422);
+                return;
+            }
+            if (wanted.isEmpty()) {
+                var missing = new org.genrelab.model.Finding("D7", org.genrelab.model.Severity.ERROR,
+                        kind.key() + ".id", "an id is required");
+                respond(exchange, params, decorate(DomainEditView.build(snapshot, kind, null, values,
+                        List.of(missing), lang), t.get("invalid"), true, first(form, "revision")), 422);
+                return;
+            }
+        }
+
+        final var editKind = kind;
+        final var editId = id;
+        java.util.function.UnaryOperator<org.genrelab.model.Domain> edit = editKind == null
+                ? domain -> DomainEditView.parseHeader(domain, values)
+                : deleting
+                        ? domain -> DomainEdit.delete(domain, editKind, editId)
+                        : domain -> DomainEditView.parse(domain, editKind, editId, values);
+        var target = editKind == null ? "domain"
+                : editKind.key() + " " + (editId != null ? editId : values.first("id").strip());
+        var summary = (deleting ? "delete " : "save ") + target;
+
+        var outcome = editor.applyDomain(summary, first(form, "revision"), edit);
+        switch (outcome) {
+            case CatalogEditor.Outcome.Saved saved -> {
+                if (saved.note() != null) {
+                    System.err.printf("git: %s%n", saved.note());
+                }
+                redirect(exchange, Links.withParam(Links.domain(lang), "m", deleting ? "definitionDeleted" : "saved"));
+            }
+            case CatalogEditor.Outcome.Invalid invalid -> {
+                // Shown again with what was typed; a refused delete shows the stored values
+                // and what still uses the definition.
+                var shown = deleting ? DomainEditView.values(snapshot.domain(), editKind, editId) : values;
+                var page = DomainEditView.build(snapshot, editKind, editId, shown, invalid.errors(), lang);
+                respond(exchange, params, decorate(page, t.get("invalid"), true, first(form, "revision")), 422);
+            }
+            case CatalogEditor.Outcome.Conflict conflict -> {
+                System.err.printf("write conflict: %s%n", conflict.message());
+                send(exchange, 409, "text/plain; charset=utf-8", t.get("conflict").getBytes(StandardCharsets.UTF_8));
+            }
+            case CatalogEditor.Outcome.Refused refused -> refuse(exchange, t, refused);
+            case CatalogEditor.Outcome.ReadOnly ignored ->
+                send(exchange, 403, "text/plain; charset=utf-8", t.get("readOnly").getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
     private void notFound(
             HttpExchange exchange, Map<String, List<String>> params, AppModel snapshot, String lang, String what)
             throws IOException {
@@ -641,6 +779,14 @@ public final class Server implements AutoCloseable {
 
     private Page decorate(Page page, String notice, boolean writable) {
         return page.withChrome(page.chrome().withNotice(notice).withWritable(writable));
+    }
+
+    /** A refusal the person can act on: the reason in their language, the detail below it. */
+    private void refuse(HttpExchange exchange, Map<String, String> t, CatalogEditor.Outcome.Refused refused)
+            throws IOException {
+        System.err.printf("refused (%s): %s%n", refused.messageKey(), refused.detail());
+        var text = t.get(refused.messageKey()) + (refused.detail() == null ? "" : "\n\n" + refused.detail());
+        send(exchange, 409, "text/plain; charset=utf-8", text.getBytes(StandardCharsets.UTF_8));
     }
 
     /** A form shown again after a refused submit keeps the revision it was first built from. */

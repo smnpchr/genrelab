@@ -2,38 +2,53 @@ package org.genrelab.web;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.genrelab.model.Catalog;
 import org.genrelab.model.CatalogFilter;
 import org.genrelab.model.Domain;
+import org.genrelab.model.DomainEdit.Kind;
 
 /**
  * The vocabulary itself: which entities exist, which systems, which tags.
  *
  * <p>This view is the visible proof that the model is data. Everything on it comes from the
  * domain file, so a new concept appears here the moment it is declared.
+ *
+ * <p>It is also where the vocabulary is edited, on a writable server: each definition links
+ * to its form, each section to a form for a new one. Each definition's note -- the
+ * maintainer's reasoning -- is shown under it, because this is where someone wondering why a
+ * mode exists will look.
  */
 public final class DomainView {
 
     public record Content(
             Ref centralSystem,
+            /** The maintainer's note on the domain as a whole; null for none. */
+            String note,
+            /** The form for the domain's own fields. */
+            String editHref,
+            /** The form for a new definition, by kind key ({@code systems}). */
+            Map<String, String> newHrefs,
             List<EntityNode> entities,
             List<SystemRow> systems,
             List<Counted> tags,
             List<Counted> transferModes,
             List<Counted> edgeTypes,
-            List<Ref> docTypes,
+            List<Counted> docTypes,
             int itemCount) {}
 
     /** An entity and the entities nested under it. */
-    public record EntityNode(Ref ref, int itemCount, String href, List<EntityNode> children) {
+    public record EntityNode(Ref ref, int itemCount, String href, String note, String editHref,
+            List<EntityNode> children) {
         public boolean hasChildren() {
             return !children.isEmpty();
         }
     }
 
-    public record SystemRow(Ref ref, int inbound, int outbound, int itemCount, boolean central, String href) {}
+    public record SystemRow(Ref ref, int inbound, int outbound, int itemCount, boolean central, String href,
+            String note, String editHref) {}
 
-    public record Counted(Ref ref, int count, String href) {
+    public record Counted(Ref ref, int count, String href, String note, String editHref) {
         public boolean hasHref() {
             return href != null;
         }
@@ -55,14 +70,18 @@ public final class DomainView {
                                 .filter(i -> i.flows().stream().anyMatch(f -> f.system().equals(def.id())))
                                 .count(),
                         def.id().equals(model.domain().centralSystem()),
-                        Links.catalog(CatalogFilter.NONE.withSystem(def.id()), lang)))
+                        Links.catalog(CatalogFilter.NONE.withSystem(def.id()), lang),
+                        def.note(),
+                        Links.domainEdit(Kind.SYSTEMS, def.id(), lang)))
                 .toList();
 
         var tags = model.domain().tags().stream()
                 .map(def -> new Counted(
                         model.tag(def.id(), lang),
                         (int) items.stream().filter(i -> i.tags().contains(def.id())).count(),
-                        Links.catalog(CatalogFilter.NONE.toggleTag(def.id()), lang)))
+                        Links.catalog(CatalogFilter.NONE.toggleTag(def.id()), lang),
+                        def.note(),
+                        Links.domainEdit(Kind.TAGS, def.id(), lang)))
                 .toList();
 
         var modes = model.domain().transferModes().stream()
@@ -70,21 +89,37 @@ public final class DomainView {
                         model.transferMode(def.id(), lang),
                         (int) items.stream().filter(i -> i.flows().stream()
                                 .anyMatch(f -> f.mode().equals(def.id()))).count(),
-                        Links.catalog(CatalogFilter.NONE.withMode(def.id()), lang)))
+                        Links.catalog(CatalogFilter.NONE.withMode(def.id()), lang),
+                        def.note(),
+                        Links.domainEdit(Kind.TRANSFER_MODES, def.id(), lang)))
                 .toList();
 
         var edges = model.domain().edgeTypes().stream()
-                .map(def -> new Counted(model.edgeType(def.id(), lang), countEdgeUses(model, def), null))
+                .map(def -> new Counted(model.edgeType(def.id(), lang), countEdgeUses(model, def), null,
+                        def.note(), Links.domainEdit(Kind.EDGE_TYPES, def.id(), lang)))
                 .toList();
+
+        var newHrefs = new java.util.LinkedHashMap<String, String>();
+        for (var kind : Kind.values()) {
+            newHrefs.put(kind.key(), Links.domainNew(kind, lang));
+        }
 
         var content = new Content(
                 model.system(model.domain().centralSystem(), lang),
+                model.domain().note(),
+                Links.domainHeaderEdit(lang),
+                newHrefs,
                 roots,
                 systems,
                 tags,
                 modes,
                 edges,
-                model.docTypesInOrder().stream().map(d -> model.docType(d.id(), lang)).toList(),
+                model.docTypesInOrder().stream()
+                        .map(d -> new Counted(model.docType(d.id(), lang),
+                                (int) items.stream().flatMap(i -> i.documentation().stream())
+                                        .filter(doc -> d.id().equals(doc.type())).count(),
+                                null, d.note(), Links.domainEdit(Kind.DOC_TYPES, d.id(), lang)))
+                        .toList(),
                 items.size());
 
         var title = ("de".equals(model.resolveLang(lang)) ? "Modell" : "Model")
@@ -98,10 +133,13 @@ public final class DomainView {
             children.add(node(model, child, lang));
         }
         var count = (int) model.catalog().items().stream().filter(i -> i.entities().contains(id)).count();
+        var def = model.index().entities().get(id);
         return new EntityNode(
                 model.entity(id, lang),
                 count,
                 Links.catalog(CatalogFilter.NONE.withEntity(id), lang),
+                def == null ? null : def.note(),
+                Links.domainEdit(Kind.ENTITIES, id, lang),
                 List.copyOf(children));
     }
 

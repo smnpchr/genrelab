@@ -56,7 +56,7 @@ public final class FindingsView {
         return new Page("findings", title, Chrome.of(model, resolved, "findings"), content);
     }
 
-    private static List<Row> rows(AppModel model, List<Finding> findings, String lang) {
+    static List<Row> rows(AppModel model, List<Finding> findings, String lang) {
         var items = model.catalog().items();
         return findings.stream()
                 // By item position as a number, or items[10] sorts before items[9].
