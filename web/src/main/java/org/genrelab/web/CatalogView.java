@@ -23,6 +23,8 @@ import org.genrelab.model.Flows;
 public final class CatalogView {
 
     public record Content(
+            /** Web view or diagram view of the Attributes tab; the diagrams keep the filter. */
+            List<Chrome.NavItem> views,
             String query,
             List<Facet> facets,
             /** Every matching attribute once, alphabetically: the API's view, and the counts'. */
@@ -173,6 +175,8 @@ public final class CatalogView {
         var summaries = matching.stream().map(item -> summarise(model, item, lang)).toList();
 
         var content = new Content(
+                Chrome.views(Messages.forLang(model.resolveLang(lang)), Links.catalog(filter, lang),
+                        toDiagrams(model, filter, lang).href(), false),
                 filter.text() == null ? "" : filter.text(),
                 Facets.build(model, filter, lang, f -> Links.catalog(f, lang)),
                 summaries,
@@ -257,6 +261,21 @@ public final class CatalogView {
         for (var child : model.index().children().getOrDefault(entity, List.of())) {
             walk(model, child, List.copyOf(below), order, paths, seen);
         }
+    }
+
+    /**
+     * The list's filter as the diagram page can show it. That page's sidebar offers the search
+     * box and tags only, so those carry over as they are; the rest is translated into what the
+     * diagrams do have, rather than narrowing every tree by a filter nothing on screen shows.
+     * An entity becomes its root's tree, and a system (narrowed by its mode) becomes a system
+     * marked on the trees.
+     */
+    static DiagramQuery toDiagrams(AppModel model, CatalogFilter filter, String lang) {
+        var shown = new CatalogFilter(filter.text(), null, filter.tags(), null, null);
+        var roots = filter.entity() == null ? List.<String>of() : DiagramView.roots(model, List.of(filter.entity()));
+        var systems = filter.system() == null ? List.<String>of() : List.of(filter.system());
+        var modes = filter.system() == null || filter.mode() == null ? List.<String>of() : List.of(filter.mode());
+        return new DiagramQuery(org.genrelab.diagram.DiagramKind.WBS, roots, shown, systems, modes, lang);
     }
 
     private static Summary summarise(AppModel model, Catalog.Item item, String lang) {

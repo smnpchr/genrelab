@@ -1,0 +1,32 @@
+  <aside class="filters" id="filters">
+    <section class="facet">
+      <h2>{{chrome.t.systemsHeading}}</h2>
+      <ul>
+        {{#systems}}
+        <li>
+          <a href="{{href}}" class="toggle {{#selected}}selected{{/selected}}" aria-pressed="{{#selected}}true{{/selected}}{{^selected}}false{{/selected}}">
+            <span class="check" aria-hidden="true"></span>
+            <span class="swatch" style="--sys:{{system.color}}" aria-hidden="true"></span>
+            <span class="name">{{system.label}}{{#central}} <span class="badge">{{chrome.t.documentedSystem}}</span>{{/central}}</span>
+            <span class="count">{{count}}</span>
+          </a>
+        </li>
+        {{/systems}}
+      </ul>
+      {{#chosen}}<a class="clear" href="{{clearHref}}">{{chrome.t.clearSystems}}</a>{{/chosen}}
+    </section>
+
+    <section class="facet">
+      <h2>{{chrome.t.transferModesHeading}}</h2>
+      <ul>
+        {{#modes}}
+        <li>
+          <a href="{{href}}" class="toggle {{#current}}selected{{/current}}" aria-pressed="{{#current}}true{{/current}}{{^current}}false{{/current}}">
+            <span class="check" aria-hidden="true"></span>
+            <span class="name">{{label}}</span>
+          </a>
+        </li>
+        {{/modes}}
+      </ul>
+    </section>
+  </aside>

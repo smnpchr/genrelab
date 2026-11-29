@@ -1,0 +1,9 @@
+<details class="flowmode"{{#open}} open{{/open}}>
+  <summary>{{#origin}}<span class="originmark" title="{{chrome.t.originHere}}"><span aria-hidden="true">&#9679;</span><span class="hidden-text">{{chrome.t.originHere}}:</span></span> {{/origin}}{{mode.label}} <span class="count">{{count}}</span></summary>
+  {{#entities}}
+  <div class="flowentity">
+    <span class="entityname">{{entity.label}}</span> <span class="count">{{count}}</span>
+    <ul class="flowitems">{{#items}}<li><a href="{{href}}">{{label}}</a></li>{{/items}}</ul>
+  </div>
+  {{/entities}}
+</details>

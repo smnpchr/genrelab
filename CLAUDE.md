@@ -58,13 +58,15 @@ diagram/               PlantUML generation and rendering
 web/                   the read-only UI and JSON API
   Server.java          routing on the JDK's own HTTP server
   Renderer.java        one Page rendered as HTML (Mustache) or JSON
-  CatalogView.java     browse: facets + attributes grouped by entity, each flow drawn as a fork
+  CatalogView.java     the Attributes tab's web view and home page: facets + attributes
+                       grouped by entity, each flow drawn as a fork
   ItemView.java        one attribute: documentation and data flow
   DomainView.java      the vocabulary itself
-  DiagramView.java     attribute diagrams, the home page: every root entity, systems marked
+  DiagramView.java     the Attributes tab's diagram view: every root entity, systems marked
   DiagramQuery.java    that page's state as one value; each link is it with one thing changed
-  FlowView.java        the data-flow page: picked systems only, its own sidebar
-  FlowQuery.java       that page's state
+  FlowWebView.java     the Data flow tab's web view: every system as HTML, none cut off
+  FlowView.java        its diagram view: picked systems only; owns the tab's shared sidebar
+  FlowQuery.java       that tab's state, both views; switching keeps it
   Facets.java          the filter sidebar, shared by list and diagram
   FindingsView.java    every validation error, linked to its attribute; the banner leads here.
                        Warnings stay out of the UI: `validate` and `./gradlew check` report them

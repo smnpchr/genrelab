@@ -30,12 +30,12 @@ public final class Links {
         return "/items/" + encode(id) + "/edit" + query(List.<String[]>of(new String[] {"lang", lang}));
     }
 
-    /** The attribute diagrams, which are also the home page. */
+    /** The attribute diagrams: the Attributes tab's diagram view. */
     public static String diagrams(String lang) {
         return DiagramQuery.initial(lang).href();
     }
 
-    /** The data-flow page with nothing picked yet. */
+    /** The data-flow tab's web view with nothing picked yet: every system. */
     public static String flow(String lang) {
         return FlowQuery.initial(lang).href();
     }

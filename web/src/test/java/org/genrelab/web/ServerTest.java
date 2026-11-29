@@ -48,11 +48,11 @@ class ServerTest {
     }
 
     @Test
-    @DisplayName("the root redirects to the attribute diagrams, the home page")
+    @DisplayName("the root redirects to the Attributes tab's web view, the home page")
     void rootRedirects() throws Exception {
         var response = get("/");
         assertEquals(302, response.statusCode());
-        assertTrue(response.headers().firstValue("Location").orElseThrow().startsWith("/diagrams"));
+        assertTrue(response.headers().firstValue("Location").orElseThrow().startsWith("/catalog"));
     }
 
     @Test

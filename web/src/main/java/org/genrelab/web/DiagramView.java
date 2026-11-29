@@ -12,7 +12,8 @@ import org.genrelab.model.Catalog;
 import org.genrelab.model.Flows;
 
 /**
- * The attribute diagrams, and the application's home page.
+ * The Attributes tab's diagram view; the list ({@link CatalogView}) is its web view and the
+ * home page.
  *
  * <p>Every root entity's tree on one page, as 1.x's landing page had it, rather than one
  * entity per tab: comparing entities is most of what the picture is for. The reader can
@@ -34,6 +35,8 @@ public final class DiagramView {
     private static final Set<String> FACETS = Set.of("tag");
 
     public record Content(
+            /** Web view or diagram view of the Attributes tab; the list keeps the filter. */
+            List<Chrome.NavItem> views,
             List<Chrome.NavItem> kinds,
             /** Root entities to draw; none selected means all are drawn. */
             List<Chrome.NavItem> entities,
@@ -127,6 +130,7 @@ public final class DiagramView {
         }
 
         var content = new Content(
+                Chrome.views(t, Links.catalog(q.filter(), lang), q.href(), true),
                 kinds(q, t),
                 roots.stream()
                         .map(id -> new Chrome.NavItem(

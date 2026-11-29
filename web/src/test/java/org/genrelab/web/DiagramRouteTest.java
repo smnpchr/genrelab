@@ -231,17 +231,17 @@ class DiagramRouteTest {
     }
 
     @Test
-    @DisplayName("an old flow link on the diagram page lands on the flow page")
+    @DisplayName("an old flow link on the diagram page lands on the flow diagram")
     void oldFlowLinkRedirects() throws Exception {
         var response = get("/diagrams?kind=flow&sys=KIS");
         assertEquals(302, response.statusCode());
-        assertTrue(response.headers().firstValue("Location").orElseThrow().startsWith("/flow?sys=KIS"));
+        assertTrue(response.headers().firstValue("Location").orElseThrow().startsWith("/flow/diagram?sys=KIS"));
     }
 
     @Test
-    @DisplayName("the flow page draws nothing until a system is picked, and says so")
+    @DisplayName("the flow diagram draws nothing until a system is picked, and says so")
     void flowAsksFirst() throws Exception {
-        var content = content("/flow");
+        var content = content("/flow/diagram");
         assertFalse(content.get("chosen").asBoolean());
         assertEquals("", content.get("svg").asText());
         assertFalse(content.get("message").asText().isBlank());
@@ -250,7 +250,7 @@ class DiagramRouteTest {
     @Test
     @DisplayName("the flow page draws exactly the systems picked")
     void flowDrawsPickedSystems() throws Exception {
-        var content = content("/flow?sys=KIS&sys=LIS");
+        var content = content("/flow/diagram?sys=KIS&sys=LIS");
         assertTrue(content.get("svg").asText().startsWith("<svg"));
         var source = content.get("source").asText();
         assertTrue(source.contains("as SYS_KIS "));
@@ -259,9 +259,14 @@ class DiagramRouteTest {
     }
 
     @Test
-    @DisplayName("the flow page offers systems and modes only, the documented system first")
+    @DisplayName("both flow views offer systems and modes only, the documented system first")
     void flowSidebar() throws Exception {
-        var content = content("/flow");
+        for (var page : List.of("/flow", "/flow/diagram")) {
+            flowSidebar(content(page));
+        }
+    }
+
+    private static void flowSidebar(com.fasterxml.jackson.databind.JsonNode content) {
         assertFalse(content.has("facets"), "entity and tag filters do not apply to the flow");
         var offered = new ArrayList<String>();
         content.get("systems").forEach(c -> offered.add(c.get("system").get("id").asText()));
@@ -275,7 +280,7 @@ class DiagramRouteTest {
     @Test
     @DisplayName("transfer modes can be picked together, and each link toggles only its own")
     void modesCombine() throws Exception {
-        for (var page : List.of("/flow?sys=KIS", "/diagrams?entity=ENCOUNTER&sys=KIS")) {
+        for (var page : List.of("/flow?sys=KIS", "/flow/diagram?sys=KIS", "/diagrams?entity=ENCOUNTER&sys=KIS")) {
             var content = content(page + "&tm=IN&tm=MANUAL_IN");
             var picked = new ArrayList<String>();
             String inHref = null;
@@ -302,7 +307,7 @@ class DiagramRouteTest {
     @Test
     @DisplayName("the flow export draws the same selection as the page")
     void flowExport() throws Exception {
-        var page = content("/flow?sys=DIZ&tm=OUT");
+        var page = content("/flow/diagram?sys=DIZ&tm=OUT");
         var exported = get(page.get("pumlHref").asText()).body();
         assertEquals(page.get("source").asText(), exported);
     }
@@ -387,5 +392,188 @@ class DiagramRouteTest {
             }
         }
         throw new AssertionError(id + " not offered");
+    }
+
+    // ---- the data flow's web view -------------------------------------------------------
+
+    private static List<String> systemIds(com.fasterxml.jackson.databind.JsonNode nodes) {
+        var out = new ArrayList<String>();
+        nodes.forEach(n -> out.add(n.get("system").get("id").asText()));
+        return out;
+    }
+
+    @Test
+    @DisplayName("the flow web view shows every system at once, each on the side its flows take")
+    void flowWebShowsEverySystem() throws Exception {
+        var content = content("/flow");
+        assertFalse(content.get("empty").asBoolean());
+        var in = systemIds(content.get("inbound"));
+        var out = systemIds(content.get("outbound"));
+        assertTrue(in.containsAll(List.of("KIS", "LIS", "PATHOLOGY_SYSTEM", "TUMOR_REGISTRY",
+                "CONSENT_MANAGER", "PSEUDONYM_SERVICE")), in.toString());
+        assertTrue(out.containsAll(List.of("DIZ", "FDPG", "PSEUDONYM_SERVICE", "TUMOR_REGISTRY")), out.toString());
+        assertFalse(in.contains("DIZ"), "DIZ only receives");
+        assertFalse(in.contains("BIOBANK_LIMS") || out.contains("BIOBANK_LIMS"), "the documented system is the hub");
+        assertEquals(List.of("MANUAL_IN", "DERIVED"), refIds(content.get("hub").get("origins"), "mode"));
+    }
+
+    /** The ids of a nested reference in each element, e.g. each mode group's mode. */
+    private static List<String> refIds(com.fasterxml.jackson.databind.JsonNode array, String field) {
+        var out = new ArrayList<String>();
+        array.forEach(node -> out.add(node.get(field).get("id").asText()));
+        return out;
+    }
+
+    @Test
+    @DisplayName("the flow web view accounts for every flow in the catalog, none cut off")
+    void flowWebAccountsForEveryFlow() throws Exception {
+        // Independently from the catalog: system -> mode -> distinct attributes.
+        var expected = new java.util.TreeMap<String, Integer>();
+        var model = AppModel.load(ViewTest.DATA.resolve("example"));
+        for (var system : model.domain().systems()) {
+            for (var mode : model.domain().transferModes()) {
+                var n = (int) model.catalog().items().stream()
+                        .filter(i -> i.flows().stream().anyMatch(
+                                f -> f.system().equals(system.id()) && f.mode().equals(mode.id())))
+                        .count();
+                if (n > 0) {
+                    expected.put(system.id() + "/" + mode.id(), n);
+                }
+            }
+        }
+
+        var content = content("/flow");
+        var shown = new java.util.TreeMap<String, Integer>();
+        var hubId = content.get("hub").get("system").get("id").asText();
+        content.get("hub").get("origins").forEach(g -> shown.merge(hubId + "/" + g.get("mode").get("id").asText(),
+                listed(g), Integer::sum));
+        for (var side : List.of("inbound", "outbound")) {
+            content.get(side).forEach(node -> {
+                var system = node.get("system").get("id").asText();
+                node.get("modes").forEach(g -> shown.merge(system + "/" + g.get("mode").get("id").asText(),
+                        listed(g), Integer::sum));
+            });
+        }
+        assertEquals(expected, shown);
+    }
+
+    /** Distinct attributes a mode group lists, checked against the count it states. */
+    private static int listed(com.fasterxml.jackson.databind.JsonNode group) {
+        var items = new java.util.HashSet<String>();
+        group.get("entities").forEach(e -> e.get("items").forEach(i -> items.add(i.get("id").asText())));
+        assertEquals(group.get("count").asInt(), items.size(), group.get("mode").toString());
+        return items.size();
+    }
+
+    @Test
+    @DisplayName("the flow web view narrows to the systems and modes ticked, and opens them")
+    void flowWebFollowsSelection() throws Exception {
+        var kis = content("/flow?sys=KIS");
+        assertEquals(List.of("KIS"), systemIds(kis.get("inbound")));
+        assertEquals(0, kis.get("outbound").size());
+        assertEquals(0, kis.get("hub").get("origins").size(), "the LIMS was not ticked");
+        kis.get("inbound").get(0).get("modes").forEach(g -> assertTrue(g.get("open").asBoolean()));
+
+        var typed = content("/flow?sys=KIS&tm=MANUAL_IN").get("inbound").get(0);
+        assertEquals(List.of("MANUAL_IN"), refIds(typed.get("modes"), "mode"));
+        assertFalse(typed.get("transfers").asBoolean(), "typed in, not transferred: a dashed wire");
+
+        assertTrue(content("/flow?sys=DIZ&tm=IN").get("empty").asBoolean());
+    }
+
+    @Test
+    @DisplayName("each tab switches between web and diagram, keeping what both views can show")
+    void viewSwitchKeepsChoices() throws Exception {
+        var web = content("/flow?sys=KIS&tm=IN").get("views");
+        assertTrue(web.get(0).get("current").asBoolean());
+        var toDiagram = web.get(1).get("href").asText();
+        assertTrue(toDiagram.startsWith("/flow/diagram?sys=KIS&tm=IN"), toDiagram);
+        var back = content(toDiagram).get("views").get(0).get("href").asText();
+        assertTrue(back.startsWith("/flow?sys=KIS&tm=IN"), back);
+
+        // The diagram page's sidebar shows search and tags only. Everything else the list was
+        // filtered by turns into something the diagrams show -- never a hidden filter.
+        var list = content("/catalog?entity=SPECIMEN&system=KIS&mode=IN&q=zeit&tag=MDAT").get("views");
+        var toDiagrams = list.get(1).get("href").asText();
+        assertTrue(toDiagrams.startsWith("/diagrams"), toDiagrams);
+        for (var hidden : List.of("fentity=", "system=", "mode=")) {
+            assertFalse(toDiagrams.contains(hidden), hidden + " would narrow the trees unseen: " + toDiagrams);
+        }
+        for (var shown : List.of("entity=", "sys=KIS", "tm=IN", "q=zeit", "tag=MDAT")) {
+            assertTrue(toDiagrams.contains(shown), shown + " missing: " + toDiagrams);
+        }
+        var diagrams = content(toDiagrams);
+        var trees = new ArrayList<String>();
+        diagrams.get("entities").forEach(e -> {
+            if (e.get("current").asBoolean()) {
+                trees.add(e.get("id").asText());
+            }
+        });
+        assertEquals(DiagramView.roots(AppModel.load(ViewTest.DATA.resolve("example")), List.of("SPECIMEN")),
+                trees, "the specimen's tree is the one drawn");
+        assertTrue(diagrams.get("marking").asBoolean(), "KIS is marked");
+
+        var toList = diagrams.get("views").get(0).get("href").asText();
+        assertTrue(toList.startsWith("/catalog") && toList.contains("q=zeit") && toList.contains("tag=MDAT"), toList);
+
+        var home = JSON.readTree(get("/diagrams?format=json").body()).get("chrome").get("homeHref").asText();
+        assertTrue(home.startsWith("/catalog"), "the brand link leads home: " + home);
+    }
+
+    @Test
+    @DisplayName("a flow naming none of its attribute's entities is still listed, under no entity")
+    void flowWebListsUnassigned(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        try (var files = java.nio.file.Files.list(ViewTest.DATA.resolve("example"))) {
+            for (var file : files.toList()) {
+                java.nio.file.Files.copy(file, dir.resolve(file.getFileName()));
+            }
+        }
+        // PAT_GENDER is a Person attribute; scope its KIS flow to Specimen (a C5 error).
+        var catalogFile = dir.resolve("mii.catalog.json");
+        var tree = JSON.readTree(catalogFile.toFile());
+        for (var item : tree.get("items")) {
+            if ("PAT_GENDER".equals(item.get("id").asText())) {
+                for (var flow : item.get("flows")) {
+                    if ("KIS".equals(flow.get("system").asText())) {
+                        ((com.fasterxml.jackson.databind.node.ObjectNode) flow).putArray("entities").add("SPECIMEN");
+                    }
+                }
+            }
+        }
+        JSON.writeValue(catalogFile.toFile(), tree);
+
+        var content = JSON.valueToTree(FlowWebView.build(AppModel.load(dir), new FlowQuery(
+                List.of("KIS"), List.of("IN"), "de")).content());
+        var groups = content.get("inbound").get(0).get("modes").get(0).get("entities");
+        var last = groups.get(groups.size() - 1);
+        assertEquals("", last.get("entity").get("id").asText(), "the unassigned group comes last");
+        assertEquals(List.of("PAT_GENDER"), ids(last.get("items"), "id"));
+        assertEquals(1, last.get("count").asInt(), "counts are in the JSON");
+        listed(content.get("inbound").get(0).get("modes").get(0));
+    }
+
+    @Test
+    @DisplayName("the main navigation has two tabs with views, and both views light their tab")
+    void navigationTabs() throws Exception {
+        for (var page : List.of("/catalog", "/diagrams", "/flow", "/flow/diagram")) {
+            var nav = JSON.readTree(get(page + "?format=json").body()).get("chrome").get("nav");
+            assertEquals(List.of("attributes", "flow", "domain"), ids(nav, "id"));
+            var current = new ArrayList<String>();
+            nav.forEach(n -> {
+                if (n.get("current").asBoolean()) {
+                    current.add(n.get("id").asText());
+                }
+            });
+            assertEquals(List.of(page.startsWith("/flow") ? "flow" : "attributes"), current, page);
+        }
+    }
+
+    @Test
+    @DisplayName("the flow web view renders as HTML with every attribute linked")
+    void flowWebHtml() throws Exception {
+        var html = get("/flow?sys=KIS").body();
+        assertTrue(html.contains("class=\"flowweb"));
+        assertTrue(html.contains("<details class=\"flowmode\" open>"));
+        assertTrue(html.contains("href=\"/items/PAT_GENDER?lang"));
     }
 }

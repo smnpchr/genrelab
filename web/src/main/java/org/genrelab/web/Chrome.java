@@ -50,25 +50,47 @@ public record Chrome(
     /** A top-level destination, and whether it is the page being shown. */
     public record NavItem(String id, String label, String href, boolean current) {}
 
-    /** Top-level sections and the message key naming each. */
+    /**
+     * Top-level tabs and the message key naming each. Attributes and data flow each have a
+     * web view and a diagram view, switched inside the tab rather than offered as four tabs.
+     */
     private static final java.util.Map<String, String> NAV_LABELS = java.util.Map.of(
-            "diagrams", "navAttributes",
+            "attributes", "navAttributes",
             "flow", "navFlow",
-            "catalog", "navList",
             "domain", "navModel");
+
+    /** The tab a page belongs to: both views of a tab light it up. */
+    static String tabOf(String section) {
+        if (section == null) {
+            return null;
+        }
+        return switch (section) {
+            case "catalog", "diagrams", "attributes" -> "attributes";
+            case "flow", "flowDiagram" -> "flow";
+            default -> section;
+        };
+    }
 
     /** The entry page of a section, in a language; the home page for anything else. */
     static String sectionHref(String section, String lang) {
         if (section == null) {
-            return Links.diagrams(lang);
+            return Links.catalog(CatalogFilter.NONE, lang);
         }
         return switch (section) {
             case "flow" -> Links.flow(lang);
-            case "catalog" -> Links.catalog(CatalogFilter.NONE, lang);
+            case "flowDiagram" -> FlowQuery.initial(lang).asDiagram(true).href();
+            case "diagrams" -> Links.diagrams(lang);
             case "domain" -> Links.domain(lang);
             case "findings" -> Links.findings(lang);
-            default -> Links.diagrams(lang);
+            default -> Links.catalog(CatalogFilter.NONE, lang);
         };
+    }
+
+    /** A tab's switch between its web view and its diagram view. */
+    static List<NavItem> views(java.util.Map<String, String> t, String webHref, String diagramHref, boolean diagram) {
+        return List.of(
+                new NavItem("web", t.get("viewWeb"), webHref, !diagram),
+                new NavItem("diagram", t.get("viewDiagram"), diagramHref, diagram));
     }
 
     public static Chrome of(AppModel model, String lang, String current) {
@@ -86,8 +108,9 @@ public record Chrome(
                         code.equals(resolved)))
                 .toList();
 
-        var nav = java.util.stream.Stream.of("diagrams", "flow", "catalog", "domain")
-                .map(id -> new NavItem(id, t.get(NAV_LABELS.get(id)), sectionHref(id, resolved), id.equals(current)))
+        var tab = tabOf(current);
+        var nav = java.util.stream.Stream.of("attributes", "flow", "domain")
+                .map(id -> new NavItem(id, t.get(NAV_LABELS.get(id)), sectionHref(id, resolved), id.equals(tab)))
                 .toList();
 
         var central = model.system(model.domain().centralSystem(), resolved);
@@ -95,7 +118,7 @@ public record Chrome(
         return new Chrome(
                 resolved,
                 languages,
-                Links.diagrams(resolved),
+                Links.catalog(CatalogFilter.NONE, resolved),
                 Ref.of(model.domain().id(), model.text(model.domain().label(), resolved, model.domain().id())),
                 central,
                 nav,

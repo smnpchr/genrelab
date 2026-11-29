@@ -133,7 +133,11 @@ footer { padding-bottom: 3.75rem; }
 }
 .facet li a:hover { background: var(--surface); text-decoration: none; }
 .facet li a.selected { background: var(--accent-soft); font-weight: 600; }
-.facet .name { flex: 1; }
+/* min-width: 0, or one long name ("Pseudonymisierungsdienst") props its row open and pushes
+   the count out of the sidebar. */
+.facet .name { flex: 1; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.facet .count { flex: none; }
+.facet .badge { hyphens: manual; white-space: nowrap; }
 .facet .count, .count { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
 
 .resultcount { color: var(--muted); margin: 0 0 .75rem; }
@@ -451,4 +455,110 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
   .fork.has-in .fork-hub { margin-left: .6rem; }
   .fork.has-out .fork-hub { margin-right: .6rem; }
   .fork.has-in .fork-hub::before, .fork.has-out .fork-hub::after { width: .6rem; }
+}
+
+/* ---- a tab's two views ------------------------------------------------------------ */
+
+.viewswitch {
+  display: inline-flex; margin: 0 0 1rem; border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; font-size: .85rem;
+}
+.viewswitch a { padding: .25rem .8rem; color: var(--muted); }
+.viewswitch a + a { border-left: 1px solid var(--border); }
+.viewswitch a.current { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+.viewswitch a:hover { text-decoration: none; color: var(--text); }
+
+/* ---- the data flow as a web page -----------------------------------------------------
+   The list's fork, one level up: source systems on the left, targets on the right, the
+   documented system between them. Every flow runs through the middle, so straight wires
+   and one bar per side are all the drawing there is -- no script, no layout engine.
+
+   A system opens to its attributes and grows downwards, so the wires are fixed to each
+   system's header, not its middle: --wire-y is the header's centre measured from the top
+   of its row (row padding + box border + box padding + half the header). */
+
+.flowweb {
+  --wire: #868e96;
+  --row-pad: .35rem;
+  --head-h: 1.8rem;
+  --wire-y: calc(var(--row-pad) + 1px + .45rem + var(--head-h) / 2);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem) minmax(0, 1fr);
+  align-items: start; font-size: .85rem;
+}
+.flowweb ul.flowweb-in, .flowweb ul.flowweb-out { list-style: none; margin: 0; padding: 0; }
+.flowweb-in > li, .flowweb-out > li {
+  position: relative; display: flex; align-items: flex-start; padding: var(--row-pad) 0;
+}
+.sysnode {
+  flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); padding: .45rem .6rem;
+}
+.sysnode-head {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  height: var(--head-h);
+}
+.sysnode-head .chip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+.flowweb .wire { position: relative; flex: none; width: 4.75rem; align-self: stretch; }
+.flowweb .wire::before {
+  content: ""; position: absolute; left: 0; right: 0;
+  top: calc(var(--wire-y) - var(--row-pad)); border-top: 1.5px solid var(--wire);
+}
+.flowweb li.untransferred .wire::before { border-top-style: dashed; }
+/* The interface sits on its wire, wrapping to two lines rather than widening the column. */
+.flowweb .via {
+  position: absolute; left: .3rem; right: .3rem; top: calc(var(--wire-y) - var(--row-pad));
+  transform: translateY(-50%); background: var(--bg); color: var(--muted);
+  font-size: .68rem; line-height: 1.2; text-align: center;
+}
+.flowweb .via > span { display: block; }
+
+/* The bar joining a side's wires, from the first header to the last. */
+.flowweb-in > li::after, .flowweb-out > li::after {
+  content: ""; position: absolute; top: 0; bottom: 0; border-left: 1.5px solid var(--wire);
+}
+.flowweb-in > li::after { right: 0; }
+.flowweb-out > li::after { left: 0; }
+.flowweb-in > li:first-child::after, .flowweb-out > li:first-child::after { top: var(--wire-y); }
+.flowweb-in > li:last-child::after, .flowweb-out > li:last-child::after { bottom: auto; height: var(--wire-y); }
+.flowweb-in > li:only-child::after, .flowweb-out > li:only-child::after { display: none; }
+
+/* The hub lines up with the first row, so the stubs meet the bars at the first header. */
+.flowweb-hub { position: relative; padding: var(--row-pad) 0; }
+.flowweb.has-in .flowweb-hub { margin-left: 1rem; }
+.flowweb.has-out .flowweb-hub { margin-right: 1rem; }
+.flowweb.has-in .flowweb-hub::before, .flowweb.has-out .flowweb-hub::after {
+  content: ""; position: absolute; top: var(--wire-y); width: 1rem; border-top: 1.5px solid var(--wire);
+}
+.flowweb.has-in .flowweb-hub::before { right: 100%; }
+.flowweb.has-out .flowweb-hub::after { left: 100%; }
+/* Arrowheads where values arrive: at the documented system, and at each target. */
+.flowweb.has-in .flowweb-hub > .sysnode, .flowweb-out .sysnode { position: relative; }
+.flowweb.has-in .flowweb-hub > .sysnode::before, .flowweb-out .sysnode::before {
+  /* Measured from the padding box, which starts below the 1px border the wires count. */
+  content: ""; position: absolute; left: -6px; top: calc(var(--wire-y) - var(--row-pad) - 1px - 4px);
+  border: 4px solid transparent; border-left: 5px solid var(--wire); border-right: 0;
+}
+
+.flowmode { margin-top: .3rem; border-top: 1px solid var(--border); padding-top: .3rem; }
+.flowmode summary { cursor: pointer; }
+.flowmode summary .count { float: right; }
+.flowmode .originmark { font-size: .7rem; color: var(--muted); }
+/* Read out, not shown: the mark's meaning for a screen reader. */
+.hidden-text {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.flowentity { margin: .35rem 0 0 .9rem; }
+.flowentity .entityname { font-weight: 600; font-size: .8rem; }
+.flowitems { list-style: none; margin: .1rem 0 0; padding: 0; font-size: .82rem; line-height: 1.4; }
+.flowitems a { overflow-wrap: anywhere; }
+
+/* A narrow results column keeps the three columns and drops the interface labels. */
+@container results (max-width: 760px) {
+  .flowweb { grid-template-columns: minmax(0, 1fr) minmax(8rem, 11rem) minmax(0, 1fr); }
+  .flowweb .wire { width: 1.6rem; }
+  .flowweb .via { display: none; }
+  .flowweb.has-in .flowweb-hub { margin-left: .6rem; }
+  .flowweb.has-out .flowweb-hub { margin-right: .6rem; }
+  .flowweb.has-in .flowweb-hub::before, .flowweb.has-out .flowweb-hub::after { width: .6rem; }
 }
