@@ -140,9 +140,10 @@ public final class Server implements AutoCloseable {
 
         var lang = snapshot.resolveLang(first(params, "lang"));
 
-        // The attribute diagrams are the home page, as 1.x's were.
+        // The Attributes tab's web view is the home page: every attribute, nothing cut off.
+        // The diagrams, 1.x's home page, are one click away inside the same tab.
         if (path.equals("/") || path.isEmpty()) {
-            redirect(exchange, Links.diagrams(lang));
+            redirect(exchange, Links.catalog(CatalogFilter.NONE, lang));
             return;
         }
 
@@ -160,7 +161,7 @@ public final class Server implements AutoCloseable {
         if (path.equals("/diagrams")) {
             // The flow diagram used to be a kind on this page. Old links land where it went.
             if ("flow".equalsIgnoreCase(first(params, "kind"))) {
-                redirect(exchange, flowQuery(params, lang).href());
+                redirect(exchange, flowQuery(params, lang).asDiagram(true).href());
                 return;
             }
             respond(exchange, params, DiagramView.build(snapshot, diagrams(snapshot), new DiagramQuery(
@@ -174,7 +175,13 @@ public final class Server implements AutoCloseable {
         }
 
         if (path.equals("/flow")) {
-            respond(exchange, params, FlowView.build(snapshot, diagrams(snapshot), flowQuery(params, lang)));
+            respond(exchange, params, FlowWebView.build(snapshot, flowQuery(params, lang)));
+            return;
+        }
+
+        if (path.equals("/flow/diagram")) {
+            respond(exchange, params, FlowView.build(snapshot, diagrams(snapshot),
+                    flowQuery(params, lang).asDiagram(true)));
             return;
         }
 

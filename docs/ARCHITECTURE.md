@@ -131,23 +131,39 @@ per row would mean a vendored script or 78 renders per page, for a shape CSS dra
 driven by the same `CatalogFilter` as the browse list. Colouring by system -- 1.x's
 "Einfärben" -- works against any declared system rather than a compiled-in enum.
 
-Two pages, because they answer two questions:
+Two tabs, because they answer two questions, and each has a **web** view and a **diagram**
+view, switched inside the tab and keeping the reader's choices. The web view is the default:
+HTML has no size limit, where a diagram has to cap its boxes and ask for a selection first.
 
-- **`/diagrams`, the home page** -- the attributes, one tree per root entity, all of them on
+- **Attributes**: the web view is the browse list, `/catalog`, which is the home page; the
+  diagram view is `/diagrams`.
+- **Data flow**: the web view is `/flow`; the diagram view is `/flow/diagram`.
+
+The diagram pages:
+
+- **`/diagrams`** -- the attributes, one tree per root entity, all of them on
   one page as 1.x's landing page had it (`entity=` narrows it to some). Any number of systems
   can be marked (`sys=`, repeatable, optionally narrowed by `tm=` to one transfer mode): each
   attribute that reaches one gets one coloured square per marked system. A square per system
   rather than a fill per node, because a node has one fill and an attribute often reaches
   several of the systems being compared. Pastel system colours are darkened for the squares
   (`Colors.marker`) so they show on white; the sidebar draws its key with the same function.
-- **`/flow`** -- the documented system and the systems ticked in the sidebar, and what moves
-  between them. Its sidebar offers systems and transfer modes only. It draws nothing until a
-  system is ticked: every system at once is too dense to read.
+- **`/flow/diagram`** -- the documented system and the systems ticked in the sidebar, and what
+  moves between them. Its sidebar offers systems and transfer modes only. It draws nothing
+  until a system is ticked: every system at once is too dense to read.
+
+The data flow's web view, `/flow`, shares that sidebar and shows every system when none is
+ticked. The flow has a star's shape -- every flow runs between the documented system and one
+other -- so it is the list's fork one level up: sources in a column on the left, targets on
+the right, the documented system between them, wires in CSS. Each system lists its transfer
+modes, and each mode opens (a native `<details>`) to its attributes by entity, none cut off.
+No script: a layout engine would only be needed for lines between arbitrary boxes, which a
+star never has.
 
 The first rewrite had the flow diagram as a fourth "kind" on the attribute page. It shared
 that page's entity and tag filters, and its "colour by" control -- which the flow diagram
 ignored, so ticking a system there changed nothing and every system was drawn anyway.
-`/diagrams?kind=flow` now redirects to `/flow`.
+`/diagrams?kind=flow` now redirects to `/flow/diagram`.
 
 SVG is **inlined** into the page, not referenced with `<img src>`, so the links PlantUML puts
 in the diagram work as ordinary page links: click an attribute in the picture and you land on

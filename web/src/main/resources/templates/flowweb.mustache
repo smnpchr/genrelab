@@ -1,0 +1,47 @@
+{{>header}}
+{{#content}}
+<div class="layout">
+
+  {{>flowfilters}}
+
+  <section class="results">
+    {{>viewswitch}}
+    <p class="lead muted">{{message}}</p>
+
+    {{^empty}}
+    <div class="flowweb{{#hasInbound}} has-in{{/hasInbound}}{{#hasOutbound}} has-out{{/hasOutbound}}" role="group" aria-label="{{chrome.t.dataFlow}}">
+      <ul class="flowweb-in">
+        {{#inbound}}
+        <li class="{{^transfers}}untransferred{{/transfers}}">
+          <div class="sysnode">
+            <div class="sysnode-head"><span class="chip sys" style="--sys:{{system.color}}" title="{{system.label}}">{{system.label}}</span> <span class="count">{{count}}</span></div>
+            {{#modes}}{{>flowmode}}{{/modes}}
+          </div>
+          <span class="wire">{{#hasVia}}<span class="via">{{#via}}<span>{{label}}</span>{{/via}}</span>{{/hasVia}}</span>
+        </li>
+        {{/inbound}}
+      </ul>
+      <div class="flowweb-hub">
+        <div class="sysnode central">
+          <div class="sysnode-head"><span class="chip sys central">{{hub.system.label}}</span>{{#hub.counted}} <span class="count">{{hub.count}}</span>{{/hub.counted}}</div>
+          {{#hub.origins}}{{>flowmode}}{{/hub.origins}}
+        </div>
+      </div>
+      <ul class="flowweb-out">
+        {{#outbound}}
+        <li>
+          <span class="wire">{{#hasVia}}<span class="via">{{#via}}<span>{{label}}</span>{{/via}}</span>{{/hasVia}}</span>
+          <div class="sysnode">
+            <div class="sysnode-head"><span class="chip sys" style="--sys:{{system.color}}" title="{{system.label}}">{{system.label}}</span> <span class="count">{{count}}</span></div>
+            {{#modes}}{{>flowmode}}{{/modes}}
+          </div>
+        </li>
+        {{/outbound}}
+      </ul>
+    </div>
+    {{/empty}}
+  </section>
+
+</div>
+{{/content}}
+{{>footer}}

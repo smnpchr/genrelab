@@ -34,6 +34,8 @@ public final class DiagramView {
     private static final Set<String> FACETS = Set.of("tag");
 
     public record Content(
+            /** Web view or diagram view of the Attributes tab; the list keeps the filter. */
+            List<Chrome.NavItem> views,
             List<Chrome.NavItem> kinds,
             /** Root entities to draw; none selected means all are drawn. */
             List<Chrome.NavItem> entities,
@@ -127,6 +129,7 @@ public final class DiagramView {
         }
 
         var content = new Content(
+                Chrome.views(t, Links.catalog(q.filter(), lang), q.href(), true),
                 kinds(q, t),
                 roots.stream()
                         .map(id -> new Chrome.NavItem(

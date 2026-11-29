@@ -8,8 +8,9 @@ import org.genrelab.diagram.PlantUml;
 import org.genrelab.model.CatalogFilter;
 
 /**
- * The data-flow page: the documented system, the systems the reader ticked, and which
- * attributes move between them in which transfer mode.
+ * The data-flow tab's diagram view: the documented system, the systems the reader ticked,
+ * and which attributes move between them in which transfer mode. {@link FlowWebView} is the
+ * same tab's web view, which has no size limit; this one draws a picture to export.
  *
  * <p>A page of its own, as 1.x's {@code DataNodeServlet} was. The first rewrite folded it
  * into the attribute diagrams as a fourth "kind" beside the structure, mind map and JSON
@@ -22,6 +23,8 @@ import org.genrelab.model.CatalogFilter;
 public final class FlowView {
 
     public record Content(
+            /** Web view or diagram view of this tab. */
+            List<Chrome.NavItem> views,
             List<SystemChoice> systems,
             List<Chrome.NavItem> modes,
             boolean chosen,
@@ -42,9 +45,8 @@ public final class FlowView {
 
     public static Page build(AppModel model, Diagrams diagrams, FlowQuery query) {
         var lang = model.resolveLang(query.lang());
-        var q = new FlowQuery(query.systems(), query.modes(), lang);
+        var q = new FlowQuery(query.systems(), query.modes(), true, lang);
         var t = Messages.forLang(lang);
-        var central = model.domain().centralSystem();
 
         var svg = "";
         var source = "";
@@ -71,33 +73,10 @@ public final class FlowView {
             }
         }
 
-        var items = model.catalog().items();
-        // The documented system is always drawn. Ticking it as well asks for what originates
-        // in it -- manual input, derived values -- which is the one thing it cannot show
-        // through an arrow; listed first, because it is the centre of the picture.
-        var ordered = new java.util.ArrayList<>(model.domain().systems());
-        ordered.sort(java.util.Comparator.comparing(system -> !system.id().equals(central)));
-        var systems = ordered.stream()
-                .map(system -> new SystemChoice(
-                        model.system(system.id(), lang),
-                        org.genrelab.diagram.Colors.marker(system.color()),
-                        SystemChoice.count(items, system.id(), q.modes()),
-                        q.systems().contains(system.id()),
-                        q.toggleSystem(system.id()).href(),
-                        system.id().equals(central)))
-                .toList();
-
-        var modes = model.domain().transferModes().stream()
-                .map(mode -> new Chrome.NavItem(
-                        mode.id(),
-                        model.transferMode(mode.id(), lang).label(),
-                        q.toggleMode(mode.id()).href(),
-                        q.modes().contains(mode.id())))
-                .toList();
-
         var content = new Content(
-                systems,
-                modes,
+                Chrome.views(t, q.asDiagram(false).href(), q.href(), true),
+                systems(model, q, lang),
+                modes(model, q, lang),
                 !q.systems().isEmpty(),
                 q.noSystems().href(),
                 svg,
@@ -109,7 +88,40 @@ public final class FlowView {
                 message);
 
         var title = t.get("navFlow") + " - " + model.text(model.domain().label(), lang, model.domain().id());
-        return new Page("flow", title, Chrome.of(model, lang, "flow"), content);
+        return new Page("flow", title, Chrome.of(model, lang, "flowDiagram"), content);
+    }
+
+    /**
+     * The sidebar's systems, shared by both views of the tab. The documented system is listed
+     * first, because it is the centre of the picture. Ticking it asks for what originates in
+     * it -- manual input, derived values -- which is the one thing it cannot show through an
+     * arrow.
+     */
+    static List<SystemChoice> systems(AppModel model, FlowQuery q, String lang) {
+        var items = model.catalog().items();
+        var central = model.domain().centralSystem();
+        var ordered = new java.util.ArrayList<>(model.domain().systems());
+        ordered.sort(java.util.Comparator.comparing(system -> !system.id().equals(central)));
+        return ordered.stream()
+                .map(system -> new SystemChoice(
+                        model.system(system.id(), lang),
+                        org.genrelab.diagram.Colors.marker(system.color()),
+                        SystemChoice.count(items, system.id(), q.modes()),
+                        q.systems().contains(system.id()),
+                        q.toggleSystem(system.id()).href(),
+                        system.id().equals(central)))
+                .toList();
+    }
+
+    /** The sidebar's transfer modes, shared by both views of the tab. */
+    static List<Chrome.NavItem> modes(AppModel model, FlowQuery q, String lang) {
+        return model.domain().transferModes().stream()
+                .map(mode -> new Chrome.NavItem(
+                        mode.id(),
+                        model.transferMode(mode.id(), lang).label(),
+                        q.toggleMode(mode.id()).href(),
+                        q.modes().contains(mode.id())))
+                .toList();
     }
 
     private FlowView() {}

@@ -23,6 +23,8 @@ import org.genrelab.model.Flows;
 public final class CatalogView {
 
     public record Content(
+            /** Web view or diagram view of the Attributes tab; the diagrams keep the filter. */
+            List<Chrome.NavItem> views,
             String query,
             List<Facet> facets,
             /** Every matching attribute once, alphabetically: the API's view, and the counts'. */
@@ -173,6 +175,8 @@ public final class CatalogView {
         var summaries = matching.stream().map(item -> summarise(model, item, lang)).toList();
 
         var content = new Content(
+                Chrome.views(Messages.forLang(model.resolveLang(lang)), Links.catalog(filter, lang),
+                        DiagramQuery.initial(lang).withFilter(filter).href(), false),
                 filter.text() == null ? "" : filter.text(),
                 Facets.build(model, filter, lang, f -> Links.catalog(f, lang)),
                 summaries,
