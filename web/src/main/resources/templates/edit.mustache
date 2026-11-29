@@ -15,6 +15,7 @@
       so adding a documentation line no longer throws away an unsaved label edit.
       The button that was clicked names the action; Save comes first, so Enter saves. }}
   <form method="post" action="{{saveHref}}" class="editform">
+    <input type="hidden" name="revision" value="{{chrome.revision}}">
     <input type="hidden" name="lang" value="{{chrome.lang}}">
 
     <label class="field">
@@ -167,6 +168,7 @@
     <h2>{{chrome.t.deleteAttribute}}</h2>
     <p class="hint">{{chrome.t.deleteHint}}</p>
     <form method="post" action="{{saveHref}}" onsubmit="return confirm('{{chrome.t.deleteConfirm}}')">
+    <input type="hidden" name="revision" value="{{chrome.revision}}">
       <input type="hidden" name="action" value="delete">
       <input type="hidden" name="lang" value="{{chrome.lang}}">
       <button type="submit" class="button danger">{{chrome.t.deleteAttribute}}</button>

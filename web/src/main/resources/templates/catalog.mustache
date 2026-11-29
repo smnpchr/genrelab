@@ -40,6 +40,7 @@
 
     {{#chrome.writable}}{{#hasItems}}
     <form method="post" action="/items/bulk" class="bulkform">
+    <input type="hidden" name="revision" value="{{chrome.revision}}">
       {{#bulk.filter}}<input type="hidden" name="{{name}}" value="{{value}}">{{/bulk.filter}}
 
       <fieldset class="bulkbar">

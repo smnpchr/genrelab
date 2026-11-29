@@ -119,11 +119,16 @@ Two servers can share one data directory:
 ./gradlew :web:run --args="--data /path/to/private-data --writable --port 8081"       # this machine
 ```
 
-Every server looks at its data directory at most every two seconds and reloads when a file
-changed, so the read-only one shows a save within moments, with no restart. The same goes
-for a file edited by hand. A file that no longer loads -- a hand edit half done -- leaves the
-last good version served and is reported once on the console; the next change is tried
-again. Saves replace a file by an atomic move, so no server ever reads one half-written.
+Every server looks at its data files at most every two seconds, on a page request, and
+reloads when their contents changed, so the read-only one shows a save within moments, with
+no restart. The same goes for a file edited by hand. A file that no longer loads -- a hand
+edit half done -- leaves the last good version served and is reported once on the console;
+the next change is tried again. Saves replace a file by an atomic move where the filesystem
+supports one, so a server does not read a save half-written.
+
+A save is checked against the catalog its form was built from: if the data changed since the
+page was loaded -- another server saved, or a file was edited by hand -- it is refused, and
+the page has to be reloaded first. Nothing is overwritten that the person saving never saw.
 
 Keep the editing server on `127.0.0.1`: there is no login, so anyone who can reach it can edit.
 

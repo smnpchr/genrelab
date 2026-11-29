@@ -15,8 +15,9 @@ import org.genrelab.model.Validator;
  * The loaded data directory, plus the lookups every page needs.
  *
  * <p>Held in memory and reloaded when the files change rather than read per request: a
- * catalog is kilobytes, read far more often than written, and keeping one immutable snapshot
- * means no page ever sees a half-written file. {@link #stamp()} is how the server tells. 1.x reloaded on a singleton and deleted its whole SVG cache on every
+ * catalog is kilobytes, read far more often than written, and keeping one immutable
+ * snapshot means no page ever sees a half-written file. {@link #stamp()} is how the server
+ * tells that the files changed. 1.x reloaded on a singleton and deleted its whole SVG cache on every
  * write; neither is necessary at this size.
  */
 public final class AppModel {

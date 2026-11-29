@@ -3,18 +3,24 @@ package org.genrelab.web;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Map;
 import java.util.TreeMap;
+import org.genrelab.model.CatalogStore;
+import org.genrelab.model.DataDirectory;
 
 /**
- * What a data directory looked like on disk: each file's name, size and modification time.
+ * What the data files in a directory contained: each one's name and a digest of its bytes.
  *
- * <p>Enough to tell that something changed, without reading or hashing a file. Saves replace
- * a file by an atomic move, which gives it a new modification time; a hand edit does too. The
- * whole directory is stamped rather than the two files loaded, so a catalog file that is
- * renamed, added or removed counts as a change as well.
+ * <p>The content rather than size and modification time. On a filesystem with one- or
+ * two-second timestamps, a hand edit that keeps a file's size -- a digit changed, a typo
+ * fixed -- inside the same tick would otherwise look like no change at all. The files are
+ * kilobytes and this runs at most every couple of seconds, so reading them costs nothing
+ * worth saving.
+ *
+ * <p>Only the files {@link DataDirectory} would load are stamped: a README or an editor's
+ * backup file beside them is not a change, while a catalog added, removed or renamed is.
  */
 record DataStamp(Map<String, String> files) {
 
@@ -23,14 +29,19 @@ record DataStamp(Map<String, String> files) {
         try (var listing = Files.list(dir)) {
             for (var file : listing.toList()) {
                 var name = file.getFileName().toString();
-                // Hidden files and a save's temporary file are not data.
-                if (Files.isRegularFile(file) && !name.startsWith(".") && !name.endsWith(".tmp")) {
-                    // The file key (an inode on Linux) as well: a save's atomic move makes a
-                    // new file, so two saves in the same millisecond with the same size still
-                    // differ.
-                    var attributes = Files.readAttributes(file, BasicFileAttributes.class);
-                    files.put(name, attributes.size() + "@"
-                            + attributes.lastModifiedTime().toMillis() + "#" + attributes.fileKey());
+                if (!DataDirectory.isDataFile(name) || !Files.isRegularFile(file)) {
+                    continue;
+                }
+                try {
+                    var digest = CatalogStore.revision(file);
+                    if (digest != null) {
+                        files.put(name, digest);
+                    }
+                } catch (UncheckedIOException gone) {
+                    // Removed between the listing and the read: it is simply not there.
+                    if (!(gone.getCause() instanceof NoSuchFileException)) {
+                        throw gone;
+                    }
                 }
             }
         } catch (IOException cause) {

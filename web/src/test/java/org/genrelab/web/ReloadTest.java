@@ -88,10 +88,78 @@ class ReloadTest {
         var good = Files.readString(file);
         Files.writeString(file, good.substring(0, good.length() / 2));
         assertEquals("Station", label(reader, "ENC_WARD"), "still the previous version");
-        assertEquals("Station", label(reader, "ENC_WARD"), "and again, without retrying the broken file");
+        assertEquals("Station", label(reader, "ENC_WARD"), "and again");
+        assertEquals(1, reader.failedReloads(), "the broken file was tried once, not per request");
 
         Files.writeString(file, good.replace("\"Station\"", "\"Station (repariert)\""));
         assertEquals("Station (repariert)", label(reader, "ENC_WARD"));
+    }
+
+    @Test
+    @DisplayName("a README or a backup file beside the data is not a change")
+    void ignoresOtherFiles() throws Exception {
+        var before = AppModel.load(dir).stamp();
+        Files.writeString(dir.resolve("README.md"), "notes");
+        Files.writeString(dir.resolve("mii.catalog.json~"), "backup");
+        assertEquals(before, DataStamp.of(dir));
+    }
+
+    private HttpResponse<String> save(Server server, String revision, String label) throws Exception {
+        var form = "action=save&id=PAT_GENDER&entity=PATIENT&label.en=&label.de="
+                + URLEncoder.encode(label, StandardCharsets.UTF_8)
+                + (revision == null ? "" : "&revision=" + URLEncoder.encode(revision, StandardCharsets.UTF_8));
+        return client.send(HttpRequest.newBuilder(
+                        URI.create("http://127.0.0.1:" + server.port() + "/items/PAT_GENDER"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(form)).build(),
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    private String formRevision(Server server) throws Exception {
+        var page = client.send(HttpRequest.newBuilder(URI.create(
+                        "http://127.0.0.1:" + server.port() + "/items/PAT_GENDER/edit?format=json")).build(),
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        return JSON.readTree(page.body()).get("chrome").get("revision").asText();
+    }
+
+    @Test
+    @DisplayName("a form built before a change on disk is refused after the change is reloaded")
+    void staleFormRefused() throws Exception {
+        var editor = new Server(AppModel.load(dir), "127.0.0.1", 0, true, true, false, Duration.ZERO).start();
+        try {
+            var opened = formRevision(editor);
+            relabel("PAT_GENDER", "von Hand geändert");
+            // Any page request now reloads the changed file...
+            assertEquals("von Hand geändert", label(editor, "PAT_GENDER"));
+            // ...but the form opened before it must not overwrite it.
+            assertEquals(409, save(editor, opened, "aus dem alten Formular").statusCode());
+            assertEquals("von Hand geändert", label(editor, "PAT_GENDER"));
+
+            // A form opened after the change saves.
+            assertEquals(302, save(editor, formRevision(editor), "neu").statusCode());
+            assertEquals("neu", label(editor, "PAT_GENDER"));
+        } finally {
+            editor.close();
+        }
+    }
+
+    @Test
+    @DisplayName("every form that saves carries the revision it was built from")
+    void formsCarryTheRevision() throws Exception {
+        var editor = new Server(AppModel.load(dir), "127.0.0.1", 0, true, true, false, Duration.ZERO).start();
+        try {
+            for (var page : java.util.List.of("/items/PAT_GENDER/edit", "/items/new", "/catalog")) {
+                var html = client.send(HttpRequest.newBuilder(
+                                URI.create("http://127.0.0.1:" + editor.port() + page)).build(),
+                        HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).body();
+                var forms = html.split("<form method=\"post\"", -1).length - 1;
+                var carried = html.split("name=\"revision\" value=\"" + AppModel.load(dir).revision() + "\"", -1).length - 1;
+                assertEquals(forms, carried, page);
+                org.junit.jupiter.api.Assertions.assertTrue(forms > 0, page);
+            }
+        } finally {
+            editor.close();
+        }
     }
 
     @Test
