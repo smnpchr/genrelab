@@ -81,10 +81,7 @@ public final class FlowView {
                 .map(system -> new SystemChoice(
                         model.system(system.id(), lang),
                         org.genrelab.diagram.Colors.marker(system.color()),
-                        (int) items.stream()
-                                .filter(i -> i.flows().stream().anyMatch(f -> f.system().equals(system.id())
-                                        && (q.modes().isEmpty() || q.modes().contains(f.mode()))))
-                                .count(),
+                        SystemChoice.count(items, system.id(), q.modes()),
                         q.systems().contains(system.id()),
                         q.toggleSystem(system.id()).href(),
                         system.id().equals(central)))
