@@ -535,7 +535,8 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
 /* Arrowheads where values arrive: at the documented system, and at each target. */
 .flowweb.has-in .flowweb-hub > .sysnode, .flowweb-out .sysnode { position: relative; }
 .flowweb.has-in .flowweb-hub > .sysnode::before, .flowweb-out .sysnode::before {
-  content: ""; position: absolute; left: -6px; top: calc(var(--wire-y) - var(--row-pad) - 4px);
+  /* Measured from the padding box, which starts below the 1px border the wires count. */
+  content: ""; position: absolute; left: -6px; top: calc(var(--wire-y) - var(--row-pad) - 1px - 4px);
   border: 4px solid transparent; border-left: 5px solid var(--wire); border-right: 0;
 }
 
@@ -543,6 +544,10 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
 .flowmode summary { cursor: pointer; }
 .flowmode summary .count { float: right; }
 .flowmode .originmark { font-size: .7rem; color: var(--muted); }
+/* Read out, not shown: the mark's meaning for a screen reader. */
+.hidden-text {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
 .flowentity { margin: .35rem 0 0 .9rem; }
 .flowentity .entityname { font-weight: 600; font-size: .8rem; }
 .flowitems { list-style: none; margin: .1rem 0 0; padding: 0; font-size: .82rem; line-height: 1.4; }

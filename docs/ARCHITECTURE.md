@@ -132,7 +132,11 @@ driven by the same `CatalogFilter` as the browse list. Colouring by system -- 1.
 "Einfärben" -- works against any declared system rather than a compiled-in enum.
 
 Two tabs, because they answer two questions, and each has a **web** view and a **diagram**
-view, switched inside the tab and keeping the reader's choices. The web view is the default:
+view, switched inside the tab. The switch keeps what the two views share: in Data flow,
+everything (both views take the same systems and modes); in Attributes, the filter as the
+other view can show it -- the list's entity becomes its root's tree and its system a system
+marked on the trees, and the diagram's style, trees and marks, which the list has no use for,
+are left behind. The web view is the default:
 HTML has no size limit, where a diagram has to cap its boxes and ask for a selection first.
 
 - **Attributes**: the web view is the browse list, `/catalog`, which is the home page; the

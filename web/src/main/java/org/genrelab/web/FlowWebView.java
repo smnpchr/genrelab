@@ -1,5 +1,6 @@
 package org.genrelab.web;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -47,10 +48,12 @@ public final class FlowWebView {
             boolean empty,
             String message) {
 
+        @JsonProperty
         public boolean hasInbound() {
             return !inbound.isEmpty();
         }
 
+        @JsonProperty
         public boolean hasOutbound() {
             return !outbound.isEmpty();
         }
@@ -58,6 +61,7 @@ public final class FlowWebView {
 
     /** The documented system, with what comes into existence in it. */
     public record Hub(Ref system, int count, List<ModeGroup> origins) {
+        @JsonProperty
         public boolean counted() {
             return count > 0;
         }
@@ -72,6 +76,7 @@ public final class FlowWebView {
      * @param count distinct attributes on this side of this system
      */
     public record Node(Ref system, List<Ref> via, boolean transfers, int count, List<ModeGroup> modes) {
+        @JsonProperty
         public boolean hasVia() {
             return !via.isEmpty();
         }
@@ -85,8 +90,13 @@ public final class FlowWebView {
      */
     public record ModeGroup(Ref mode, boolean origin, int count, boolean open, List<EntityGroup> entities) {}
 
-    /** An entity's attributes inside one mode. */
+    /**
+     * An entity's attributes inside one mode. An attribute whose flow resolves to none of its
+     * entities -- broken data, flagged by the validator -- is listed under a group with no
+     * entity id, so every attribute a count includes is one the reader can find.
+     */
     public record EntityGroup(Ref entity, List<Ref> items) {
+        @JsonProperty
         public int count() {
             return items.size();
         }
@@ -176,6 +186,9 @@ public final class FlowWebView {
         return List.copyOf(out);
     }
 
+    /** The key for attributes a flow assigns to no entity; sorts last. */
+    private static final String NO_ENTITY = "";
+
     private static final class NodeBuilder {
         final String system;
         final Set<String> via = new LinkedHashSet<>();
@@ -191,7 +204,8 @@ public final class FlowWebView {
         void add(Catalog.Flow flow, Catalog.Item item) {
             items.add(item.id());
             var entities = modes.computeIfAbsent(flow.mode(), k -> new LinkedHashMap<>());
-            for (var entity : Flows.resolvedEntities(flow, item)) {
+            var resolved = Flows.resolvedEntities(flow, item);
+            for (var entity : resolved.isEmpty() ? List.of(NO_ENTITY) : resolved) {
                 entities.computeIfAbsent(entity, k -> new LinkedHashSet<>()).add(item);
             }
         }
@@ -224,7 +238,9 @@ public final class FlowWebView {
                             .sorted(Comparator.comparing(Ref::label, String.CASE_INSENSITIVE_ORDER))
                             .toList();
                     refs.forEach(r -> distinct.add(r.id()));
-                    groups.add(new EntityGroup(model.entity(entity, lang), refs));
+                    groups.add(new EntityGroup(entity.equals(NO_ENTITY)
+                            ? Ref.of(NO_ENTITY, Messages.forLang(lang).get("noEntity"))
+                            : model.entity(entity, lang), refs));
                 }
                 var def = model.index().transferModes().get(modeId);
                 var origin = system.equals(model.domain().centralSystem()) || (def != null && def.origin());

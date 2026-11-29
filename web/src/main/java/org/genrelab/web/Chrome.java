@@ -118,7 +118,7 @@ public record Chrome(
         return new Chrome(
                 resolved,
                 languages,
-                Links.diagrams(resolved),
+                Links.catalog(CatalogFilter.NONE, resolved),
                 Ref.of(model.domain().id(), model.text(model.domain().label(), resolved, model.domain().id())),
                 central,
                 nav,

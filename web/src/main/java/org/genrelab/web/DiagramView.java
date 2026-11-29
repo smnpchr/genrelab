@@ -12,7 +12,8 @@ import org.genrelab.model.Catalog;
 import org.genrelab.model.Flows;
 
 /**
- * The attribute diagrams, and the application's home page.
+ * The Attributes tab's diagram view; the list ({@link CatalogView}) is its web view and the
+ * home page.
  *
  * <p>Every root entity's tree on one page, as 1.x's landing page had it, rather than one
  * entity per tab: comparing entities is most of what the picture is for. The reader can

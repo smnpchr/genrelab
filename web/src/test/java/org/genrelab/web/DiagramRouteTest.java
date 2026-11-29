@@ -482,7 +482,7 @@ class DiagramRouteTest {
     }
 
     @Test
-    @DisplayName("each tab switches between web and diagram, keeping the choices")
+    @DisplayName("each tab switches between web and diagram, keeping what both views can show")
     void viewSwitchKeepsChoices() throws Exception {
         var web = content("/flow?sys=KIS&tm=IN").get("views");
         assertTrue(web.get(0).get("current").asBoolean());
@@ -491,11 +491,65 @@ class DiagramRouteTest {
         var back = content(toDiagram).get("views").get(0).get("href").asText();
         assertTrue(back.startsWith("/flow?sys=KIS&tm=IN"), back);
 
-        var list = content("/catalog?entity=SPECIMEN").get("views");
+        // The diagram page's sidebar shows search and tags only. Everything else the list was
+        // filtered by turns into something the diagrams show -- never a hidden filter.
+        var list = content("/catalog?entity=SPECIMEN&system=KIS&mode=IN&q=zeit&tag=MDAT").get("views");
         var toDiagrams = list.get(1).get("href").asText();
-        assertTrue(toDiagrams.startsWith("/diagrams") && toDiagrams.contains("fentity=SPECIMEN"), toDiagrams);
-        var toList = content(toDiagrams).get("views").get(0).get("href").asText();
-        assertTrue(toList.startsWith("/catalog") && toList.contains("entity=SPECIMEN"), toList);
+        assertTrue(toDiagrams.startsWith("/diagrams"), toDiagrams);
+        for (var hidden : List.of("fentity=", "system=", "mode=")) {
+            assertFalse(toDiagrams.contains(hidden), hidden + " would narrow the trees unseen: " + toDiagrams);
+        }
+        for (var shown : List.of("entity=", "sys=KIS", "tm=IN", "q=zeit", "tag=MDAT")) {
+            assertTrue(toDiagrams.contains(shown), shown + " missing: " + toDiagrams);
+        }
+        var diagrams = content(toDiagrams);
+        var trees = new ArrayList<String>();
+        diagrams.get("entities").forEach(e -> {
+            if (e.get("current").asBoolean()) {
+                trees.add(e.get("id").asText());
+            }
+        });
+        assertEquals(DiagramView.roots(AppModel.load(ViewTest.DATA.resolve("example")), List.of("SPECIMEN")),
+                trees, "the specimen's tree is the one drawn");
+        assertTrue(diagrams.get("marking").asBoolean(), "KIS is marked");
+
+        var toList = diagrams.get("views").get(0).get("href").asText();
+        assertTrue(toList.startsWith("/catalog") && toList.contains("q=zeit") && toList.contains("tag=MDAT"), toList);
+
+        var home = JSON.readTree(get("/diagrams?format=json").body()).get("chrome").get("homeHref").asText();
+        assertTrue(home.startsWith("/catalog"), "the brand link leads home: " + home);
+    }
+
+    @Test
+    @DisplayName("a flow naming none of its attribute's entities is still listed, under no entity")
+    void flowWebListsUnassigned(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        try (var files = java.nio.file.Files.list(ViewTest.DATA.resolve("example"))) {
+            for (var file : files.toList()) {
+                java.nio.file.Files.copy(file, dir.resolve(file.getFileName()));
+            }
+        }
+        // PAT_GENDER is a Person attribute; scope its KIS flow to Specimen (a C5 error).
+        var catalogFile = dir.resolve("mii.catalog.json");
+        var tree = JSON.readTree(catalogFile.toFile());
+        for (var item : tree.get("items")) {
+            if ("PAT_GENDER".equals(item.get("id").asText())) {
+                for (var flow : item.get("flows")) {
+                    if ("KIS".equals(flow.get("system").asText())) {
+                        ((com.fasterxml.jackson.databind.node.ObjectNode) flow).putArray("entities").add("SPECIMEN");
+                    }
+                }
+            }
+        }
+        JSON.writeValue(catalogFile.toFile(), tree);
+
+        var content = JSON.valueToTree(FlowWebView.build(AppModel.load(dir), new FlowQuery(
+                List.of("KIS"), List.of("IN"), "de")).content());
+        var groups = content.get("inbound").get(0).get("modes").get(0).get("entities");
+        var last = groups.get(groups.size() - 1);
+        assertEquals("", last.get("entity").get("id").asText(), "the unassigned group comes last");
+        assertEquals(List.of("PAT_GENDER"), ids(last.get("items"), "id"));
+        assertEquals(1, last.get("count").asInt(), "counts are in the JSON");
+        listed(content.get("inbound").get(0).get("modes").get(0));
     }
 
     @Test
