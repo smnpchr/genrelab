@@ -20,6 +20,11 @@ domain definition  (*.domain.yaml)      catalog  (*.catalog.json)
                     being documented
 ```
 
+Every definition, and the domain itself, may carry a `note`: the maintainer's reasoning --
+why a mode exists, which label is still a placeholder. It is plain text in one language, not
+a `label`-style map, because it is written for whoever maintains the vocabulary. It replaces
+the YAML comments the domain file used to carry, which no program can write back.
+
 `centralSystem` names the system this catalog is about. Transfer direction only means
 anything relative to it: `IN` is into that system, `OUT` is out of it. 1.x hardcoded the
 string `"LIMS"` inside `DataNodeGenerator`, which is one reason it could only ever document

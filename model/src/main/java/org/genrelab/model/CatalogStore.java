@@ -6,10 +6,8 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -75,38 +73,10 @@ public final class CatalogStore {
      * @return the revision of the file as written
      */
     public static String write(Path file, Catalog catalog, String expectedRevision) {
-        if (expectedRevision != null) {
-            var actual = revision(file);
-            if (actual != null && !actual.equals(expectedRevision)) {
-                throw new StaleWriteException(
-                        "%s changed since it was loaded; reload before saving".formatted(file));
-            }
-        }
-
-        var bytes = toJson(catalog).getBytes(StandardCharsets.UTF_8);
-        var temp = file.resolveSibling(file.getFileName() + ".tmp");
-        try {
-            Files.write(temp, bytes);
-            try {
-                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException notAtomic) {
-                // Some filesystems cannot move atomically. A plain replace is still better than
-                // writing in place, and the temporary file is already complete.
-                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (IOException cause) {
-            throw new UncheckedIOException("cannot write " + file, cause);
-        } finally {
-            try {
-                Files.deleteIfExists(temp);
-            } catch (IOException ignored) {
-                // The move already succeeded or the write already failed; either way this is noise.
-            }
-        }
-        return digest(bytes);
+        return DataFiles.write(file, toJson(catalog).getBytes(StandardCharsets.UTF_8), expectedRevision);
     }
 
-    private static String digest(byte[] bytes) {
+    static String digest(byte[] bytes) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
         } catch (NoSuchAlgorithmException impossible) {

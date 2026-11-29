@@ -10,11 +10,19 @@ import java.util.List;
  * {@code DataNode.TransferMode}, {@code Documentation.DocType}). Promoting them to data is
  * what lets the tool describe a domain other than the one it was written for, without a
  * recompile -- which was always the premise of the project.
+ *
+ * <p>Every definition, and the domain itself, has an optional {@code note}: the maintainer's
+ * reasoning -- why a mode exists, what a placeholder label still needs. It used to live in
+ * comments in a hand-written YAML file, where any program that wrote the file would have
+ * dropped it. As a field it survives the file being written by the tool. A blank note is no
+ * note: an emptied text box and an absent field are the same value.
  */
 public record Domain(
         String id,
         int schemaVersion,
         Localized label,
+        /** The maintainer's note on the domain as a whole: what it models, what it is not. */
+        String note,
         /** Every label in the domain and the catalog is expected to cover these (rule D5). */
         List<String> languages,
         String defaultLanguage,
@@ -35,8 +43,17 @@ public record Domain(
     /** Bumped only on a breaking change to this shape; the loader refuses anything else. */
     public static final int CURRENT_SCHEMA_VERSION = 1;
 
+    /** A domain without a note. */
+    public Domain(String id, int schemaVersion, Localized label, List<String> languages, String defaultLanguage,
+            String centralSystem, List<EntityDef> entities, List<TransferModeDef> transferModes,
+            List<EdgeTypeDef> edgeTypes, List<SystemDef> systems, List<TagDef> tags, List<DocTypeDef> docTypes) {
+        this(id, schemaVersion, label, null, languages, defaultLanguage, centralSystem, entities, transferModes,
+                edgeTypes, systems, tags, docTypes);
+    }
+
     public Domain {
         label = label == null ? new Localized(null) : label;
+        note = Records.note(note);
         languages = Records.list(languages);
         entities = Records.list(entities);
         transferModes = Records.list(transferModes);
@@ -47,9 +64,14 @@ public record Domain(
     }
 
     /** A thing attributes can describe -- {@code PATIENT}, {@code MASTER_SAMPLE}, {@code TUMOR}. */
-    public record EntityDef(String id, Localized label, List<String> parents, Localized description) {
+    public record EntityDef(String id, Localized label, List<String> parents, Localized description, String note) {
+        public EntityDef(String id, Localized label, List<String> parents, Localized description) {
+            this(id, label, parents, description, null);
+        }
+
         public EntityDef {
             label = label == null ? new Localized(null) : label;
+            note = Records.note(note);
             // A list, not a single value, because 1.x's DataEntity.parentReference was already a
             // List even though no instance used more than one. An entity with no parents is a
             // root and gets its own top-level diagram.
@@ -68,9 +90,21 @@ public record Domain(
      * between the documented system and. Without the flag, a manual-entry flow on the KIS could
      * as well have meant "copied by hand from the KIS into the LIMS", and nothing could draw it.
      */
-    public record TransferModeDef(String id, Localized label, Direction direction, boolean origin) {
+    public record TransferModeDef(
+            String id,
+            Localized label,
+            Direction direction,
+            /** Written only when true: every other mode is a transfer, and saying so is noise. */
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+            boolean origin,
+            String note) {
         public TransferModeDef {
             label = label == null ? new Localized(null) : label;
+            note = Records.note(note);
+        }
+
+        public TransferModeDef(String id, Localized label, Direction direction, boolean origin) {
+            this(id, label, direction, origin, null);
         }
 
         /** A transfer mode: the default, and what every 1.x mode migrates as. */
@@ -80,9 +114,14 @@ public record Domain(
     }
 
     /** How a transfer is realised -- {@code via DIZ}, {@code custom interface}. */
-    public record EdgeTypeDef(String id, Localized label, Localized description) {
+    public record EdgeTypeDef(String id, Localized label, Localized description, String note) {
+        public EdgeTypeDef(String id, Localized label, Localized description) {
+            this(id, label, description, null);
+        }
+
         public EdgeTypeDef {
             label = label == null ? new Localized(null) : label;
+            note = Records.note(note);
         }
     }
 
@@ -100,9 +139,16 @@ public record Domain(
              * added later.
              */
             java.util.Map<String, String> defaultEdges,
-            Localized description) {
+            Localized description,
+            String note) {
+        public SystemDef(String id, Localized label, String color, java.util.Map<String, String> defaultEdges,
+                Localized description) {
+            this(id, label, color, defaultEdges, description, null);
+        }
+
         public SystemDef {
             label = label == null ? new Localized(null) : label;
+            note = Records.note(note);
             defaultEdges = Records.map(defaultEdges);
         }
     }
@@ -118,16 +164,27 @@ public record Domain(
              * could only ever target PlantUML.
              */
             String icon,
-            Localized description) {
+            Localized description,
+            String note) {
+        public TagDef(String id, Localized label, String icon, Localized description) {
+            this(id, label, icon, description, null);
+        }
+
         public TagDef {
             label = label == null ? new Localized(null) : label;
+            note = Records.note(note);
         }
     }
 
     /** A kind of prose attached to an attribute -- short description, description, note. */
-    public record DocTypeDef(String id, Localized label, String icon, int order) {
+    public record DocTypeDef(String id, Localized label, String icon, int order, String note) {
+        public DocTypeDef(String id, Localized label, String icon, int order) {
+            this(id, label, icon, order, null);
+        }
+
         public DocTypeDef {
             label = label == null ? new Localized(null) : label;
+            note = Records.note(note);
         }
     }
 }
