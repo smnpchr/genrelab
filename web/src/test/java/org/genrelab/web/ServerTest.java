@@ -253,16 +253,24 @@ class ServerTest {
                 Files.copy(file, dir.resolve(file.getFileName()));
             }
         }
-        // ENC_WARD names an entity the domain does not declare: an error, not a warning.
+        // ENC_WARD names an entity the domain does not declare: an error, not a warning. The
+        // fixture's three C8 warnings stay, so this is the mixed case the old banner counted.
         var catalogFile = dir.resolve("mii.catalog.json");
-        var text = Files.readString(catalogFile);
-        var at = text.indexOf("\"id\" : \"ENC_WARD\"");
-        var entities = text.indexOf("[ \"ENCOUNTER\" ]", at);
-        Files.writeString(catalogFile,
-                text.substring(0, entities) + "[ \"NO_SUCH_ENTITY\" ]"
-                        + text.substring(entities + "[ \"ENCOUNTER\" ]".length()));
+        var tree = JSON.readTree(catalogFile.toFile());
+        var changed = 0;
+        for (var item : tree.get("items")) {
+            if ("ENC_WARD".equals(item.get("id").asText())) {
+                ((com.fasterxml.jackson.databind.node.ObjectNode) item).putArray("entities").add("NO_SUCH_ENTITY");
+                changed++;
+            }
+        }
+        assertEquals(1, changed, "the fixture should contain ENC_WARD");
+        JSON.writeValue(catalogFile.toFile(), tree);
+        var model = AppModel.load(dir);
+        assertFalse(model.validation().errors().isEmpty(), "the edit should produce an error");
+        assertFalse(model.validation().warnings().isEmpty(), "the fixture's warnings should remain");
 
-        var broken = new Server(AppModel.load(dir), "127.0.0.1", 0, true).start();
+        var broken = new Server(model, "127.0.0.1", 0, true).start();
         try {
             var base = "http://127.0.0.1:" + broken.port();
             var catalog = client.send(HttpRequest.newBuilder(URI.create(base + "/catalog")).build(),
@@ -270,6 +278,13 @@ class ServerTest {
             // Mustache escapes '=' in attributes; the browser decodes it.
             assertTrue(catalog.contains("banner-error"));
             assertTrue(catalog.contains("href=\"/findings?lang"), "the banner links to the findings");
+            assertFalse(catalog.contains(Messages.forLang("de").get("errorsInData") + " &middot; <strong>"),
+                    "the banner counts errors only");
+
+            var page = client.send(HttpRequest.newBuilder(URI.create(base + "/findings")).build(),
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).body();
+            assertTrue(page.contains("href=\"/items/ENC_WARD?lang"), "the error links to its attribute");
+            assertFalse(page.contains("C8"), "warnings are not listed beside the error");
 
             var json = JSON.readTree(client.send(
                     HttpRequest.newBuilder(URI.create(base + "/findings?format=json")).build(),
@@ -282,6 +297,7 @@ class ServerTest {
                 }
             });
             assertTrue(ids.contains("ENC_WARD"), ids.toString());
+            assertFalse(json.has("warnings"));
         } finally {
             broken.close();
         }

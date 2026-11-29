@@ -42,8 +42,8 @@ profiles, and module coverage and element names are approximations. For anything
 authoritative, see the MII implementation guides and the FHIR packages published under
 `de.medizininformatikinitiative.kerndatensatz.*`.
 
-It deliberately leaves three items with German-only labels, so the `C8` warning path stays
-visible while developing the UI. Those items say so in their `meta`.
+It deliberately leaves three items with German-only labels, so `validate` and `./gradlew check`
+always exercise the `C8` warning path. The web UI shows errors only, never warnings. Those items say so in their `meta`.
 
 Check before committing:
 

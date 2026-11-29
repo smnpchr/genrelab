@@ -23,8 +23,11 @@ final class CatalogEditor {
 
     /** What happened. Sealed so the caller must handle every case. */
     sealed interface Outcome {
-        /** Written. {@code warnings} may be non-empty; {@code note} carries any Git message. */
-        record Saved(AppModel model, List<Finding> warnings, String note) implements Outcome {}
+        /**
+         * Written; {@code note} carries any Git message. Carries no warnings on purpose: the
+         * UI never shows them -- {@code validate} and {@code ./gradlew check} report them.
+         */
+        record Saved(AppModel model, String note) implements Outcome {}
 
         /** Rejected: the result would have broken a rule. Nothing was written. */
         record Invalid(List<Finding> errors) implements Outcome {}
@@ -79,7 +82,7 @@ final class CatalogEditor {
             model.set(reloaded);
 
             var note = git == null ? null : git.commit(reloaded.catalogFile(), summary);
-            return new Outcome.Saved(reloaded, validation.warnings(), note);
+            return new Outcome.Saved(reloaded, note);
         }
     }
 }
