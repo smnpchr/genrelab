@@ -57,12 +57,27 @@ final class CatalogEditor {
     }
 
     Outcome apply(String summary, UnaryOperator<Catalog> edit) {
+        return apply(summary, null, edit);
+    }
+
+    /**
+     * @param expectedRevision the revision the form was built from, or null for none (an older
+     *     client): then the snapshot in memory is what the edit is checked against
+     */
+    Outcome apply(String summary, String expectedRevision, UnaryOperator<Catalog> edit) {
         if (!writable) {
             return new Outcome.ReadOnly();
         }
 
         synchronized (writeLock) {
             var current = model.get();
+            // The page was built from an older catalog than the one now loaded -- another
+            // server saved, or a file was edited by hand and reloaded. Applying the edit now
+            // would replace what the reader never saw.
+            if (expectedRevision != null && !expectedRevision.isBlank()
+                    && !expectedRevision.equals(current.revision())) {
+                return new Outcome.Conflict("the catalog changed since this page was loaded");
+            }
             var proposed = edit.apply(current.catalog());
 
             var validation = Validator.validateCatalog(proposed, current.domain());

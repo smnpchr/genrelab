@@ -34,6 +34,15 @@ public final class DataDirectory {
     private static final List<String> DOMAIN_SUFFIXES = List.of(".domain.yaml", ".domain.yml", ".domain.json");
     private static final List<String> CATALOG_SUFFIXES = List.of(".catalog.json", ".catalog.yaml", ".catalog.yml");
 
+    /**
+     * Whether a file name is one this class would load as a domain or a catalog. The server's
+     * change detection watches exactly these, so a README or an editor's backup file next to
+     * the data does not count as a change, and a renamed catalog does.
+     */
+    public static boolean isDataFile(String name) {
+        return DOMAIN_SUFFIXES.stream().anyMatch(name::endsWith) || CATALOG_SUFFIXES.stream().anyMatch(name::endsWith);
+    }
+
     /** What a data directory contained, with the paths it came from for error messages. */
     public record Loaded(Domain domain, Catalog catalog, Path domainFile, Path catalogFile) {}
 

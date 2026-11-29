@@ -8,6 +8,7 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,12 +43,34 @@ public final class Server implements AutoCloseable {
     private final Renderer renderer;
     private final CatalogEditor editor;
 
+    /**
+     * How often, at most, a request looks at the data directory for changes. A request after
+     * an edit -- through another server's editor, or by hand -- sees the new data within this
+     * long, with no restart. Looking costs a directory listing, so it is not done per request.
+     */
+    static final Duration RECHECK = Duration.ofSeconds(2);
+
+    private final Duration recheck;
+    private volatile long lastCheck = System.nanoTime();
+    /** A change that failed to load, so a broken file is reported once, not on every request. */
+    private DataStamp failedStamp;
+    /** Whether an unreadable directory was already reported. */
+    private boolean reportedUnreadable;
+    /** Reloads that failed, for tests: a broken file is tried once, not per request. */
+    private final java.util.concurrent.atomic.AtomicInteger failedReloads = new java.util.concurrent.atomic.AtomicInteger();
+
     public Server(AppModel initial, String host, int port, boolean cacheTemplates) {
         this(initial, host, port, cacheTemplates, false, false);
     }
 
     public Server(
             AppModel initial, String host, int port, boolean cacheTemplates, boolean writable, boolean useGit) {
+        this(initial, host, port, cacheTemplates, writable, useGit, RECHECK);
+    }
+
+    Server(AppModel initial, String host, int port, boolean cacheTemplates, boolean writable, boolean useGit,
+            Duration recheck) {
+        this.recheck = recheck;
         this.model = new AtomicReference<>(initial);
         this.editor = new CatalogEditor(this.model, writable, useGit);
         this.renderer = new Renderer(cacheTemplates);
@@ -74,10 +97,62 @@ public final class Server implements AutoCloseable {
         http.stop(0);
     }
 
-    /** Re-read the data directory; the next request sees the new snapshot and a fresh cache. */
-    public void reload() {
-        model.set(model.get().reload());
-        diagramEngine.set(null);
+    int failedReloads() {
+        return failedReloads.get();
+    }
+
+    /**
+     * Reload when the files changed since the snapshot was read, looking at most once per
+     * {@link #recheck}. Two servers can share one data directory this way -- a read-only one
+     * on the network and an editing one on this machine -- and the read-only one follows.
+     *
+     * <p>A file that no longer loads (a hand edit half done, a syntax error) leaves the last
+     * good snapshot in place: an outage over a typo would be worse than a few minutes of old
+     * data. The failure is logged once, and the next change is tried again.
+     */
+    private void refreshIfChanged() {
+        if (System.nanoTime() - lastCheck < recheck.toNanos()) {
+            return;
+        }
+        synchronized (this) {
+            if (System.nanoTime() - lastCheck < recheck.toNanos()) {
+                return;
+            }
+            lastCheck = System.nanoTime();
+            var current = model.get();
+            DataStamp onDisk;
+            try {
+                onDisk = DataStamp.of(current.dataDir());
+                reportedUnreadable = false;
+            } catch (RuntimeException unreadable) {
+                // The directory itself is gone or unreadable: keep serving what was loaded.
+                if (!reportedUnreadable) {
+                    reportedUnreadable = true;
+                    System.err.printf("cannot read %s; still serving the previous version: %s%n",
+                            current.dataDir(), unreadable.getMessage());
+                }
+                return;
+            }
+            if (onDisk.equals(current.stamp()) || onDisk.equals(failedStamp)) {
+                return;
+            }
+            try {
+                var reloaded = current.reload();
+                // Only over the snapshot this check started from. The editor may have saved
+                // and installed a newer one meanwhile; replacing it with this older read would
+                // serve stale data and make the next save a spurious conflict.
+                if (model.compareAndSet(current, reloaded)) {
+                    diagramEngine.set(null);
+                    System.out.printf("reloaded %s%n", current.dataDir());
+                }
+                failedStamp = null;
+            } catch (RuntimeException failure) {
+                failedStamp = onDisk;
+                failedReloads.incrementAndGet();
+                System.err.printf("data changed but does not load; still serving the previous version: %s%n",
+                        failure.getMessage());
+            }
+        }
     }
 
     /**
@@ -99,6 +174,9 @@ public final class Server implements AutoCloseable {
         try {
             var method = exchange.getRequestMethod();
             if ("POST".equals(method)) {
+                // No refresh before a save. The save is checked against the revision its form
+                // was built from, and failing that against the snapshot in memory; reloading
+                // first would apply it on top of a change the reader never saw.
                 post(exchange);
                 return;
             }
@@ -106,6 +184,7 @@ public final class Server implements AutoCloseable {
                 send(exchange, 405, "text/plain; charset=utf-8", "method not allowed".getBytes(StandardCharsets.UTF_8));
                 return;
             }
+            refreshIfChanged();
             route(exchange);
         } catch (RuntimeException failure) {
             // Never leak a stack trace to the browser; log it and say so plainly.
@@ -327,7 +406,7 @@ public final class Server implements AutoCloseable {
             respond(exchange, params,
                     decorate(EditView.build(snapshot, edited, creating, lang, List.of(clash),
                                     new EditView.Pending(form)),
-                            t.get("invalid"), true),
+                            t.get("invalid"), true, first(form, "revision")),
                     422);
             return;
         }
@@ -335,7 +414,7 @@ public final class Server implements AutoCloseable {
         var targetId = action == EditHandler.Action.DELETE ? pathId : proposed.id();
         var summary = EditHandler.summarise(action, targetId);
 
-        var outcome = editor.apply(summary, catalog -> {
+        var outcome = editor.apply(summary, first(form, "revision"), catalog -> {
             if (action == EditHandler.Action.DELETE) {
                 return CatalogEdit.delete(catalog, pathId);
             }
@@ -380,7 +459,7 @@ public final class Server implements AutoCloseable {
                 // hit the wrong row.
                 var page = EditView.build(snapshot, edited, creating, lang, invalid.errors(),
                         new EditView.Pending(form));
-                respond(exchange, params, decorate(page, t.get("invalid"), true), 422);
+                respond(exchange, params, decorate(page, t.get("invalid"), true, first(form, "revision")), 422);
             }
             case CatalogEditor.Outcome.Conflict conflict -> {
                 System.err.printf("write conflict: %s%n", conflict.message());
@@ -454,7 +533,7 @@ public final class Server implements AutoCloseable {
         // One validation and one write for the whole batch, so a bulk change is one commit
         // and one all-or-nothing decision rather than thirty partial ones.
         var before = snapshot.catalog();
-        var outcome = editor.apply(summary, edit);
+        var outcome = editor.apply(summary, first(form, "revision"), edit);
 
         switch (outcome) {
             case CatalogEditor.Outcome.Saved saved -> {
@@ -562,6 +641,14 @@ public final class Server implements AutoCloseable {
 
     private Page decorate(Page page, String notice, boolean writable) {
         return page.withChrome(page.chrome().withNotice(notice).withWritable(writable));
+    }
+
+    /** A form shown again after a refused submit keeps the revision it was first built from. */
+    private Page decorate(Page page, String notice, boolean writable, String revision) {
+        var decorated = decorate(page, notice, writable);
+        return revision == null || revision.isBlank()
+                ? decorated
+                : decorated.withChrome(decorated.chrome().withRevision(revision));
     }
 
     /**

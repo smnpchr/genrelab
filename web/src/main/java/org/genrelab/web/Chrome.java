@@ -22,7 +22,15 @@ public record Chrome(
         /** A one-off message after a redirect, e.g. "Saved". Null most of the time. */
         String notice,
         /** Whether this server accepts edits; the UI hides its controls when it does not. */
-        boolean writable) {
+        boolean writable,
+        /**
+         * The catalog revision this page was built from. Every form posts it back, and a save
+         * is refused when the catalog changed since: an edit made against what the reader saw,
+         * never silently against something newer -- which, with the server reloading changed
+         * files on its own, could otherwise overwrite another server's edit to the same
+         * attribute.
+         */
+        String revision) {
 
     public boolean hasNotice() {
         return notice != null && !notice.isEmpty();
@@ -30,12 +38,18 @@ public record Chrome(
 
     public Chrome withNotice(String value) {
         return new Chrome(lang, languages, homeHref, domain, centralSystem, nav, t,
-                errorCount, value, writable);
+                errorCount, value, writable, revision);
     }
 
     public Chrome withWritable(boolean value) {
         return new Chrome(lang, languages, homeHref, domain, centralSystem, nav, t,
-                errorCount, notice, value);
+                errorCount, notice, value, revision);
+    }
+
+    /** The same chrome for a form re-shown with what was submitted, revision included. */
+    public Chrome withRevision(String value) {
+        return new Chrome(lang, languages, homeHref, domain, centralSystem, nav, t,
+                errorCount, notice, writable, value);
     }
 
     /** Where the banner's count leads: the list of what it counts. */
@@ -125,6 +139,7 @@ public record Chrome(
                 Messages.forLang(resolved),
                 model.validation().errors().size(),
                 null,
-                false);
+                false,
+                model.revision());
     }
 }

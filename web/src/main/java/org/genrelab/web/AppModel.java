@@ -14,9 +14,10 @@ import org.genrelab.model.Validator;
 /**
  * The loaded data directory, plus the lookups every page needs.
  *
- * <p>Held in memory and reloaded explicitly rather than per request: a catalog is kilobytes,
- * read far more often than written, and keeping one immutable snapshot means no page ever sees
- * a half-written file. 1.x reloaded on a singleton and deleted its whole SVG cache on every
+ * <p>Held in memory and reloaded when the files change rather than read per request: a
+ * catalog is kilobytes, read far more often than written, and keeping one immutable
+ * snapshot means no page ever sees a half-written file. {@link #stamp()} is how the server
+ * tells that the files changed. 1.x reloaded on a singleton and deleted its whole SVG cache on every
  * write; neither is necessary at this size.
  */
 public final class AppModel {
@@ -28,8 +29,9 @@ public final class AppModel {
     private final Path dataDir;
     private final Path catalogFile;
     private final String revision;
+    private final DataStamp stamp;
 
-    private AppModel(Domain domain, Catalog catalog, Path dataDir, Path catalogFile) {
+    private AppModel(Domain domain, Catalog catalog, Path dataDir, Path catalogFile, DataStamp stamp) {
         this.domain = domain;
         this.catalog = catalog;
         this.index = DomainIndex.of(domain);
@@ -37,11 +39,20 @@ public final class AppModel {
         this.dataDir = dataDir;
         this.catalogFile = catalogFile;
         this.revision = org.genrelab.model.CatalogStore.revision(catalogFile);
+        this.stamp = stamp;
     }
 
     public static AppModel load(Path dataDir) {
+        // Stamped before reading: a change that lands while the files are read then shows up
+        // as a difference at the next check, rather than being stamped as already loaded.
+        var stamp = DataStamp.of(dataDir);
         var loaded = DataDirectory.load(dataDir);
-        return new AppModel(loaded.domain(), loaded.catalog(), dataDir, loaded.catalogFile());
+        return new AppModel(loaded.domain(), loaded.catalog(), dataDir, loaded.catalogFile(), stamp);
+    }
+
+    /** The data directory as it was when this snapshot was read. */
+    DataStamp stamp() {
+        return stamp;
     }
 
     /** Re-read from disk, returning a fresh snapshot; the old one stays valid for in-flight work. */
