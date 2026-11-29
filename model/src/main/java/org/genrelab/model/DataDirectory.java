@@ -25,9 +25,9 @@ import java.util.List;
  *   <li>the catalog is the one file named {@code *.catalog.json} (or {@code .yaml}/{@code .yml})
  * </ul>
  *
- * <p>The domain is YAML by convention because it is written by hand and benefits from comments;
- * the catalog is JSON because the editor rewrites it, and round-tripping YAML without
- * destroying comments is a problem not worth having.
+ * <p>The domain is YAML by convention, because it is the file people read and diff most; the
+ * catalog is JSON. Both are written by the tool in canonical form ({@link CatalogStore},
+ * {@link DomainStore}), and neither carries comments: reasoning lives in {@code note} fields.
  */
 public final class DataDirectory {
 

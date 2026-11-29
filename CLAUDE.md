@@ -49,6 +49,7 @@ model/                 the metamodel: records, loading, validation, migration
   CatalogFilter.java   selecting a subset of a catalog
   CatalogEdit.java     pure edits: a catalog in, a changed catalog out
   CatalogStore.java    atomic, stable, revision-checked writing
+  DomainStore.java     the same for the domain, YAML or JSON by the file's extension
 diagram/               PlantUML generation and rendering
   DiagramKind.java     WBS, mind map, JSON, flow -- the one enum that still names things
   WbsSource.java       \
@@ -142,13 +143,16 @@ Nothing is ever loaded from a CDN. Reasoning in `docs/ARCHITECTURE.md`.
     persist first and validate after.
 14. **Warnings never block a save.** A half-translated attribute is normal while curating.
     Blocking on C8 would make the editor useless; see rule 2.
-15. **Editing writes the catalog, never the domain file.** The domain is hand-written YAML
-    whose comments carry the reasoning; a machine rewrite would destroy them. Vocabulary
-    changes are a text-editor-and-review job, which is the right weight for them.
+15. **The domain is data, not a hand-written document.** Its reasoning goes in `note` fields
+    -- on the domain and on any definition -- never in YAML comments: the domain file is
+    written by `DomainStore`, and a comment would be gone after the first save.
+    `ShippedDataTest` fails on a comment in a shipped domain file. (An earlier version kept
+    the domain hand-written and out of the editor to protect its comments; that was a model's
+    choice, not the owner's, and the owner wants the vocabulary editable.)
 16. **Tests that write must copy the fixture to a temp directory first.** A suite that writes
     to `data/example` corrupts the repository's own data the first time one fails halfway.
-17. **Committed catalogs stay in canonical form.** `ShippedDataTest` asserts that a catalog
-    file is byte-identical to what `CatalogStore` would write. A file formatted any other way
+17. **Committed catalogs and domains stay in canonical form.** `ShippedDataTest` asserts that
+    each file is byte-identical to what `CatalogStore` or `DomainStore` would write. A file formatted any other way
     is rewritten wholesale by the first edit, burying a one-line change in a thousand-line
     diff -- which is exactly what happened the first time a bulk edit ran against a fixture a
     script had generated. Fix a failure with

@@ -1,316 +1,367 @@
-# Example domain: a university-hospital biobank documenting its attributes against the
-# MII Kerndatensatz.
-#
-# WHAT THIS IS. A realistic development fixture built only from publicly documented concepts
-# of the Medizininformatik-Initiative core data set (MII Kerndatensatz) and the German
-# hospital IT landscape around it. It contains no data from any real installation, which is
-# the point: development, screenshots and tests can all use this.
-#
-# WHAT THIS IS NOT. It is not a normative reproduction of the MII Kerndatensatz, and it is
-# not generated from the official FHIR profiles. Module coverage, element names and
-# cardinalities are illustrative. For anything authoritative see the MII implementation
-# guides at medizininformatik-initiative.de and the FHIR packages published under
-# de.medizininformatikinitiative.kerndatensatz.*.
-#
-# It is deliberately bigger than data/minimal/: roughly seventy attributes across sixteen
-# entities and nine systems, so diagram layout, filtering and performance get exercised on
-# something with realistic shape and volume.
-
 id: MII_BIOBANK
 schemaVersion: 1
 label:
   de: Universitätsbiobank (MII-Kerndatensatz)
   en: University biobank (MII core data set)
+note: |-
+  A realistic development fixture built only from publicly documented concepts of the Medizininformatik-Initiative core data set (MII Kerndatensatz) and the German hospital IT landscape around it. It contains no data from any real installation, which is the point: development, screenshots and tests can all use this.
 
-languages: [de, en]
+  It is not a normative reproduction of the MII Kerndatensatz, and it is not generated from the official FHIR profiles. Module coverage, element names and cardinalities are illustrative. For anything authoritative see the MII implementation guides at medizininformatik-initiative.de and the FHIR packages published under de.medizininformatikinitiative.kerndatensatz.*.
+
+  It is deliberately bigger than data/minimal/: roughly seventy attributes across sixteen entities and nine systems, so diagram layout, filtering and performance get exercised on something with realistic shape and volume.
+
+  Entities are modelled on MII Kerndatensatz modules. Base modules (Person, Fall, Diagnose, Prozedur, Laborbefund, Medikation) are roots; extension modules add both roots and nested detail. Nesting means "drawn inside the parent's diagram", which is how the oncology detail hangs off a diagnosis and an aliquot off its parent specimen.
+languages:
+  - de
+  - en
 defaultLanguage: de
-
-# The system this catalog documents. IN and OUT are relative to it.
 centralSystem: BIOBANK_LIMS
-
-# ----------------------------------------------------------------------------------------
-# Entities -- what an attribute can describe.
-#
-# Modelled on MII Kerndatensatz modules. Base modules (Person, Fall, Diagnose, Prozedur,
-# Laborbefund, Medikation) are roots; extension modules add both roots and nested detail.
-# Nesting means "drawn inside the parent's diagram", which is how the oncology detail hangs
-# off a diagnosis and an aliquot off its parent specimen.
-# ----------------------------------------------------------------------------------------
 entities:
-  # --- Base modules -----------------------------------------------------------------
   - id: PATIENT
-    label: { de: Person, en: Person }
+    label:
+      de: Person
+      en: Person
     description:
       de: Basismodul Person - demografische und identifizierende Angaben
       en: Base module Person - demographic and identifying data
-
   - id: ENCOUNTER
-    label: { de: Fall, en: Encounter }
+    label:
+      de: Fall
+      en: Encounter
     description:
       de: Basismodul Fall - stationäre und ambulante Behandlungskontakte
       en: Base module Encounter - inpatient and outpatient contacts
-
   - id: DIAGNOSIS
-    label: { de: Diagnose, en: Diagnosis }
+    label:
+      de: Diagnose
+      en: Diagnosis
     description:
       de: Basismodul Diagnose - ICD-10-GM kodierte Diagnosen
       en: Base module Diagnosis - ICD-10-GM coded diagnoses
-
   - id: PROCEDURE
-    label: { de: Prozedur, en: Procedure }
+    label:
+      de: Prozedur
+      en: Procedure
     description:
       de: Basismodul Prozedur - OPS kodierte Prozeduren
       en: Base module Procedure - OPS coded procedures
-
   - id: LAB_FINDING
-    label: { de: Laborbefund, en: Laboratory finding }
+    label:
+      de: Laborbefund
+      en: Laboratory finding
     description:
       de: Basismodul Laborbefund - LOINC kodierte Messwerte
       en: Base module Laboratory finding - LOINC coded results
-
   - id: MEDICATION
-    label: { de: Medikation, en: Medication }
+    label:
+      de: Medikation
+      en: Medication
     description:
       de: Basismodul Medikation - Verordnung und Verabreichung
       en: Base module Medication - prescription and administration
-
-  # --- Extension modules ------------------------------------------------------------
   - id: CONSENT
-    label: { de: Einwilligung, en: Consent }
+    label:
+      de: Einwilligung
+      en: Consent
     description:
       de: Erweiterungsmodul Consent - MII Broad Consent
       en: Extension module Consent - MII Broad Consent
-
   - id: SPECIMEN
-    label: { de: Bioprobe, en: Biospecimen }
+    label:
+      de: Bioprobe
+      en: Biospecimen
     description:
       de: Erweiterungsmodul Biobank - Stammprobe
       en: Extension module Biobank - parent specimen
-
   - id: ALIQUOT
-    label: { de: Aliquot, en: Aliquot }
-    parents: [SPECIMEN]
-
+    label:
+      de: Aliquot
+      en: Aliquot
+    parents:
+      - SPECIMEN
   - id: PATHOLOGY_FINDING
-    label: { de: Pathologie-Befund, en: Pathology finding }
-
+    label:
+      de: Pathologie-Befund
+      en: Pathology finding
   - id: HISTOLOGY
-    label: { de: Histologie, en: Histology }
-    parents: [PATHOLOGY_FINDING]
-
+    label:
+      de: Histologie
+      en: Histology
+    parents:
+      - PATHOLOGY_FINDING
   - id: TUMOR
-    label: { de: Tumor, en: Tumour }
-    parents: [DIAGNOSIS]
+    label:
+      de: Tumor
+      en: Tumour
+    parents:
+      - DIAGNOSIS
     description:
       de: Erweiterungsmodul Onkologie - Tumorzuordnung einer Diagnose
       en: Extension module Oncology - tumour detail of a diagnosis
-
   - id: TNM_CLASSIFICATION
-    label: { de: TNM-Klassifikation, en: TNM classification }
-    parents: [TUMOR]
-
+    label:
+      de: TNM-Klassifikation
+      en: TNM classification
+    parents:
+      - TUMOR
   - id: METASTASIS
-    label: { de: Metastase, en: Metastasis }
-    parents: [TUMOR]
-
+    label:
+      de: Metastase
+      en: Metastasis
+    parents:
+      - TUMOR
   - id: MICROBIOLOGY
-    label: { de: Mikrobiologie, en: Microbiology }
-    parents: [LAB_FINDING]
-
+    label:
+      de: Mikrobiologie
+      en: Microbiology
+    parents:
+      - LAB_FINDING
   - id: MOLECULAR_FINDING
-    label: { de: Molekulargenetischer Befund, en: Molecular genetic finding }
-    parents: [LAB_FINDING]
-
-# ----------------------------------------------------------------------------------------
-# Transfer modes -- the channel an attribute moves through.
-# ----------------------------------------------------------------------------------------
+    label:
+      de: Molekulargenetischer Befund
+      en: Molecular genetic finding
+    parents:
+      - LAB_FINDING
 transferModes:
   - id: IN
-    label: { de: Eingehend, en: Inbound }
+    label:
+      de: Eingehend
+      en: Inbound
     direction: in
-
   - id: OUT
-    label: { de: Ausgehend, en: Outbound }
+    label:
+      de: Ausgehend
+      en: Outbound
     direction: out
-
   - id: MANUAL_IN
-    label: { de: Manuelle Eingabe, en: Manual input }
+    label:
+      de: Manuelle Eingabe
+      en: Manual input
     direction: in
     origin: true
-    # An origin, not a transfer: the flow names the system the value is typed *into*. That can
-    # be the LIMS itself or any other system -- a ward typed into the KIS and then sent over
-    # HL7 is MANUAL_IN on the KIS plus IN on the KIS. "Copied by hand from the KIS into the
-    # LIMS" would be a transfer, and is not what this mode means.
-
+    note: "An origin, not a transfer: the flow names the system the value is typed *into*. That can be the LIMS itself or any other system -- a ward typed into the KIS and then sent over HL7 is MANUAL_IN on the KIS plus IN on the KIS. \"Copied by hand from the KIS into the LIMS\" would be a transfer, and is not what this mode means."
   - id: DERIVED
-    label: { de: Abgeleitet, en: Derived }
+    label:
+      de: Abgeleitet
+      en: Derived
     direction: none
     origin: true
-    # Computed inside the documented system rather than transferred, e.g. a pseudonym or an
-    # aliquot count. Modelled because "where does this come from" has a third answer besides
-    # "another system" and "a human".
-
-# ----------------------------------------------------------------------------------------
-# Edge types -- how a transfer is technically realised.
-# ----------------------------------------------------------------------------------------
+    note: "Computed inside the documented system rather than transferred, e.g. a pseudonym or an aliquot count. Modelled because \"where does this come from\" has a third answer besides \"another system\" and \"a human\"."
 edgeTypes:
   - id: HL7_V2
-    label: { de: HL7 v2 Nachricht, en: HL7 v2 message }
+    label:
+      de: HL7 v2 Nachricht
+      en: HL7 v2 message
     description:
-      de: Klassische Krankenhauskopplung, meist ADT- oder ORU-Nachrichten
-      en: Classic hospital interface, usually ADT or ORU messages
-
+      de: "Klassische Krankenhauskopplung, meist ADT- oder ORU-Nachrichten"
+      en: "Classic hospital interface, usually ADT or ORU messages"
   - id: FHIR_REST
-    label: { de: FHIR REST-Schnittstelle, en: FHIR REST API }
+    label:
+      de: FHIR REST-Schnittstelle
+      en: FHIR REST API
     description:
       de: MII-konforme FHIR-Ressourcen über REST
       en: MII-conformant FHIR resources over REST
-
   - id: ETL
-    label: { de: ETL-Strecke, en: ETL pipeline }
-
+    label:
+      de: ETL-Strecke
+      en: ETL pipeline
   - id: FILE_EXPORT
-    label: { de: Dateiexport, en: File export }
-
+    label:
+      de: Dateiexport
+      en: File export
   - id: DB_MIRROR
-    label: { de: Datenbankspiegelung, en: Database mirroring }
-
+    label:
+      de: Datenbankspiegelung
+      en: Database mirroring
   - id: MANUAL_ENTRY
-    label: { de: Manuelle Erfassung, en: Manual entry }
-
+    label:
+      de: Manuelle Erfassung
+      en: Manual entry
   - id: COMPUTED
-    label: { de: Berechnet, en: Computed }
-
+    label:
+      de: Berechnet
+      en: Computed
   - id: NONE
-    label: { de: keine, en: none }
-
-# ----------------------------------------------------------------------------------------
-# Systems -- where attributes come from and go to.
-# ----------------------------------------------------------------------------------------
+    label:
+      de: keine
+      en: none
 systems:
   - id: BIOBANK_LIMS
-    label: { de: Biobank-LIMS, en: Biobank LIMS }
+    label:
+      de: Biobank-LIMS
+      en: Biobank LIMS
+    color: "#4C6EF5"
+    defaultEdges:
+      IN: FHIR_REST
+      OUT: FHIR_REST
+      MANUAL_IN: MANUAL_ENTRY
+      DERIVED: COMPUTED
     description:
       de: Das dokumentierte System - Probenverwaltung der Biobank
       en: The documented system - the biobank's specimen management
-    color: "#4C6EF5"
-    defaultEdges: { IN: FHIR_REST, OUT: FHIR_REST, MANUAL_IN: MANUAL_ENTRY, DERIVED: COMPUTED }
-
   - id: KIS
-    label: { de: KIS, en: HIS }
-    description:
-      de: Krankenhausinformationssystem - führendes System für Person, Fall und Diagnose
-      en: Hospital information system - system of record for person, encounter and diagnosis
+    label:
+      de: KIS
+      en: HIS
     color: "#FFE4E1"
-    defaultEdges: { IN: HL7_V2, OUT: NONE, MANUAL_IN: MANUAL_ENTRY, DERIVED: COMPUTED }
-
+    defaultEdges:
+      IN: HL7_V2
+      OUT: NONE
+      MANUAL_IN: MANUAL_ENTRY
+      DERIVED: COMPUTED
+    description:
+      de: "Krankenhausinformationssystem - führendes System für Person, Fall und Diagnose"
+      en: "Hospital information system - system of record for person, encounter and diagnosis"
   - id: LIS
-    label: { de: Laborinformationssystem, en: Laboratory information system }
+    label:
+      de: Laborinformationssystem
+      en: Laboratory information system
     color: "#B2F2BB"
-    defaultEdges: { IN: HL7_V2, OUT: NONE, MANUAL_IN: MANUAL_ENTRY, DERIVED: COMPUTED }
-
+    defaultEdges:
+      IN: HL7_V2
+      OUT: NONE
+      MANUAL_IN: MANUAL_ENTRY
+      DERIVED: COMPUTED
   - id: PATHOLOGY_SYSTEM
-    label: { de: Pathologiesystem, en: Pathology system }
+    label:
+      de: Pathologiesystem
+      en: Pathology system
     color: "#FFD8A8"
-    defaultEdges: { IN: HL7_V2, OUT: NONE, MANUAL_IN: MANUAL_ENTRY, DERIVED: COMPUTED }
-
+    defaultEdges:
+      IN: HL7_V2
+      OUT: NONE
+      MANUAL_IN: MANUAL_ENTRY
+      DERIVED: COMPUTED
   - id: TUMOR_REGISTRY
-    label: { de: Klinisches Krebsregister, en: Clinical cancer registry }
+    label:
+      de: Klinisches Krebsregister
+      en: Clinical cancer registry
     color: "#E599F7"
-    defaultEdges: { IN: FILE_EXPORT, OUT: FILE_EXPORT, MANUAL_IN: MANUAL_ENTRY, DERIVED: COMPUTED }
-
+    defaultEdges:
+      IN: FILE_EXPORT
+      OUT: FILE_EXPORT
+      MANUAL_IN: MANUAL_ENTRY
+      DERIVED: COMPUTED
   - id: CONSENT_MANAGER
-    label: { de: Einwilligungsmanagement, en: Consent management }
+    label:
+      de: Einwilligungsmanagement
+      en: Consent management
+    color: "#FFEC99"
+    defaultEdges:
+      IN: FHIR_REST
+      OUT: FHIR_REST
+      MANUAL_IN: MANUAL_ENTRY
+      DERIVED: COMPUTED
     description:
       de: Verwaltet Broad-Consent-Status und Widerrufe
       en: Holds broad consent status and withdrawals
-    color: "#FFEC99"
-    defaultEdges: { IN: FHIR_REST, OUT: FHIR_REST, MANUAL_IN: MANUAL_ENTRY, DERIVED: COMPUTED }
-
   - id: PSEUDONYM_SERVICE
-    label: { de: Pseudonymisierungsdienst, en: Pseudonymisation service }
+    label:
+      de: Pseudonymisierungsdienst
+      en: Pseudonymisation service
     color: "#C0EB75"
-    defaultEdges: { IN: FHIR_REST, OUT: FHIR_REST, MANUAL_IN: MANUAL_ENTRY, DERIVED: COMPUTED }
-
+    defaultEdges:
+      IN: FHIR_REST
+      OUT: FHIR_REST
+      MANUAL_IN: MANUAL_ENTRY
+      DERIVED: COMPUTED
   - id: DIZ
-    label: { de: Datenintegrationszentrum (DIZ), en: Data integration centre (DIZ) }
+    label:
+      de: Datenintegrationszentrum (DIZ)
+      en: Data integration centre (DIZ)
+    color: "#7B68EE"
+    defaultEdges:
+      IN: FHIR_REST
+      OUT: FHIR_REST
+      MANUAL_IN: MANUAL_ENTRY
+      DERIVED: COMPUTED
     description:
       de: Standortzentrale Integrationsschicht der MII
       en: The site's MII data integration layer
-    color: "#7B68EE"
-    defaultEdges: { IN: FHIR_REST, OUT: FHIR_REST, MANUAL_IN: MANUAL_ENTRY, DERIVED: COMPUTED }
-
   - id: FDPG
-    label: { de: Forschungsdatenportal für Gesundheit, en: Health Research Data Portal }
+    label:
+      de: Forschungsdatenportal für Gesundheit
+      en: Health Research Data Portal
+    color: "#99E9F2"
+    defaultEdges:
+      IN: NONE
+      OUT: FHIR_REST
+      MANUAL_IN: MANUAL_ENTRY
+      DERIVED: COMPUTED
     description:
       de: Überregionale Antrags- und Auswertungsplattform; erreichbar nur über das DIZ
       en: National request and analysis platform; reached only via the DIZ
-    color: "#99E9F2"
-    defaultEdges: { IN: NONE, OUT: FHIR_REST, MANUAL_IN: MANUAL_ENTRY, DERIVED: COMPUTED }
-
-# ----------------------------------------------------------------------------------------
-# Tags -- cross-cutting filters over the catalog.
-# ----------------------------------------------------------------------------------------
 tags:
   - id: KDS_BASE
-    label: { de: KDS-Basismodul, en: KDS base module }
-
+    label:
+      de: KDS-Basismodul
+      en: KDS base module
   - id: KDS_EXTENSION
-    label: { de: KDS-Erweiterungsmodul, en: KDS extension module }
-
+    label:
+      de: KDS-Erweiterungsmodul
+      en: KDS extension module
   - id: IDAT
-    label: { de: Identifizierende Daten (IDAT), en: Identifying data (IDAT) }
-    icon: "🔒"
+    label:
+      de: Identifizierende Daten (IDAT)
+      en: Identifying data (IDAT)
+    icon: 🔒
     description:
       de: Personenidentifizierende Daten; verlassen den Standort nicht unpseudonymisiert
       en: Person-identifying data; never leaves the site unpseudonymised
-
   - id: MDAT
-    label: { de: Medizinische Daten (MDAT), en: Medical data (MDAT) }
-
+    label:
+      de: Medizinische Daten (MDAT)
+      en: Medical data (MDAT)
   - id: BROAD_CONSENT
-    label: { de: Broad Consent erforderlich, en: Requires broad consent }
-    icon: "📝"
-
+    label:
+      de: Broad Consent erforderlich
+      en: Requires broad consent
+    icon: 📝
   - id: MANDATORY
-    label: { de: Pflichtfeld, en: Mandatory }
-
+    label:
+      de: Pflichtfeld
+      en: Mandatory
   - id: TISSUE
-    label: { de: Gewebeprobe, en: Tissue sample }
-    icon: "🔬"
-
+    label:
+      de: Gewebeprobe
+      en: Tissue sample
+    icon: 🔬
   - id: LIQUID
-    label: { de: Flüssigprobe, en: Liquid sample }
-    icon: "🧪"
-
-# ----------------------------------------------------------------------------------------
-# Documentation types -- kinds of prose attached to an attribute.
-#
-# TERMINOLOGY and FHIR_ELEMENT are domain-specific additions, and a good demonstration of
-# why doc types are data: 1.x had exactly three, compiled in.
-# ----------------------------------------------------------------------------------------
+    label:
+      de: Flüssigprobe
+      en: Liquid sample
+    icon: 🧪
 docTypes:
   - id: DESC_SHORT
-    label: { de: Kurzbeschreibung, en: Short description }
-    icon: "ℹ️"
+    label:
+      de: Kurzbeschreibung
+      en: Short description
+    icon: ℹ️
     order: 0
-
   - id: DESC
-    label: { de: Beschreibung, en: Description }
-    icon: "📄"
+    label:
+      de: Beschreibung
+      en: Description
+    icon: 📄
     order: 1
-
   - id: TERMINOLOGY
-    label: { de: Terminologie, en: Terminology }
-    icon: "🔤"
+    label:
+      de: Terminologie
+      en: Terminology
+    icon: 🔤
     order: 2
-
+    note: "A domain-specific addition, and a demonstration of why documentation types are data: 1.x had exactly three, compiled in."
   - id: FHIR_ELEMENT
-    label: { de: FHIR-Element, en: FHIR element }
-    icon: "🔗"
+    label:
+      de: FHIR-Element
+      en: FHIR element
+    icon: 🔗
     order: 3
-
+    note: "A domain-specific addition, and a demonstration of why documentation types are data: 1.x had exactly three, compiled in."
   - id: NOTE
-    label: { de: Hinweis, en: Note }
-    icon: "❕"
+    label:
+      de: Hinweis
+      en: Note
+    icon: ❕
     order: 4

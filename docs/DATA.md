@@ -9,9 +9,10 @@ repository ships only a synthetic example.
   <name>.catalog.json    exactly one -- the documented attributes
 ```
 
-YAML for the domain because it is written by hand and comments are valuable there. JSON for
-the catalog because the editor rewrites it, and round-tripping YAML without destroying
-comments is a problem not worth having.
+YAML for the domain because people still read and diff it most, JSON for the catalog because
+it is large and regular. Both are written by the tool in one canonical form (`format` produces
+it). Neither carries comments: the domain's reasoning lives in `note` fields on the domain and
+on any definition, which survive a save where a YAML comment would not.
 
 ## Keeping real data out of this repository
 
@@ -74,7 +75,7 @@ dependencies present to load. `-Pmessages` is optional but worth giving: doc typ
 transfer modes carried no labels in the enums, only in the bundle.
 
 Labels, colours, the entity hierarchy and the default edges all come out of the enum fields.
-Four things cannot, and each is listed as a `TODO` at the end of the generated file:
+Four things cannot, and each is listed as a `TODO` in the generated domain's `note`:
 
 | not in the enums | why |
 | --- | --- |
@@ -83,7 +84,12 @@ Four things cannot, and each is listed as a `TODO` at the end of the generated f
 | English labels | 1.x shipped no `messages_en`, so the German text is copied and every instance is flagged. |
 | tag icons | stored as PlantUML markup (`<:test_tube:>`), which would render as literal text. Replace with the glyph. |
 
-Read the TODO block and fix what it lists before going further.
+Read the TODO list in the note and fix what it lists before going further, then put the file
+in canonical form:
+
+```
+./gradlew :model:run --args="format mydata/biobank.domain.yaml"
+```
 
 ### 2. The catalog
 
@@ -132,8 +138,9 @@ the page has to be reloaded first. Nothing is overwritten that the person saving
 
 Keep the editing server on `127.0.0.1`: there is no login, so anyone who can reach it can edit.
 
-Only the catalog is edited. The domain file stays hand-written, because its comments carry the
-reasoning behind the vocabulary.
+Only the catalog is edited in the browser so far; the domain is next. Edit the domain file by
+hand until then, keep any reasoning in `note` fields rather than comments, and run `format`
+on it afterwards.
 
 ## Keeping a catalog diff-friendly
 

@@ -130,8 +130,9 @@ def toHex = { String value, String systemId ->
 }
 
 // ---------------------------------------------------------------------------------------
-// YAML emission. Hand-rolled so the output can carry comments explaining its own provenance;
-// a serialiser would produce a file nobody wants to maintain.
+// YAML emission. Hand-rolled for a readable file; the section comments are dropped at the
+// end, and the provenance and the TODO list become the domain's `note` field, because the
+// editor rewrites the domain file and a comment would not survive the first save.
 // ---------------------------------------------------------------------------------------
 
 def scalar = { Object value ->
@@ -200,6 +201,7 @@ line "# Review it before use. Anything the enums could not supply is marked TODO
 line()
 line "id: ${scalar(domainId)}"
 line "schemaVersion: 1"
+line "note: __NOTE__"
 todos << "the domain label is the id; give it a readable name"
 line "label: ${labelOf(null, null, domainId, 'the domain')}"
 line()
@@ -327,25 +329,32 @@ docTypes.eachWithIndex { docType, index ->
     line "    order: ${index}"
 }
 
+def note = [
+        "Imported from a compiled GenreLab 1.x build by tools/import-domain.groovy, which read the " +
+                "1.x enums (DataEntity, DataNode.Type, DataEdge, Tag, DataNode.TransferMode, " +
+                "Documentation.DocType). Labels, colours, the entity hierarchy and the default edges " +
+                "all came out of their fields. Review it before use."]
 if (todos) {
-    line()
-    line "# ---------------------------------------------------------------------------------"
-    line "# TODO -- things the 1.x enums could not supply"
-    line "# ---------------------------------------------------------------------------------"
-    todos.each { line "#  - ${it}" }
+    note << "TODO -- things the 1.x enums could not supply:"
+    note << todos.collect { "- ${it}" }.join("\n")
 }
+def noteBlock = "|-\n" + note.join("\n\n").readLines().collect { it.isEmpty() ? "" : "  ${it}" }.join("\n")
+def text = out.toString().readLines()
+        .findAll { !it.trim().startsWith("#") }
+        .collect { it == "note: __NOTE__" ? "note: ${noteBlock}" : it }
+        .join("\n") + "\n"
 
 def target = new File(outPath as String)
 if (target.parentFile) {
     target.parentFile.mkdirs()
 }
-target.text = out.toString()
+target.text = text
 
 System.err.println("wrote ${target} -- ${entities.size()} entities, ${systems.size()} systems, " +
         "${edges.size()} edge types, ${tags.size()} tags, ${modes.size()} transfer modes, " +
         "${docTypes.size()} doc types")
 if (todos) {
-    System.err.println("${todos.size()} thing(s) need a look; they are listed at the end of the file")
+    System.err.println("${todos.size()} thing(s) need a look; they are listed in the domain's note")
 }
 System.err.println("next: ./gradlew :model:run --args=\"migrate <metaData.json> " +
         "<out.catalog.json> ${domainId}\"")

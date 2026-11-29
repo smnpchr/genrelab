@@ -129,6 +129,34 @@ class ShippedDataTest {
         }
     }
 
+    @ParameterizedTest(name = "{0}'s domain is in canonical form and survives a round trip")
+    @MethodSource("fixtures")
+    void domainsAreCanonical(Path dir) throws IOException {
+        // The domain is written by the editor like the catalog, so the same reasoning holds:
+        // a file in any other form would be rewritten wholesale by the first edit. Reading and
+        // writing must also lose nothing -- the reasoning that used to sit in YAML comments
+        // is in note fields now, and a comment would not survive this.
+        try (var files = Files.list(dir)) {
+            var domains = files.filter(f -> f.getFileName().toString().contains(".domain.")).toList();
+            assertEquals(1, domains.size(), dir.toString());
+            for (var file : domains) {
+                var text = Files.readString(file);
+                var domain = DataDirectory.loadDomain(file);
+                assertEquals(DomainStore.toText(domain, file), text,
+                        file + " is not canonical; run the format command on it");
+                assertFalse(text.lines().anyMatch(line -> line.stripLeading().startsWith("#")),
+                        file + " has a comment, which the next save would drop; make it a note");
+                var copy = Files.createTempFile("domain", file.getFileName().toString());
+                try {
+                    DomainStore.write(copy, domain, null);
+                    assertEquals(domain, DataDirectory.loadDomain(copy));
+                } finally {
+                    Files.deleteIfExists(copy);
+                }
+            }
+        }
+    }
+
     @Test
     @DisplayName("a directory with no domain file gives a clear error")
     void emptyDirectory(@TempDir Path empty) {

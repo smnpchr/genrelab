@@ -34,8 +34,8 @@ public final class Cli {
               migrate <legacy metaData.json> <out.catalog.json> [DOMAIN_ID]
                   converts a GenreLab 1.x catalog; reports suspect data but does not repair it
 
-              format <catalog.json>
-                  rewrite a catalog in canonical form, in place
+              format <file.catalog.json | file.domain.yaml>
+                  rewrite a catalog or a domain definition in canonical form, in place
             """;
 
     public static void main(String[] args) {
@@ -112,12 +112,19 @@ public final class Cli {
      */
     private static int format(String[] args, PrintStream out, PrintStream err) {
         if (args.length < 2) {
-            err.printf("format needs a catalog file%n%n%s", USAGE);
+            err.printf("format needs a catalog or domain file%n%n%s", USAGE);
             return 2;
         }
 
         var file = Path.of(args[1]);
         var before = CatalogStore.revision(file);
+        if (file.getFileName().toString().toLowerCase(java.util.Locale.ROOT).contains(".domain.")) {
+            var domain = DataDirectory.loadDomain(file);
+            var written = DomainStore.write(file, domain, null);
+            out.printf("%s: domain %s, %s%n", file, domain.id(),
+                    written.equals(before) ? "already canonical" : "reformatted");
+            return 0;
+        }
         var catalog = DataDirectory.loadCatalog(file);
         var after = CatalogStore.write(file, catalog, null);
 

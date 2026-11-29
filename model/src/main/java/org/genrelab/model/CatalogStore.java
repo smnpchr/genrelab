@@ -75,6 +75,14 @@ public final class CatalogStore {
      * @return the revision of the file as written
      */
     public static String write(Path file, Catalog catalog, String expectedRevision) {
+        return writeBytes(file, toJson(catalog).getBytes(StandardCharsets.UTF_8), expectedRevision);
+    }
+
+    /**
+     * Write a data file atomically, refusing if it no longer matches {@code expectedRevision}.
+     * Shared by the catalog and the domain, which are written the same careful way.
+     */
+    public static String writeBytes(Path file, byte[] bytes, String expectedRevision) {
         if (expectedRevision != null) {
             var actual = revision(file);
             if (actual != null && !actual.equals(expectedRevision)) {
@@ -83,7 +91,6 @@ public final class CatalogStore {
             }
         }
 
-        var bytes = toJson(catalog).getBytes(StandardCharsets.UTF_8);
         var temp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
             Files.write(temp, bytes);
