@@ -30,6 +30,9 @@ Useful extras:
 
 `--no-cache` recompiles templates per request, which is what you want while editing them.
 `--writable` is off by default: a server nobody asked to be editable should not be.
+Servers reload their data directory when its files change (checked at most every two
+seconds), so a read-only server on the network follows an editing one on `127.0.0.1` that
+shares the directory; see `docs/DATA.md`.
 
 ## Layout
 

@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executors;
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicReference;
 import org.genrelab.diagram.DiagramKind;
 import org.genrelab.diagram.DiagramSpec;
@@ -42,12 +43,30 @@ public final class Server implements AutoCloseable {
     private final Renderer renderer;
     private final CatalogEditor editor;
 
+    /**
+     * How often, at most, a request looks at the data directory for changes. A request after
+     * an edit -- through another server's editor, or by hand -- sees the new data within this
+     * long, with no restart. Looking costs a directory listing, so it is not done per request.
+     */
+    static final Duration RECHECK = Duration.ofSeconds(2);
+
+    private final Duration recheck;
+    private volatile long lastCheck = System.nanoTime();
+    /** A change that failed to load, so a broken file is reported once, not on every request. */
+    private DataStamp failedStamp;
+
     public Server(AppModel initial, String host, int port, boolean cacheTemplates) {
         this(initial, host, port, cacheTemplates, false, false);
     }
 
     public Server(
             AppModel initial, String host, int port, boolean cacheTemplates, boolean writable, boolean useGit) {
+        this(initial, host, port, cacheTemplates, writable, useGit, RECHECK);
+    }
+
+    Server(AppModel initial, String host, int port, boolean cacheTemplates, boolean writable, boolean useGit,
+            Duration recheck) {
+        this.recheck = recheck;
         this.model = new AtomicReference<>(initial);
         this.editor = new CatalogEditor(this.model, writable, useGit);
         this.renderer = new Renderer(cacheTemplates);
@@ -81,6 +100,48 @@ public final class Server implements AutoCloseable {
     }
 
     /**
+     * Reload when the files changed since the snapshot was read, looking at most once per
+     * {@link #recheck}. Two servers can share one data directory this way -- a read-only one
+     * on the network and an editing one on this machine -- and the read-only one follows.
+     *
+     * <p>A file that no longer loads (a hand edit half done, a syntax error) leaves the last
+     * good snapshot in place: an outage over a typo would be worse than a few minutes of old
+     * data. The failure is logged once, and the next change is tried again.
+     */
+    private void refreshIfChanged() {
+        if (System.nanoTime() - lastCheck < recheck.toNanos()) {
+            return;
+        }
+        synchronized (this) {
+            if (System.nanoTime() - lastCheck < recheck.toNanos()) {
+                return;
+            }
+            lastCheck = System.nanoTime();
+            var current = model.get();
+            DataStamp onDisk;
+            try {
+                onDisk = DataStamp.of(current.dataDir());
+            } catch (RuntimeException unreadable) {
+                // The directory itself is gone or unreadable: keep serving what was loaded.
+                return;
+            }
+            if (onDisk.equals(current.stamp()) || onDisk.equals(failedStamp)) {
+                return;
+            }
+            try {
+                model.set(current.reload());
+                diagramEngine.set(null);
+                failedStamp = null;
+                System.out.printf("reloaded %s%n", current.dataDir());
+            } catch (RuntimeException failure) {
+                failedStamp = onDisk;
+                System.err.printf("data changed but does not load; still serving the previous version: %s%n",
+                        failure.getMessage());
+            }
+        }
+    }
+
+    /**
      * The diagram engine for the current snapshot. Rebuilt lazily after a reload rather than
      * flushed, so a cached SVG can never outlive the data it was drawn from -- which is the
      * bug 1.x worked around by deleting its whole SVG directory on every write.
@@ -97,6 +158,7 @@ public final class Server implements AutoCloseable {
 
     private void dispatch(HttpExchange exchange) throws IOException {
         try {
+            refreshIfChanged();
             var method = exchange.getRequestMethod();
             if ("POST".equals(method)) {
                 post(exchange);

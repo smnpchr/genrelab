@@ -110,6 +110,23 @@ loads; an edit that would break a rule is refused with the rule named and nothin
 trail automatic. It requires `--writable` and a Git repository; if either is missing the save
 still succeeds and the missing commit is reported.
 
+### A read-only server for others, an editing server for you
+
+Two servers can share one data directory:
+
+```
+./gradlew :web:run --args="--data /path/to/private-data --host 0.0.0.0 --port 8080"   # the network
+./gradlew :web:run --args="--data /path/to/private-data --writable --port 8081"       # this machine
+```
+
+Every server looks at its data directory at most every two seconds and reloads when a file
+changed, so the read-only one shows a save within moments, with no restart. The same goes
+for a file edited by hand. A file that no longer loads -- a hand edit half done -- leaves the
+last good version served and is reported once on the console; the next change is tried
+again. Saves replace a file by an atomic move, so no server ever reads one half-written.
+
+Keep the editing server on `127.0.0.1`: there is no login, so anyone who can reach it can edit.
+
 Only the catalog is edited. The domain file stays hand-written, because its comments carry the
 reasoning behind the vocabulary.
 
