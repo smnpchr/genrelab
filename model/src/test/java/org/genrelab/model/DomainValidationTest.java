@@ -93,7 +93,7 @@ class DomainValidationTest {
     void d5MissingLabel() {
         var domain = Fixtures.withEntities(Fixtures.validDomain(), List.of(
                 new Domain.EntityDef("ROOT", Fixtures.labels("de", "nur deutsch"), List.of(), null)));
-        assertTrue(Validator.validateDomain(domain).errorCodes().contains("D5"));
+        assertTrue(Validator.validateDomain(domain).warningCodes().contains("D5"));
     }
 
     @Test
@@ -101,7 +101,7 @@ class DomainValidationTest {
     void d5EmptyLabel() {
         var domain = Fixtures.withEntities(Fixtures.validDomain(), List.of(
                 new Domain.EntityDef("ROOT", Fixtures.labels("de", "da", "en", ""), List.of(), null)));
-        assertTrue(Validator.validateDomain(domain).errorCodes().contains("D5"));
+        assertTrue(Validator.validateDomain(domain).warningCodes().contains("D5"));
     }
 
     @Test

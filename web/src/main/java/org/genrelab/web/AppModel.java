@@ -28,17 +28,22 @@ public final class AppModel {
     private final ValidationResult validation;
     private final Path dataDir;
     private final Path catalogFile;
+    private final Path domainFile;
     private final String revision;
+    private final String domainRevision;
     private final DataStamp stamp;
 
-    private AppModel(Domain domain, Catalog catalog, Path dataDir, Path catalogFile, DataStamp stamp) {
+    private AppModel(Domain domain, Catalog catalog, Path dataDir, Path catalogFile, Path domainFile,
+            DataStamp stamp) {
         this.domain = domain;
         this.catalog = catalog;
         this.index = DomainIndex.of(domain);
         this.validation = Validator.validate(domain, catalog);
         this.dataDir = dataDir;
         this.catalogFile = catalogFile;
+        this.domainFile = domainFile;
         this.revision = org.genrelab.model.CatalogStore.revision(catalogFile);
+        this.domainRevision = org.genrelab.model.CatalogStore.revision(domainFile);
         this.stamp = stamp;
     }
 
@@ -47,7 +52,8 @@ public final class AppModel {
         // as a difference at the next check, rather than being stamped as already loaded.
         var stamp = DataStamp.of(dataDir);
         var loaded = DataDirectory.load(dataDir);
-        return new AppModel(loaded.domain(), loaded.catalog(), dataDir, loaded.catalogFile(), stamp);
+        return new AppModel(loaded.domain(), loaded.catalog(), dataDir, loaded.catalogFile(), loaded.domainFile(),
+                stamp);
     }
 
     /** The data directory as it was when this snapshot was read. */
@@ -94,6 +100,24 @@ public final class AppModel {
      */
     public String revision() {
         return revision;
+    }
+
+    public Path domainFile() {
+        return domainFile;
+    }
+
+    /** A fingerprint of the domain file as loaded, for a revision-checked domain write. */
+    public String domainRevision() {
+        return domainRevision;
+    }
+
+    /**
+     * Both files' revisions as one value: what a form carries. A catalog edit is validated
+     * against the domain and a domain edit against the catalog, so a page goes stale when
+     * either file changes, not only the one it writes.
+     */
+    public String dataRevision() {
+        return revision + "." + domainRevision;
     }
 
     /** A language the request may ask for, falling back to the domain's default. */

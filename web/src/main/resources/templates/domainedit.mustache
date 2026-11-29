@@ -1,0 +1,103 @@
+{{>header}}
+{{#content}}
+<div class="editpage">
+
+  {{#hasErrors}}
+  <div class="banner banner-error">
+    <p>{{chrome.t.invalid}}</p>
+    <ul>
+      {{#errors}}
+      <li><code title="{{rule}}">{{code}}</code> {{#hasItem}}<a href="{{item.href}}">{{item.label}}</a>: {{/hasItem}}{{message}}</li>
+      {{/errors}}
+    </ul>
+  </div>
+  {{/hasErrors}}
+
+  <h1>{{heading}}</h1>
+
+  {{! One field list for every kind: the template draws types of input, and never knows
+      which kind of definition it is editing. }}
+  <form method="post" action="{{saveHref}}" class="editform">
+    <input type="hidden" name="revision" value="{{chrome.revision}}">
+    <input type="hidden" name="lang" value="{{chrome.lang}}">
+
+    {{#fields}}
+    {{#isFixed}}
+    <div class="field">
+      <span>{{label}}</span>
+      <code>{{value}}</code>
+    </div>
+    {{/isFixed}}
+    {{#isText}}
+    <label class="field">
+      <span>{{label}}{{#hasHint}} <em>{{hint}}</em>{{/hasHint}}</span>
+      <input type="text" name="{{name}}" value="{{value}}">
+    </label>
+    {{/isText}}
+    {{#isNumber}}
+    <label class="field">
+      <span>{{label}}</span>
+      <input type="number" name="{{name}}" value="{{value}}">
+    </label>
+    {{/isNumber}}
+    {{#isColor}}
+    <label class="field">
+      <span>{{label}}</span>
+      <input type="color" name="{{name}}" value="{{value}}">
+    </label>
+    {{/isColor}}
+    {{#isTextarea}}
+    <label class="field">
+      <span>{{label}}{{#hasHint}} <em>{{hint}}</em>{{/hasHint}}</span>
+      <textarea name="{{name}}" rows="5">{{value}}</textarea>
+    </label>
+    {{/isTextarea}}
+    {{#isSelect}}
+    <label class="field">
+      <span>{{label}}</span>
+      <select name="{{name}}">
+        {{#options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options}}
+      </select>
+    </label>
+    {{/isSelect}}
+    {{#isCheckbox}}
+    <label class="checkrow">
+      <input type="checkbox" name="{{name}}" value="true"{{#checked}} checked{{/checked}}>
+      <span>{{label}}{{#hasHint}} <em class="hint">{{hint}}</em>{{/hasHint}}</span>
+    </label>
+    {{/isCheckbox}}
+    {{#isChecks}}
+    <fieldset>
+      <legend>{{label}}</legend>
+      {{#hasHint}}<p class="hint">{{hint}}</p>{{/hasHint}}
+      <div class="checks">
+        {{#options}}
+        <label><input type="checkbox" name="{{name}}" value="{{value}}"{{#selected}} checked{{/selected}}> {{label}}</label>
+        {{/options}}
+      </div>
+    </fieldset>
+    {{/isChecks}}
+    {{/fields}}
+
+    <p class="actions">
+      <button type="submit" name="action" value="save" class="button primary">{{chrome.t.save}}</button>
+      <a class="button" href="{{cancelHref}}">{{chrome.t.cancel}}</a>
+    </p>
+  </form>
+
+  {{#deletable}}
+  <section class="editsection danger">
+    <h2>{{chrome.t.deleteDefinition}}</h2>
+    <p class="hint">{{chrome.t.deleteDefinitionHint}}</p>
+    <form method="post" action="{{saveHref}}" onsubmit="return confirm('{{chrome.t.deleteDefinitionConfirm}}')">
+      <input type="hidden" name="revision" value="{{chrome.revision}}">
+      <input type="hidden" name="action" value="delete">
+      <input type="hidden" name="lang" value="{{chrome.lang}}">
+      <button type="submit" class="button danger">{{chrome.t.deleteDefinition}}</button>
+    </form>
+  </section>
+  {{/deletable}}
+
+</div>
+{{/content}}
+{{>footer}}

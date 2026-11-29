@@ -62,7 +62,7 @@ public final class Validator {
                 var parent = entity.parents().get(j);
                 if (!index.entities().containsKey(parent)) {
                     found.error("D2", "entities[%d].parents[%d]".formatted(i, j),
-                            "unknown entity '%s'".formatted(parent));
+                            "entity '%s' names an unknown parent '%s'".formatted(entity.id(), parent));
                 }
             }
         }
@@ -83,11 +83,13 @@ public final class Validator {
             for (var entry : system.defaultEdges().entrySet()) {
                 if (!index.transferModes().containsKey(entry.getKey())) {
                     found.error("D4", "systems[%d].defaultEdges".formatted(i),
-                            "unknown transfer mode '%s'".formatted(entry.getKey()));
+                            "system '%s' has a default for an unknown transfer mode '%s'".formatted(
+                                    system.id(), entry.getKey()));
                 }
                 if (!index.edgeTypes().containsKey(entry.getValue())) {
                     found.error("D4", "systems[%d].defaultEdges.%s".formatted(i, entry.getKey()),
-                            "unknown edge type '%s'".formatted(entry.getValue()));
+                            "system '%s' defaults %s to an unknown edge type '%s'".formatted(
+                                    system.id(), entry.getKey(), entry.getValue()));
                 }
             }
         }
@@ -367,9 +369,13 @@ public final class Validator {
 
     private static void labelCoverage(
             ValidationResult.Collector found, Domain domain, String path, String id, Localized label) {
+        // A warning, not an error: a missing translation is incomplete data, not data that
+        // cannot work (CLAUDE.md rule 2) -- a label falls back to another language. As an
+        // error it made adding a language impossible from the editor: the new language
+        // declared, every definition lacked a label in it, and nothing could be saved.
         for (var lang : domain.languages()) {
             if (!label.has(lang)) {
-                found.error("D5", path + "." + lang, "'%s' has no '%s' label".formatted(id, lang));
+                found.warn("D5", path + "." + lang, "'%s' has no '%s' label".formatted(id, lang));
             }
         }
     }

@@ -211,9 +211,8 @@ than a hand-written example.
 - One writer at a time, enforced by a lock plus the revision check. Two people editing
   different attributes still serialise, and the second gets a 409 rather than a merge. At this
   scale that is the right trade; a merge would need per-item revisions.
-- The vocabulary is not editable in the UI yet; that is the next step. The domain file is
-  already written by the tool in canonical form (`DomainStore`), with its reasoning in `note`
-  fields rather than comments.
+- Definition ids cannot be renamed in the UI. The catalog refers to them, so a rename means
+  rewriting every reference in both files together; labels change freely.
 - No undo beyond Git. With `--git` every change is a commit, so `git revert` is the undo;
   without it there is none.
 - Diagrams are static layouts. Nodes cannot be dragged and layouts cannot animate; that would

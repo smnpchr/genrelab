@@ -50,6 +50,7 @@ model/                 the metamodel: records, loading, validation, migration
   CatalogEdit.java     pure edits: a catalog in, a changed catalog out
   CatalogStore.java    atomic, stable, revision-checked writing
   DomainStore.java     the same for the domain, YAML or JSON by the file's extension
+  DomainEdit.java      pure edits to a domain: a definition replaced, added or removed
 diagram/               PlantUML generation and rendering
   DiagramKind.java     WBS, mind map, JSON, flow -- the one enum that still names things
   WbsSource.java       \
@@ -59,7 +60,7 @@ diagram/               PlantUML generation and rendering
   Colors.java          darkening pastel system colours so a marker shows on white
   PlantUml.java        source -> SVG, refusing to return a picture of a failure
   Diagrams.java        the facade, with an in-memory cache
-web/                   the read-only UI and JSON API
+web/                   the UI, the JSON API, and the editor for catalog and domain
   Server.java          routing on the JDK's own HTTP server
   Renderer.java        one Page rendered as HTML (Mustache) or JSON
   CatalogView.java     the Attributes tab's web view and home page: facets + attributes
@@ -75,6 +76,7 @@ web/                   the read-only UI and JSON API
   FindingsView.java    every validation error, linked to its attribute; the banner leads here.
                        Warnings stay out of the UI: `validate` and `./gradlew check` report them
   EditView.java        the edit form
+  DomainEditView.java  the form for a domain definition: typed fields, not a template per kind
   EditHandler.java     form fields -> an edit, testable without HTTP
   CatalogEditor.java   the only write path: validate the result, then persist
   GitCommit.java       optional commit per save
@@ -137,18 +139,22 @@ Nothing is ever loaded from a CDN. Reasoning in `docs/ARCHITECTURE.md`.
     view was a picture of an error on most machines.
 12. **Diagrams filter with `CatalogFilter`, the same object the list uses.** A facet count and
     the picture beside it must never disagree.
-13. **Every write goes through `CatalogEditor`.** It applies the edit to a copy, validates the
-    *result*, and persists only when there are no errors -- so the file on disk always loads
-    and always satisfies every rule. Never write a catalog from anywhere else, and never
-    persist first and validate after.
+13. **Every write goes through `CatalogEditor`** -- `apply` for the catalog, `applyDomain` for
+    the domain, under one lock. Each applies the edit to a copy, validates the *result*, and
+    persists only when there are no errors -- so the files on disk always load and always
+    satisfy every rule. A domain edit is validated together with the catalog, because
+    deleting a tag or a system breaks the attributes that use it. Never write a catalog or a
+    domain from anywhere else, and never persist first and validate after.
 14. **Warnings never block a save.** A half-translated attribute is normal while curating.
     Blocking on C8 would make the editor useless; see rule 2.
 15. **The domain is data, not a hand-written document.** Its reasoning goes in `note` fields
     -- on the domain and on any definition -- never in YAML comments: the domain file is
     written by `DomainStore`, and a comment would be gone after the first save.
-    `ShippedDataTest` fails on a comment in a shipped domain file. (An earlier version kept
-    the domain hand-written and out of the editor to protect its comments; that was a model's
-    choice, not the owner's, and the owner wants the vocabulary editable.)
+    `ShippedDataTest` fails on a comment in a shipped domain file, and the editor refuses to
+    write a domain file that still has comments rather than drop them. The vocabulary is
+    edited on the Model page; ids are fixed once created, because the catalog refers to them.
+    (An earlier version kept the domain hand-written and out of the editor to protect its
+    comments; that was a model's choice, not the owner's, and the owner wants it editable.)
 16. **Tests that write must copy the fixture to a temp directory first.** A suite that writes
     to `data/example` corrupts the repository's own data the first time one fails halfway.
 17. **Committed catalogs and domains stay in canonical form.** `ShippedDataTest` asserts that

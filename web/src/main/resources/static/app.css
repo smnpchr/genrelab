@@ -562,3 +562,17 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
   .flowweb.has-out .flowweb-hub { margin-right: .6rem; }
   .flowweb.has-in .flowweb-hub::before, .flowweb.has-out .flowweb-hub::after { width: .6rem; }
 }
+
+/* ---- editing the domain on the model page -------------------------------------------- */
+
+/* A definition's note: the maintainer's reasoning, under the definition it explains. Kept
+   as written -- paragraphs and line breaks are the author's. */
+.defnote {
+  margin: .15rem 0 .4rem; color: var(--muted); font-size: .82rem; line-height: 1.45;
+  white-space: pre-line; max-width: 46rem;
+}
+.editlink, .newlink { font-size: .78rem; font-weight: 400; margin-left: .35rem; }
+h2 .newlink { text-transform: none; letter-spacing: 0; }
+.checkrow { display: flex; gap: .45rem; align-items: baseline; }
+.checkrow .hint { display: block; color: var(--muted); font-style: normal; font-size: .8rem; }
+.lead .button { margin-left: .5rem; }

@@ -17,9 +17,12 @@ final class Puml {
     /**
      * Make a string safe to drop into PlantUML node text.
      *
-     * <p>Square brackets would open or close a link, and newlines would end the node, so both
-     * are removed rather than escaped: catalog labels are short display strings, and silently
-     * truncating a diagram is worse than losing a bracket.
+     * <p>Square brackets would open or close a link, newlines and other control characters
+     * would end the node, and a double quote would end the quoted name a node is declared with
+     * -- a system labelled {@code K"IS} made the flow diagram a syntax error. All are replaced
+     * rather than escaped: labels are short display strings, typed in the browser since the
+     * domain became editable, and a whole diagram failing is worse than a quote becoming an
+     * apostrophe.
      */
     static String text(String value) {
         if (value == null) {
@@ -27,7 +30,8 @@ final class Puml {
         }
         return value.replace('[', '(')
                 .replace(']', ')')
-                .replaceAll("[\\r\\n]+", " ")
+                .replace('"', '\'')
+                .replaceAll("[\\p{Cntrl}\\x{85}\\x{2028}\\x{2029}]+", " ")
                 .trim();
     }
 
