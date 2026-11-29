@@ -279,7 +279,7 @@ public final class Server implements AutoCloseable {
         }
 
         if (path.equals("/domain")) {
-            respond(exchange, params, DomainView.build(snapshot, lang));
+            respond(exchange, params, DomainView.build(snapshot, lang, editor.isWritable()));
             return;
         }
 

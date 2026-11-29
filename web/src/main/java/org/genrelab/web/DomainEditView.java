@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import org.genrelab.model.Direction;
 import org.genrelab.model.Domain;
+import org.genrelab.model.DomainEdit;
 import org.genrelab.model.DomainEdit.Kind;
 import org.genrelab.model.Finding;
 import org.genrelab.model.Localized;
@@ -280,7 +281,7 @@ public final class DomainEditView {
     public static Domain parseHeader(Domain domain, Values v) {
         var languages = Arrays.stream(v.first("languages").split("[,\\s]+"))
                 .map(String::strip).filter(s -> !s.isEmpty()).distinct().toList();
-        return org.genrelab.model.DomainEdit.withHeader(domain, localized(v, "label", domain.languages()),
+        return DomainEdit.withHeader(domain, localized(v, "label", domain.languages(), values(domain)),
                 v.first("note"), languages, v.first("defaultLanguage"), v.first("centralSystem"));
     }
 
@@ -293,16 +294,27 @@ public final class DomainEditView {
     public static Domain parse(Domain domain, Kind kind, String id, Values v) {
         var defId = id != null ? id : v.first("id").strip();
         var languages = domain.languages();
-        var label = localized(v, "label", languages);
-        var description = localized(v, "description", languages);
+        var stored = id == null ? null : values(domain, kind, id);
+        var label = localized(v, "label", languages, stored);
+        var description = localized(v, "description", languages, stored);
         var note = v.first("note");
+        // Creating appends without looking: an id already taken is then rule D1's to refuse,
+        // inside the write lock, rather than an overwrite of a definition nobody showed.
+        var create = id == null;
         return switch (kind) {
-            case ENTITIES -> org.genrelab.model.DomainEdit.upsert(domain,
-                    new Domain.EntityDef(defId, label, v.all("parents"), description, note));
-            case TRANSFER_MODES -> org.genrelab.model.DomainEdit.upsert(domain, new Domain.TransferModeDef(
-                    defId, label, direction(v.first("direction")), "true".equals(v.first("origin")), note));
-            case EDGE_TYPES -> org.genrelab.model.DomainEdit.upsert(domain,
-                    new Domain.EdgeTypeDef(defId, label, description, note));
+            case ENTITIES -> {
+                var def = new Domain.EntityDef(defId, label, parents(v.all("parents"), stored), description, note);
+                yield create ? DomainEdit.add(domain, def) : DomainEdit.upsert(domain, def);
+            }
+            case TRANSFER_MODES -> {
+                var def = new Domain.TransferModeDef(
+                        defId, label, direction(v.first("direction")), "true".equals(v.first("origin")), note);
+                yield create ? DomainEdit.add(domain, def) : DomainEdit.upsert(domain, def);
+            }
+            case EDGE_TYPES -> {
+                var def = new Domain.EdgeTypeDef(defId, label, description, note);
+                yield create ? DomainEdit.add(domain, def) : DomainEdit.upsert(domain, def);
+            }
             case SYSTEMS -> {
                 // In the domain's mode order, so the file does not reshuffle on every save.
                 var edges = new LinkedHashMap<String, String>();
@@ -312,26 +324,67 @@ public final class DomainEditView {
                         edges.put(mode.id(), edge);
                     }
                 }
-                yield org.genrelab.model.DomainEdit.upsert(domain, new Domain.SystemDef(
-                        defId, label, v.first("color").strip().toUpperCase(java.util.Locale.ROOT), edges,
-                        description, note));
+                var def = new Domain.SystemDef(
+                        defId, label, line(v.first("color")).toUpperCase(java.util.Locale.ROOT), edges,
+                        description, note);
+                yield create ? DomainEdit.add(domain, def) : DomainEdit.upsert(domain, def);
             }
-            case TAGS -> org.genrelab.model.DomainEdit.upsert(domain, new Domain.TagDef(
-                    defId, label, blankToNull(v.first("icon").strip()), description, note));
-            case DOC_TYPES -> org.genrelab.model.DomainEdit.upsert(domain, new Domain.DocTypeDef(
-                    defId, label, blankToNull(v.first("icon").strip()), order(v.first("order")), note));
+            case TAGS -> {
+                var def = new Domain.TagDef(defId, label, blankToNull(line(v.first("icon"))), description, note);
+                yield create ? DomainEdit.add(domain, def) : DomainEdit.upsert(domain, def);
+            }
+            case DOC_TYPES -> {
+                var fallback = stored == null ? domain.docTypes().size() : order(stored.first("order"), 0);
+                var def = new Domain.DocTypeDef(defId, label, blankToNull(line(v.first("icon"))),
+                        order(v.first("order"), fallback), note);
+                yield create ? DomainEdit.add(domain, def) : DomainEdit.upsert(domain, def);
+            }
         };
     }
 
-    private static Localized localized(Values v, String name, List<String> languages) {
+    /**
+     * A label or description as submitted, one value per declared language. Text in a
+     * language the domain no longer declares has no field on the form, so it is kept as stored
+     * rather than silently dropped by the next save of this definition.
+     */
+    private static Localized localized(Values v, String name, List<String> languages, Values stored) {
         var map = new LinkedHashMap<String, String>();
         for (var language : languages) {
-            var value = v.first(name + "." + language).strip();
+            var value = line(v.first(name + "." + language));
             if (!value.isEmpty()) {
                 map.put(language, value);
             }
         }
+        if (stored != null) {
+            stored.fields().forEach((key, values) -> {
+                if (key.startsWith(name + ".") && !values.isEmpty()) {
+                    var language = key.substring(name.length() + 1);
+                    if (!languages.contains(language)) {
+                        map.put(language, values.get(0));
+                    }
+                }
+            });
+        }
         return map.isEmpty() ? null : new Localized(map);
+    }
+
+    /**
+     * A one-line field's value: line breaks and other control characters become spaces. A text
+     * input cannot send them, but a hand-made request can, and a label with a line break in it
+     * ends up inside a PlantUML line or a JSON key.
+     */
+    private static String line(String value) {
+        return value.replaceAll("[\\p{Cntrl}\\x{85}\\x{2028}\\x{2029}]+", " ").strip();
+    }
+
+    /** The ticked parents in the order they were stored, then any newly ticked ones. */
+    private static List<String> parents(List<String> ticked, Values stored) {
+        var out = new ArrayList<String>();
+        if (stored != null) {
+            stored.all("parents").stream().filter(ticked::contains).forEach(out::add);
+        }
+        ticked.stream().filter(p -> !out.contains(p)).forEach(out::add);
+        return out;
     }
 
     private static Direction direction(String value) {
@@ -342,11 +395,12 @@ public final class DomainEditView {
         };
     }
 
-    private static int order(String value) {
+    /** The order as typed; anything that is not a whole number keeps the previous one. */
+    private static int order(String value, int fallback) {
         try {
             return Integer.parseInt(value.strip());
         } catch (NumberFormatException notANumber) {
-            return 0;
+            return fallback;
         }
     }
 

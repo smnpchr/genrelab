@@ -91,6 +91,10 @@ final class CatalogEditor {
                     && !expectedRevision.equals(current.dataRevision())) {
                 return new Outcome.Conflict("the catalog changed since this page was loaded");
             }
+            var changed = changedOnDisk(current);
+            if (changed != null) {
+                return new Outcome.Conflict(changed);
+            }
             var proposed = edit.apply(current.catalog());
 
             var validation = Validator.validateCatalog(proposed, current.domain());
@@ -129,6 +133,10 @@ final class CatalogEditor {
                     && !expectedRevision.equals(current.dataRevision())) {
                 return new Outcome.Conflict("the data changed since this page was loaded");
             }
+            var changed = changedOnDisk(current);
+            if (changed != null) {
+                return new Outcome.Conflict(changed);
+            }
 
             // A domain written before notes existed may keep its reasoning in comments, and any
             // write drops them. Say so rather than lose them; the maintainer moves them into
@@ -165,6 +173,23 @@ final class CatalogEditor {
             var note = git == null ? null : git.commit(reloaded.domainFile(), summary);
             return new Outcome.Saved(reloaded, note);
         }
+    }
+
+    /**
+     * Which file changed on disk since the snapshot was read, or null. Both are checked for
+     * either kind of edit: a catalog edit is validated against the domain and a domain edit
+     * against the catalog, so validating against a snapshot one of them has moved on from
+     * could pass an edit the files on disk would fail. The server reloads changed files only
+     * every couple of seconds; this closes the gap.
+     */
+    private static String changedOnDisk(AppModel current) {
+        if (!java.util.Objects.equals(CatalogStore.revision(current.catalogFile()), current.revision())) {
+            return current.catalogFile() + " changed since it was loaded";
+        }
+        if (!java.util.Objects.equals(CatalogStore.revision(current.domainFile()), current.domainRevision())) {
+            return current.domainFile() + " changed since it was loaded";
+        }
+        return null;
     }
 
     private static boolean isJson(Path file) {

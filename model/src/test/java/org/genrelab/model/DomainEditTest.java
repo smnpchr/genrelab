@@ -60,4 +60,20 @@ class DomainEditTest {
         assertEquals("en", edited.defaultLanguage());
         assertEquals(DOMAIN.entities(), edited.entities());
     }
+
+    @Test
+    @DisplayName("creating appends without looking, so a taken id is a duplicate D1 refuses, not an overwrite")
+    void addLeavesDuplicatesToD1() {
+        var twice = DomainEdit.add(DOMAIN, new Domain.TagDef("MARKED", Localized.of("de", "Neu", "en", "New"), null, null));
+        assertEquals(2, twice.tags().size());
+        assertEquals("Markiert", twice.tags().get(0).label().get("de"), "the existing one is untouched");
+        assertTrue(Validator.validateDomain(twice).errorCodes().contains("D1"));
+    }
+
+    @Test
+    @DisplayName("a refused delete names what still refers to the definition")
+    void referencesNamed() {
+        var found = Validator.validateDomain(DomainEdit.delete(DOMAIN, Kind.EDGE_TYPES, "WIRE")).errors();
+        assertTrue(found.stream().anyMatch(f -> f.code().equals("D4") && f.message().contains("SOURCE")), found.toString());
+    }
 }

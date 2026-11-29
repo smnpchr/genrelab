@@ -60,7 +60,7 @@ diagram/               PlantUML generation and rendering
   Colors.java          darkening pastel system colours so a marker shows on white
   PlantUml.java        source -> SVG, refusing to return a picture of a failure
   Diagrams.java        the facade, with an in-memory cache
-web/                   the read-only UI and JSON API
+web/                   the UI, the JSON API, and the editor for catalog and domain
   Server.java          routing on the JDK's own HTTP server
   Renderer.java        one Page rendered as HTML (Mustache) or JSON
   CatalogView.java     the Attributes tab's web view and home page: facets + attributes

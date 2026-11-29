@@ -54,11 +54,17 @@ public final class DomainView {
         }
     }
 
+    /** The page as a read-only server shows it: no edit links, in the HTML or the JSON. */
     public static Page build(AppModel model, String lang) {
+        return build(model, lang, false);
+    }
+
+    /** @param writable whether this server edits; links to forms it would refuse are left out */
+    public static Page build(AppModel model, String lang, boolean writable) {
         var items = model.catalog().items();
 
         var roots = model.index().roots().stream()
-                .map(id -> node(model, id, lang))
+                .map(id -> node(model, id, lang, writable))
                 .toList();
 
         var systems = model.domain().systems().stream()
@@ -72,7 +78,7 @@ public final class DomainView {
                         def.id().equals(model.domain().centralSystem()),
                         Links.catalog(CatalogFilter.NONE.withSystem(def.id()), lang),
                         def.note(),
-                        Links.domainEdit(Kind.SYSTEMS, def.id(), lang)))
+                        edit(writable, Kind.SYSTEMS, def.id(), lang)))
                 .toList();
 
         var tags = model.domain().tags().stream()
@@ -81,7 +87,7 @@ public final class DomainView {
                         (int) items.stream().filter(i -> i.tags().contains(def.id())).count(),
                         Links.catalog(CatalogFilter.NONE.toggleTag(def.id()), lang),
                         def.note(),
-                        Links.domainEdit(Kind.TAGS, def.id(), lang)))
+                        edit(writable, Kind.TAGS, def.id(), lang)))
                 .toList();
 
         var modes = model.domain().transferModes().stream()
@@ -91,23 +97,25 @@ public final class DomainView {
                                 .anyMatch(f -> f.mode().equals(def.id()))).count(),
                         Links.catalog(CatalogFilter.NONE.withMode(def.id()), lang),
                         def.note(),
-                        Links.domainEdit(Kind.TRANSFER_MODES, def.id(), lang)))
+                        edit(writable, Kind.TRANSFER_MODES, def.id(), lang)))
                 .toList();
 
         var edges = model.domain().edgeTypes().stream()
                 .map(def -> new Counted(model.edgeType(def.id(), lang), countEdgeUses(model, def), null,
-                        def.note(), Links.domainEdit(Kind.EDGE_TYPES, def.id(), lang)))
+                        def.note(), edit(writable, Kind.EDGE_TYPES, def.id(), lang)))
                 .toList();
 
         var newHrefs = new java.util.LinkedHashMap<String, String>();
         for (var kind : Kind.values()) {
-            newHrefs.put(kind.key(), Links.domainNew(kind, lang));
+            if (writable) {
+                newHrefs.put(kind.key(), Links.domainNew(kind, lang));
+            }
         }
 
         var content = new Content(
                 model.system(model.domain().centralSystem(), lang),
                 model.domain().note(),
-                Links.domainHeaderEdit(lang),
+                writable ? Links.domainHeaderEdit(lang) : null,
                 newHrefs,
                 roots,
                 systems,
@@ -118,7 +126,7 @@ public final class DomainView {
                         .map(d -> new Counted(model.docType(d.id(), lang),
                                 (int) items.stream().flatMap(i -> i.documentation().stream())
                                         .filter(doc -> d.id().equals(doc.type())).count(),
-                                null, d.note(), Links.domainEdit(Kind.DOC_TYPES, d.id(), lang)))
+                                null, d.note(), edit(writable, Kind.DOC_TYPES, d.id(), lang)))
                         .toList(),
                 items.size());
 
@@ -127,10 +135,10 @@ public final class DomainView {
         return new Page("domain", title, Chrome.of(model, lang, "domain"), content);
     }
 
-    private static EntityNode node(AppModel model, String id, String lang) {
+    private static EntityNode node(AppModel model, String id, String lang, boolean writable) {
         var children = new ArrayList<EntityNode>();
         for (var child : model.index().children().getOrDefault(id, List.of())) {
-            children.add(node(model, child, lang));
+            children.add(node(model, child, lang, writable));
         }
         var count = (int) model.catalog().items().stream().filter(i -> i.entities().contains(id)).count();
         var def = model.index().entities().get(id);
@@ -139,7 +147,7 @@ public final class DomainView {
                 count,
                 Links.catalog(CatalogFilter.NONE.withEntity(id), lang),
                 def == null ? null : def.note(),
-                Links.domainEdit(Kind.ENTITIES, id, lang),
+                edit(writable, Kind.ENTITIES, id, lang),
                 List.copyOf(children));
     }
 
@@ -161,6 +169,10 @@ public final class DomainView {
                 .filter(f -> def.id().equals(org.genrelab.model.Flows.effectiveFrom(f, model.index()))
                         || def.id().equals(org.genrelab.model.Flows.effectiveTo(f, model.index())))
                 .count();
+    }
+
+    private static String edit(boolean writable, Kind kind, String id, String lang) {
+        return writable ? Links.domainEdit(kind, id, lang) : null;
     }
 
     private DomainView() {}

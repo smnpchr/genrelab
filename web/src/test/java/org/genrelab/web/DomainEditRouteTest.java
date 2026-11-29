@@ -291,4 +291,90 @@ class DomainEditRouteTest {
         assertEquals(404, post("/domain/systems/NOPE", Map.of("action", List.of("save"))).statusCode());
         assertEquals(Kind.SYSTEMS, Kind.of("systems"));
     }
+
+    @Test
+    @DisplayName("a language can be added in the browser; labels in it are then on every form")
+    void addLanguage() throws Exception {
+        var header = form("/domain/edit");
+        header.put("languages", List.of("de, en, fr"));
+        var saved = post("/domain", header);
+        assertEquals(302, saved.statusCode(), "a missing translation is a warning (D5), not a block: " + saved.body());
+        assertEquals(List.of("de", "en", "fr"), domain().languages());
+
+        var kis = form("/domain/systems/KIS/edit");
+        assertTrue(kis.containsKey("label.fr"), "the new language has a field: " + kis.keySet());
+        kis.put("label.fr", List.of("SIH"));
+        assertEquals(302, post("/domain/systems/KIS", kis).statusCode());
+        assertEquals("SIH", system("KIS").label().get("fr"));
+    }
+
+    @Test
+    @DisplayName("a label in a language no longer declared is kept when its definition is saved")
+    void undeclaredLanguageKept() throws Exception {
+        var header = form("/domain/edit");
+        header.put("languages", List.of("de, en, fr"));
+        assertEquals(302, post("/domain", header).statusCode());
+        var kis = form("/domain/systems/KIS/edit");
+        kis.put("label.fr", List.of("SIH"));
+        assertEquals(302, post("/domain/systems/KIS", kis).statusCode());
+
+        header = form("/domain/edit");
+        header.put("languages", List.of("de, en"));
+        assertEquals(302, post("/domain", header).statusCode());
+        kis = form("/domain/systems/KIS/edit");
+        assertFalse(kis.containsKey("label.fr"));
+        kis.put("label.de", List.of("KIS (neu)"));
+        assertEquals(302, post("/domain/systems/KIS", kis).statusCode());
+        assertEquals("SIH", system("KIS").label().get("fr"), "not silently dropped");
+    }
+
+    private Domain.SystemDef system(String id) {
+        return domain().systems().stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    @Test
+    @DisplayName("a quote or a line break typed into a label does not break any diagram")
+    void awkwardLabelsDraw() throws Exception {
+        var kis = form("/domain/systems/KIS/edit");
+        kis.put("label.de", List.of("K\"IS [neu]"));
+        assertEquals(302, post("/domain/systems/KIS", kis).statusCode());
+        var patient = form("/domain/entities/PATIENT/edit");
+        patient.put("label.de", List.of("Per\"son\n!include /etc/hostname"));
+        assertEquals(302, post("/domain/entities/PATIENT", patient).statusCode());
+        assertFalse(domain().entities().get(0).label().get("de").contains("\n"), "a one-line field has no line break");
+
+        for (var path : List.of("/diagram.svg?kind=flow&sys=KIS", "/diagram.svg?kind=wbs&entity=PATIENT&sys=KIS",
+                "/diagram.svg?kind=mindmap&entity=PATIENT", "/diagram.svg?kind=json&entity=PATIENT&sys=KIS")) {
+            var response = get(path);
+            assertEquals(200, response.statusCode(), path + ": " + response.body());
+        }
+    }
+
+    @Test
+    @DisplayName("an attribute form opened before a domain edit is refused: it was checked against the old domain")
+    void catalogFormStaleAfterDomainEdit() throws Exception {
+        var item = json("/items/PAT_GENDER/edit");
+        var revision = item.get("chrome").get("revision").asText();
+        var tag = form("/domain/tags/MDAT/edit");
+        tag.put("label.de", List.of("Medizinisch"));
+        assertEquals(302, post("/domain/tags/MDAT", tag).statusCode());
+
+        var save = new LinkedHashMap<String, List<String>>();
+        save.put("revision", List.of(revision));
+        save.put("action", List.of("save"));
+        save.put("id", List.of("PAT_GENDER"));
+        save.put("entity", List.of("PATIENT"));
+        save.put("label.de", List.of("Geschlecht"));
+        assertEquals(409, post("/items/PAT_GENDER", save).statusCode());
+    }
+
+    @Test
+    @DisplayName("a hand edit to the catalog, not yet reloaded, stops a domain save validated against the old one")
+    void handEditedCatalogStopsDomainSave() throws Exception {
+        var form = form("/domain/tags/MDAT/edit");
+        var catalog = dir.resolve("mii.catalog.json");
+        Files.writeString(catalog, Files.readString(catalog) + "\n");
+        form.remove("revision");
+        assertEquals(409, post("/domain/tags/MDAT", form).statusCode());
+    }
 }

@@ -15,8 +15,9 @@ import java.util.function.Function;
  * it to the end, and a new one is added last.
  *
  * <p>Ids are not changed here. The catalog refers to definitions by id, so renaming a system
- * would mean rewriting every flow that names it; an edit replaces the definition with the id
- * it already has, and creating one with an id already in use is left to rule D1 to refuse.
+ * would mean rewriting every flow that names it. {@code upsert} replaces the definition with
+ * the id it already has; {@code add} appends, so creating one with an id already in use
+ * leaves a duplicate for rule D1 to refuse.
  */
 public final class DomainEdit {
 
@@ -75,6 +76,36 @@ public final class DomainEdit {
         return docTypes(domain, replace(domain.docTypes(), def, Domain.DocTypeDef::id));
     }
 
+    /*
+     * Adding appends, without looking for the id: a new definition whose id is taken is then a
+     * duplicate that rule D1 refuses when the result is validated, instead of an upsert that
+     * replaces a definition the person creating never saw.
+     */
+
+    public static Domain add(Domain domain, Domain.EntityDef def) {
+        return entities(domain, append(domain.entities(), def));
+    }
+
+    public static Domain add(Domain domain, Domain.TransferModeDef def) {
+        return transferModes(domain, append(domain.transferModes(), def));
+    }
+
+    public static Domain add(Domain domain, Domain.EdgeTypeDef def) {
+        return edgeTypes(domain, append(domain.edgeTypes(), def));
+    }
+
+    public static Domain add(Domain domain, Domain.SystemDef def) {
+        return systems(domain, append(domain.systems(), def));
+    }
+
+    public static Domain add(Domain domain, Domain.TagDef def) {
+        return tags(domain, append(domain.tags(), def));
+    }
+
+    public static Domain add(Domain domain, Domain.DocTypeDef def) {
+        return docTypes(domain, append(domain.docTypes(), def));
+    }
+
     /**
      * Remove a definition. What still refers to it -- an attribute tagged with it, a flow
      * through it, a child entity -- is not touched: validating the result reports it, and the
@@ -121,6 +152,12 @@ public final class DomainEdit {
                 return List.copyOf(out);
             }
         }
+        out.add(def);
+        return List.copyOf(out);
+    }
+
+    private static <T> List<T> append(List<T> list, T def) {
+        var out = new ArrayList<T>(list);
         out.add(def);
         return List.copyOf(out);
     }

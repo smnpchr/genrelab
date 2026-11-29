@@ -36,7 +36,9 @@ final class JsonSource extends EntityTreeSource {
     private static String node(
             DiagramContext context, DiagramSpec spec, String entityId, String parentPath, List<String> highlights) {
 
-        var label = context.entityLabel(entityId, spec.lang());
+        // Cleaned like every other diagram's labels: it is written raw into the highlight path
+        // below as well as into the object key.
+        var label = Puml.text(context.entityLabel(entityId, spec.lang()));
         var here = parentPath.isEmpty()
                 ? "\"%s\"".formatted(label)
                 : "%s / \"%s\"".formatted(parentPath, label);
@@ -64,7 +66,8 @@ final class JsonSource extends EntityTreeSource {
     }
 
     private static String quote(String value) {
-        return "\"%s\"".formatted(value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\""));
+        return "\"%s\"".formatted(value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\"")
+                .replaceAll("[\\p{Cntrl}\\x{85}\\x{2028}\\x{2029}]+", " "));
     }
 
     private JsonSource() {}

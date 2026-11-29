@@ -96,7 +96,7 @@ CI output reference them, so they are never renumbered or reused.
 | D2 | entity parent references resolve |
 | D3 | the entity hierarchy is acyclic (a DAG; several parents are allowed) |
 | D4 | `defaultEdges` names a declared transfer mode and a declared edge type |
-| D5 | every label covers every declared language |
+| D5 | every label covers every declared language (a warning: a missing translation falls back to another language, and declaring a new language must not block every save until all of it is translated) |
 | D6 | `defaultLanguage` is one of `languages` |
 | D7 | concept ids are UPPER_SNAKE_CASE |
 | D8 | system colours are 6-digit hex |

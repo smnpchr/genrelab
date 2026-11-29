@@ -132,9 +132,11 @@ edit half done -- leaves the last good version served and is reported once on th
 the next change is tried again. Saves replace a file by an atomic move where the filesystem
 supports one, so a server does not read a save half-written.
 
-A save is checked against the catalog its form was built from: if the data changed since the
-page was loaded -- another server saved, or a file was edited by hand -- it is refused, and
-the page has to be reloaded first. Nothing is overwritten that the person saving never saw.
+A save is checked against the data its form was built from -- the catalog and the domain,
+because each is validated against the other: if either changed since the page was loaded --
+another server saved, the vocabulary was edited, or a file was edited by hand -- it is
+refused, and the page has to be reloaded first. Nothing is overwritten that the person saving
+never saw.
 
 Keep the editing server on `127.0.0.1`: there is no login, so anyone who can reach it can edit.
 
@@ -146,6 +148,12 @@ one, and the domain itself an "Edit domain" button. A save is validated together
 catalog, so deleting a tag still on attributes is refused with those attributes linked, and
 nothing is written. Ids are fixed once created; labels, descriptions, colours, default
 interfaces and notes change freely.
+
+A language is added under "Edit domain" by adding its code to the languages. Every form then
+has a field for it; until a definition is translated its label falls back to another language,
+and `validate` lists what is missing (D5, a warning). A language is removed the same way, which
+is refused while documentation in that language exists (C6). Labels in a removed language are
+kept in the file, not dropped, when their definition is next saved.
 
 The domain file is written in canonical form, and has no comments: the reasoning behind a
 definition goes in its `note`, which the Model page shows under it. A domain file that still
