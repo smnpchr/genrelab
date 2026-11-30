@@ -4,14 +4,19 @@
 
   {{>flowfilters}}
 
-  <section class="results">
+  <section class="results" id="diagram">
     {{>viewswitch}}
     {{^hasDiagram}}<p class="empty {{#failed}}diagram-error{{/failed}}">{{message}}</p>{{/hasDiagram}}
 
     {{#hasDiagram}}
-    <figure class="diagram{{#dark}} themed{{/dark}}">
-      {{#dark}}<div class="in-light">{{{svg}}}</div><div class="in-dark">{{{darkSvg}}}</div>{{/dark}}
-      {{^dark}}{{{svg}}}{{/dark}}
+    <figure class="diagram{{#dark}} themed{{/dark}}" id="max-flow">
+      <div class="canvas">
+        <a class="maximise" href="#max-flow">&#10530; {{chrome.t.maximise}}</a>
+        <a class="restore" href="#diagram">&#10005; {{chrome.t.restore}}</a>
+        <a class="backdrop" href="#diagram" tabindex="-1" aria-hidden="true"></a>
+        {{#dark}}<div class="in-light">{{{svg}}}</div><div class="in-dark">{{{darkSvg}}}</div>{{/dark}}
+        {{^dark}}{{{svg}}}{{/dark}}
+      </div>
     </figure>
     <p class="exports">
       {{^dark}}<a href="{{svgHref}}" download>{{chrome.t.downloadSvg}}</a>{{/dark}}

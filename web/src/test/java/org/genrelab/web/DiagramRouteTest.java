@@ -632,4 +632,19 @@ class DiagramRouteTest {
         }
         assertFalse(get("/diagram.svg?kind=wbs&entity=PATIENT&theme=dark").body().contains("background:#1D2024"));
     }
+
+    @Test
+    @DisplayName("every diagram can be maximised, and closing it leads back to where it was")
+    void maximise() throws Exception {
+        var html = get("/diagrams?entity=PATIENT&entity=ENCOUNTER&lang=en").body();
+        for (var entity : List.of("PATIENT", "ENCOUNTER")) {
+            assertTrue(html.contains("id=\"max-" + entity + "\""), entity);
+            assertTrue(html.contains("class=\"maximise\" href=\"#max-" + entity + "\""), entity);
+            assertTrue(html.contains("class=\"restore\" href=\"#e-" + entity + "\""), entity);
+            assertTrue(html.contains("id=\"e-" + entity + "\""), entity);
+        }
+        var flow = get("/flow/diagram?sys=KIS&lang=en").body();
+        assertTrue(flow.contains("id=\"max-flow\"") && flow.contains("class=\"maximise\" href=\"#max-flow\""));
+        assertTrue(flow.contains("id=\"diagram\"") && flow.contains("class=\"restore\" href=\"#diagram\""));
+    }
 }

@@ -33,6 +33,13 @@ public final class PlantUml {
         "Your data does not sound like JSON data"
     };
 
+    /**
+     * Scale the drawing evenly, whatever shape of box it is given. PlantUML's default is
+     * {@code none}, which stretches it to fill the box. The page's CSS keeps the box in
+     * proportion, but a download is shown without it, so the SVG has to say so itself.
+     */
+    private static final String KEEP_PROPORTIONS = "xMidYMid meet";
+
     /** Thrown instead of returning an image that shows an error message. */
     public static final class RenderException extends RuntimeException {
         private static final long serialVersionUID = 1L;
@@ -63,7 +70,8 @@ public final class PlantUml {
 
         var out = new ByteArrayOutputStream();
         try {
-            reader.outputImage(out, new FileFormatOption(FileFormat.SVG));
+            reader.outputImage(out, new FileFormatOption(FileFormat.SVG)
+                    .withPreserveAspectRatio(KEEP_PROPORTIONS));
         } catch (IOException cause) {
             throw new UncheckedIOException("cannot render diagram", cause);
         }

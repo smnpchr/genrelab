@@ -385,6 +385,42 @@ dd { margin: 0; }
 .diagram a text { text-decoration: none; }
 .diagram a { cursor: pointer; }
 
+/*
+ * Maximising, without script: the link targets the figure, and a targeted figure fills the
+ * window at the drawing's own size, so the text of a wide flow diagram can be read. Back
+ * closes it, and coming back from an attribute opened in it returns to it.
+ *
+ * A click anywhere on the drawing counts. The links are stretched over the canvas, under an
+ * SVG that lets clicks through everywhere except on its own links.
+ */
+.diagram .canvas { position: relative; }
+.diagram svg { position: relative; z-index: 1; pointer-events: none; }
+.diagram svg a { pointer-events: auto; }
+.maximise { display: block; width: max-content; margin: 0 0 .5rem auto; font-size: .85rem; }
+.diagram .maximise, .diagram .maximise::after { cursor: zoom-in; }
+.maximise::after { content: ""; position: absolute; inset: 0; }
+.restore, .backdrop { display: none; }
+
+.diagram:target {
+  position: fixed; inset: 0; z-index: 20; border: 0; border-radius: 0;
+  overscroll-behavior: contain;
+}
+/* As large as the drawing, so the backdrop covers what is scrolled to as well. */
+.diagram:target .canvas { width: max-content; min-width: 100%; min-height: 100%; }
+.diagram:target svg { max-width: none; margin: 0 auto; }
+.diagram:target .maximise { display: none; }
+.diagram:target .backdrop { display: block; position: absolute; inset: 0; cursor: zoom-out; }
+.diagram:target .restore {
+  display: block; position: fixed; top: 1rem; right: 1.5rem; z-index: 2; padding: .3rem .7rem;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg); color: var(--text); font-size: .85rem;
+}
+/* A query container can be what a fixed element inside it is placed against, and a stacking
+   context: the figure would fill the column, under the top bar, instead of the window. */
+.results:has(.diagram:target) { container-type: normal; }
+/* The page behind does not scroll along. */
+html:has(.diagram:target) { overflow: hidden; }
+
 .exports { margin: .6rem 0 0; display: flex; gap: 1rem; font-size: .85rem; }
 .diagram-error { color: #c92a2a; }
 
