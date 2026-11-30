@@ -5,6 +5,7 @@ import org.genrelab.diagram.DiagramKind;
 import org.genrelab.diagram.DiagramSpec;
 import org.genrelab.diagram.Diagrams;
 import org.genrelab.diagram.PlantUml;
+import org.genrelab.diagram.Theme;
 import org.genrelab.model.CatalogFilter;
 
 /**
@@ -31,8 +32,12 @@ public final class FlowView {
             String clearHref,
             /** Inline SVG. Generated from our own data by PlantUML, never user-submitted HTML. */
             String svg,
+            /** Whether the diagram also comes dark; the browser's setting picks, in CSS. */
+            boolean dark,
+            String darkSvg,
             String source,
             String svgHref,
+            String darkSvgHref,
             String pumlHref,
             boolean empty,
             boolean failed,
@@ -43,12 +48,13 @@ public final class FlowView {
         }
     }
 
-    public static Page build(AppModel model, Diagrams diagrams, FlowQuery query) {
+    public static Page build(AppModel model, Diagrams diagrams, FlowQuery query, boolean dark) {
         var lang = model.resolveLang(query.lang());
         var q = new FlowQuery(query.systems(), query.modes(), true, lang);
         var t = Messages.forLang(lang);
 
         var svg = "";
+        var darkSvg = "";
         var source = "";
         var empty = false;
         var failed = false;
@@ -64,6 +70,7 @@ public final class FlowView {
                 try {
                     source = diagrams.source(spec);
                     svg = diagrams.svg(spec);
+                    darkSvg = dark ? diagrams.svg(spec.withTheme(Theme.DARK)) : "";
                 } catch (PlantUml.RenderException failure) {
                     failed = true;
                     message = t.get("diagramFailed");
@@ -80,8 +87,11 @@ public final class FlowView {
                 !q.systems().isEmpty(),
                 q.noSystems().href(),
                 svg,
+                dark,
+                darkSvg,
                 source,
                 q.export("/diagram.svg"),
+                dark ? Links.dark(q.export("/diagram.svg")) : "",
                 q.export("/diagram.puml"),
                 empty,
                 failed,
@@ -106,6 +116,7 @@ public final class FlowView {
                 .map(system -> new SystemChoice(
                         model.system(system.id(), lang),
                         org.genrelab.diagram.Colors.marker(system.color()),
+                        org.genrelab.diagram.Colors.marker(system.color(), Theme.DARK),
                         SystemChoice.count(items, system.id(), q.modes()),
                         q.systems().contains(system.id()),
                         q.toggleSystem(system.id()).href(),

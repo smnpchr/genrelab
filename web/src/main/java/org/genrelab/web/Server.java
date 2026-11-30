@@ -20,6 +20,7 @@ import org.genrelab.diagram.DiagramKind;
 import org.genrelab.diagram.DiagramSpec;
 import org.genrelab.diagram.Diagrams;
 import org.genrelab.diagram.PlantUml;
+import org.genrelab.diagram.Theme;
 import org.genrelab.model.CatalogFilter;
 import org.genrelab.model.DomainEdit;
 import org.genrelab.model.Catalog;
@@ -43,6 +44,7 @@ public final class Server implements AutoCloseable {
     private final AtomicReference<Diagrams> diagramEngine = new AtomicReference<>();
     private final Renderer renderer;
     private final CatalogEditor editor;
+    private final boolean darkDiagrams;
 
     /**
      * How often, at most, a request looks at the data directory for changes. A request after
@@ -66,11 +68,22 @@ public final class Server implements AutoCloseable {
 
     public Server(
             AppModel initial, String host, int port, boolean cacheTemplates, boolean writable, boolean useGit) {
-        this(initial, host, port, cacheTemplates, writable, useGit, RECHECK);
+        this(initial, host, port, cacheTemplates, writable, useGit, false);
+    }
+
+    public Server(AppModel initial, String host, int port, boolean cacheTemplates, boolean writable, boolean useGit,
+            boolean darkDiagrams) {
+        this(initial, host, port, cacheTemplates, writable, useGit, darkDiagrams, RECHECK);
     }
 
     Server(AppModel initial, String host, int port, boolean cacheTemplates, boolean writable, boolean useGit,
             Duration recheck) {
+        this(initial, host, port, cacheTemplates, writable, useGit, false, recheck);
+    }
+
+    private Server(AppModel initial, String host, int port, boolean cacheTemplates, boolean writable, boolean useGit,
+            boolean darkDiagrams, Duration recheck) {
+        this.darkDiagrams = darkDiagrams;
         this.recheck = recheck;
         this.model = new AtomicReference<>(initial);
         this.editor = new CatalogEditor(this.model, writable, useGit);
@@ -250,7 +263,7 @@ public final class Server implements AutoCloseable {
                     diagramFilter(params),
                     params.getOrDefault("sys", List.of()),
                     params.getOrDefault("tm", List.of()),
-                    lang)));
+                    lang), darkDiagrams));
             return;
         }
 
@@ -261,7 +274,7 @@ public final class Server implements AutoCloseable {
 
         if (path.equals("/flow/diagram")) {
             respond(exchange, params, FlowView.build(snapshot, diagrams(snapshot),
-                    flowQuery(params, lang).asDiagram(true)));
+                    flowQuery(params, lang).asDiagram(true), darkDiagrams));
             return;
         }
 
@@ -608,7 +621,8 @@ public final class Server implements AutoCloseable {
         // The flow export takes no catalog filter: the flow page has none to pass.
         var filter = kind == DiagramKind.FLOW ? CatalogFilter.NONE : diagramFilter(params);
         var spec = new DiagramSpec(kind, entity, filter, lang,
-                params.getOrDefault("sys", List.of()), params.getOrDefault("tm", List.of()));
+                params.getOrDefault("sys", List.of()), params.getOrDefault("tm", List.of()),
+                darkDiagrams ? Theme.of(first(params, "theme")) : Theme.LIGHT);
 
         if (engine.isEmpty(spec)) {
             send(exchange, 404, "text/plain; charset=utf-8",

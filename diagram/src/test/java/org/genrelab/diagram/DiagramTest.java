@@ -163,7 +163,7 @@ class DiagramTest {
 
     /** The creole marker a system's square is drawn with. */
     private static String marker(String systemId) {
-        return EntityTreeSource.marker(CONTEXT.index().systems().get(systemId).color());
+        return EntityTreeSource.marker(CONTEXT.index().systems().get(systemId).color(), Theme.LIGHT);
     }
 
     /** The source line drawing one attribute. */
@@ -400,9 +400,46 @@ class DiagramTest {
         assertEquals("#4C6EF5", Colors.marker("#4C6EF5"));
         var pale = Colors.marker("#FFE4E1");
         assertNotEquals("#FFE4E1", pale);
-        var rgb = java.util.HexFormat.fromHexDigits(pale.substring(1));
-        assertTrue(Colors.contrastOnWhite(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF) >= 3.0, pale);
+        assertTrue(Colors.contrast(pale, "#FFFFFF") >= 3.0, pale);
         assertEquals("not-a-colour", Colors.marker("not-a-colour"));
+    }
+
+    @Test
+    @DisplayName("on dark, every marker and every flow box's text can be seen")
+    void darkContrast() {
+        assertEquals("#FFE4E1", Colors.marker("#FFE4E1", Theme.DARK), "a pastel is fine as it is");
+        assertNotEquals("#000080", Colors.marker("#000080", Theme.DARK));
+        var colours = new java.util.ArrayList<>(List.of("#000000", "#FFFFFF", "#000080"));
+        CONTEXT.domain().systems().forEach(system -> colours.add(system.color()));
+        for (var colour : colours) {
+            var marker = Colors.marker(colour, Theme.DARK);
+            for (var behind : List.of(Theme.DARK.canvas, Theme.DARK.central, Theme.DARK.highlight)) {
+                assertTrue(Colors.contrast(marker, behind) >= 3.0, colour + " on " + behind);
+            }
+            var box = Colors.box(colour, Theme.DARK);
+            assertTrue(Colors.contrast(box.substring(0, 7), Theme.DARK.text) >= 4.5, box);
+            assertTrue(box.endsWith(";line:" + colour.substring(1)), "the declared colour is the border");
+            assertEquals(colour, Colors.box(colour, Theme.LIGHT));
+        }
+        for (var behind : List.of(Theme.DARK.canvas, Theme.DARK.central, Theme.DARK.transfer,
+                Theme.DARK.origin, Theme.DARK.highlight)) {
+            assertTrue(Colors.contrast(Theme.DARK.text, behind) >= 4.5, "text on " + behind);
+        }
+    }
+
+    @Test
+    @DisplayName("every kind draws dark, with none of the light colours left")
+    void everyKindDrawsDark() {
+        for (var kind : DiagramKind.values()) {
+            var light = asking(kind, kind.isPerEntity() ? "SPECIMEN" : null, null, "KIS", "LIS", "DIZ", "BIOBANK_LIMS");
+            var svg = DIAGRAMS.svg(light.withTheme(Theme.DARK));
+            assertNotEquals(DIAGRAMS.svg(light), svg, "cached apart");
+            assertTrue(svg.contains("background:" + Theme.DARK.canvas), kind + " has its own background");
+            assertTrue(svg.contains("fill=\"" + Theme.DARK.text + "\""), kind.id());
+            for (var left : List.of("#000000", "#181818", "#F1F1F1", "#FFF3BF", "#F5F5F5", "#D3D3D3", "#FFFFFF")) {
+                assertFalse(svg.contains("fill=\"" + left) || svg.contains("stroke:" + left), kind + " has " + left);
+            }
+        }
     }
 
     @Test

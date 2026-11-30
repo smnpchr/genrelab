@@ -33,11 +33,6 @@ final class FlowSource {
     /** Beyond this many attributes in one box the picture stops being readable. */
     private static final int MAX_PER_GROUP = 12;
 
-    private static final String CENTRAL_BG = "#WhiteSmoke";
-    private static final String TRANSFER_BG = "#LightGrey";
-    /** Lighter than a transfer folder: a different kind of thing, and nothing leaves it. */
-    private static final String ORIGIN_BG = "#White";
-
     static String build(DiagramContext context, DiagramSpec spec) {
         var central = context.domain().centralSystem();
         var grouped = grouped(context, spec);
@@ -47,13 +42,18 @@ final class FlowSource {
         // a native Graphviz binary, and renders an error image when there is none.
         builder.append("!pragma layout smetana\n");
         builder.append("allowmixing\n\n");
+        var theme = spec.theme();
+        if (!theme.baseStyle().isEmpty()) {
+            builder.append(theme.canvasSetting())
+                    .append("<style>\n").append(theme.baseStyle()).append("</style>\n\n");
+        }
 
         var centralLabel = Puml.text(context.systemLabel(central, spec.lang()));
         var own = grouped.get(central);
         if (own == null) {
-            builder.append("database \"**%s**\" as CENTRAL %s\n\n".formatted(centralLabel, CENTRAL_BG));
+            builder.append("database \"**%s**\" as CENTRAL %s\n\n".formatted(centralLabel, theme.central));
         } else {
-            builder.append("database \"**%s**\" as CENTRAL %s {\n".formatted(centralLabel, CENTRAL_BG));
+            builder.append("database \"**%s**\" as CENTRAL %s {\n".formatted(centralLabel, theme.central));
             folders(context, spec, "CENTRAL", own, builder);
             builder.append("}\n\n");
         }
@@ -75,7 +75,7 @@ final class FlowSource {
             var alias = Puml.id("SYS", systemId);
             builder.append("cloud \"%s\" as %s%s {\n".formatted(
                     Puml.text(context.systemLabel(systemId, spec.lang())), alias,
-                    declared == null ? "" : " " + declared.color()));
+                    declared == null ? "" : " " + Colors.box(declared.color(), theme)));
             folders(context, spec, alias, modes, builder);
             builder.append("}\n\n");
             for (var modeId : modes.keySet()) {
@@ -124,7 +124,9 @@ final class FlowSource {
             var groupAlias = Puml.id(owner, modeId);
             // Inside the documented system every folder is an origin of some kind: nothing
             // is transferred from a system to itself.
-            var background = owner.equals("CENTRAL") || isOrigin(context, modeId) ? ORIGIN_BG : TRANSFER_BG;
+            var background = owner.equals("CENTRAL") || isOrigin(context, modeId)
+                    ? spec.theme().origin
+                    : spec.theme().transfer;
             builder.append("  folder \"%s\" as %s %s {\n".formatted(
                     Puml.text(context.modeLabel(modeId, spec.lang())), groupAlias, background));
             for (var entityEntry : modeEntry.getValue().entrySet()) {

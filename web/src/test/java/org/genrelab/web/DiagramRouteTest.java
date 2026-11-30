@@ -595,4 +595,41 @@ class DiagramRouteTest {
         assertTrue(html.contains("<div class=\"flowfork in\"><span class=\"forklabel\"><span>Inbound</span>"));
         assertTrue(html.contains("<div class=\"flowfork out\"><span class=\"forklabel\"><span>Outbound</span>"));
     }
+
+    private static String body(Server from, String path) throws Exception {
+        try (var client = java.net.http.HttpClient.newHttpClient()) {
+            return client.send(java.net.http.HttpRequest.newBuilder(
+                            java.net.URI.create("http://127.0.0.1:" + from.port() + path)).build(),
+                    java.net.http.HttpResponse.BodyHandlers.ofString()).body();
+        }
+    }
+
+    @Test
+    @DisplayName("with dark diagrams on, both diagram pages carry and offer both versions")
+    void darkDiagramsOn() throws Exception {
+        try (var dark = new Server(AppModel.load(ViewTest.DATA.resolve("example")), "127.0.0.1", 0, true, false,
+                false, true).start()) {
+            for (var path : List.of("/diagrams?entity=PATIENT&sys=KIS&lang=en", "/flow/diagram?sys=KIS&lang=en")) {
+                var html = body(dark, path);
+                assertTrue(html.contains("class=\"diagram themed\""), path);
+                assertTrue(html.contains("<div class=\"in-light\"><svg"), path);
+                assertTrue(html.contains("<div class=\"in-dark\"><svg"), path);
+                assertTrue(html.contains("theme&#x3D;dark\" download"), path);
+                assertTrue(html.contains("SVG (light)") && html.contains("SVG (dark)"), path);
+            }
+            assertTrue(body(dark, "/diagrams?sys=KIS").contains("--mark-dark:#FFE4E1"), "the sidebar matches");
+            assertTrue(body(dark, "/diagram.svg?kind=wbs&entity=PATIENT&theme=dark").contains("background:#1D2024"));
+            assertFalse(body(dark, "/diagram.svg?kind=wbs&entity=PATIENT").contains("background:#1D2024"));
+        }
+    }
+
+    @Test
+    @DisplayName("with dark diagrams off nothing is dark, even when the address asks")
+    void darkDiagramsOff() throws Exception {
+        for (var path : List.of("/diagrams?entity=PATIENT&sys=KIS", "/flow/diagram?sys=KIS")) {
+            var html = get(path).body();
+            assertFalse(html.contains("in-dark") || html.contains("theme&#x3D;dark") || html.contains("--mark-dark"), path);
+        }
+        assertFalse(get("/diagram.svg?kind=wbs&entity=PATIENT&theme=dark").body().contains("background:#1D2024"));
+    }
 }

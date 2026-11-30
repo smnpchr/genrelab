@@ -27,17 +27,19 @@ class SettingsTest {
     }
 
     @Test
-    @DisplayName("without a file or options, the defaults: local and read-only")
+    @DisplayName("without a file or options, the defaults: local, read-only, dark diagrams too")
     void defaults() {
-        assertEquals(new Settings(Path.of("data/example"), "127.0.0.1", 8080, true, false, false, null), resolve());
+        assertEquals(new Settings(Path.of("data/example"), "127.0.0.1", 8080, true, false, false, true, null),
+                resolve());
     }
 
     @Test
     @DisplayName("genrelab.yaml is picked up, and its data path is relative to it")
     void pickedUp() throws IOException {
-        file("genrelab.yaml", "data: mine\nhost: 0.0.0.0\nport: 9000\ncache: false\nwritable: true\ngit: true\n");
+        file("genrelab.yaml", "data: mine\nhost: 0.0.0.0\nport: 9000\ncache: false\nwritable: true\ngit: true\n"
+                + "darkDiagrams: false\n");
         assertEquals(new Settings(dir.resolve("mine").toAbsolutePath().normalize(), "0.0.0.0", 9000, false, true,
-                true, dir.resolve("genrelab.yaml")), resolve());
+                true, false, dir.resolve("genrelab.yaml")), resolve());
     }
 
     @Test
@@ -49,6 +51,11 @@ class SettingsTest {
         assertEquals(9002, settings.port());
         assertEquals("0.0.0.0", settings.host(), "from the named file, not genrelab.yaml");
         assertEquals(Path.of("elsewhere"), settings.data());
+        assertTrue(settings.darkDiagrams());
+        assertFalse(resolve("--no-dark-diagrams").darkDiagrams());
+        file("genrelab.yaml", "darkDiagrams: false\n");
+        assertFalse(resolve().darkDiagrams());
+        assertTrue(resolve("--dark-diagrams").darkDiagrams());
     }
 
     @Test
@@ -91,7 +98,7 @@ class SettingsTest {
         var defaults = resolve();
         assertEquals(root.resolve(defaults.data()).normalize(), settings.data());
         assertEquals(defaults, new Settings(defaults.data(), settings.host(), settings.port(), settings.cache(),
-                settings.writable(), settings.git(), null));
+                settings.writable(), settings.git(), settings.darkDiagrams(), null));
         assertNull(defaults.configFile());
     }
 

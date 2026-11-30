@@ -8,6 +8,7 @@ import org.genrelab.diagram.DiagramKind;
 import org.genrelab.diagram.DiagramSpec;
 import org.genrelab.diagram.Diagrams;
 import org.genrelab.diagram.PlantUml;
+import org.genrelab.diagram.Theme;
 import org.genrelab.model.Catalog;
 import org.genrelab.model.Flows;
 
@@ -54,6 +55,8 @@ public final class DiagramView {
             String clearHref,
             boolean filtered,
             List<Section> sections,
+            /** Whether each diagram also comes dark; the browser's setting picks, in CSS. */
+            boolean dark,
             boolean empty,
             String message) {
 
@@ -68,9 +71,12 @@ public final class DiagramView {
             String label,
             /** Inline SVG. Generated from our own data by PlantUML, never user-submitted HTML. */
             String svg,
+            /** The same diagram dark; empty unless the server is set to draw both. */
+            String darkSvg,
             /** The PlantUML behind it: an export, and the thing to paste into a bug report. */
             String source,
             String svgHref,
+            String darkSvgHref,
             String pumlHref,
             boolean failed,
             String message) {
@@ -104,7 +110,7 @@ public final class DiagramView {
         return List.copyOf(out);
     }
 
-    public static Page build(AppModel model, Diagrams diagrams, DiagramQuery query) {
+    public static Page build(AppModel model, Diagrams diagrams, DiagramQuery query, boolean dark) {
         var lang = model.resolveLang(query.lang());
         // Modes narrow the marked systems and are only shown once one is marked. A URL with
         // modes and no system -- hand-edited, or an old bookmark -- would narrow the counts
@@ -126,7 +132,7 @@ public final class DiagramView {
             if (diagrams.isEmpty(spec)) {
                 continue;
             }
-            sections.add(section(model, diagrams, spec, q, t));
+            sections.add(section(model, diagrams, spec, q, t, dark));
         }
 
         var content = new Content(
@@ -155,6 +161,7 @@ public final class DiagramView {
                 q.withFilter(org.genrelab.model.CatalogFilter.NONE).href(),
                 !q.filter().isEmpty(),
                 sections,
+                dark,
                 sections.isEmpty(),
                 sections.isEmpty() ? t.get("nothingToDraw") : "");
 
@@ -163,11 +170,14 @@ public final class DiagramView {
     }
 
     private static Section section(
-            AppModel model, Diagrams diagrams, DiagramSpec spec, DiagramQuery q, java.util.Map<String, String> t) {
+            AppModel model, Diagrams diagrams, DiagramSpec spec, DiagramQuery q, java.util.Map<String, String> t,
+            boolean dark) {
         var label = model.entity(spec.entity(), spec.lang()).label();
         try {
-            return new Section(spec.entity(), label, diagrams.svg(spec), diagrams.source(spec),
-                    q.export("/diagram.svg", spec.entity()), q.export("/diagram.puml", spec.entity()),
+            var svgHref = q.export("/diagram.svg", spec.entity());
+            return new Section(spec.entity(), label, diagrams.svg(spec),
+                    dark ? diagrams.svg(spec.withTheme(Theme.DARK)) : "", diagrams.source(spec),
+                    svgHref, dark ? Links.dark(svgHref) : "", q.export("/diagram.puml", spec.entity()),
                     false, "");
         } catch (PlantUml.RenderException failure) {
             // Never show the reader a picture of an apology; say what happened and log the
@@ -175,7 +185,7 @@ public final class DiagramView {
             // not take the others down with it.
             System.err.printf("diagram %s/%s failed: %s%n--- source ---%n%s%n",
                     spec.kind().id(), spec.entity(), failure.getMessage(), failure.source());
-            return new Section(spec.entity(), label, "", "", "", "", true, t.get("diagramFailed"));
+            return new Section(spec.entity(), label, "", "", "", "", "", "", true, t.get("diagramFailed"));
         }
     }
 
@@ -210,6 +220,7 @@ public final class DiagramView {
                 .map(system -> new SystemChoice(
                         model.system(system.id(), lang),
                         Colors.marker(system.color()),
+                        Colors.marker(system.color(), Theme.DARK),
                         SystemChoice.count(drawn, system.id(), q.modes()),
                         q.systems().contains(system.id()),
                         q.toggleSystem(system.id()).href(),

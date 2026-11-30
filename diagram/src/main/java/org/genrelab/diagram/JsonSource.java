@@ -21,14 +21,14 @@ final class JsonSource extends EntityTreeSource {
      * A JSON diagram can only highlight a value through a style class. One neutral class
      * for every marked value: which systems it reaches is carried by the squares.
      */
-    private static final String MARKED_STYLE = ".marked {\n  BackGroundColor #FFF3BF\n}\n";
+    private static final String MARKED_STYLE = ".marked {\n  BackGroundColor %s\n}\n";
 
     static String build(DiagramContext context, DiagramSpec spec) {
         var highlights = new ArrayList<String>();
         var document = node(context, spec, spec.entity(), "", highlights);
 
         var builder = new StringBuilder("@startjson\n");
-        builder.append(Puml.styles(MARKED_STYLE));
+        builder.append(Puml.styles(spec.theme(), MARKED_STYLE.formatted(spec.theme().highlight)));
         for (var path : highlights) {
             builder.append("#highlight %s <<marked>>\n".formatted(path));
         }

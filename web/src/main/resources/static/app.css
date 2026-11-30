@@ -28,6 +28,9 @@
     --accent-soft: #232a3d;
     --error-bg: #2f1b1d;
     --error-border: #7d3b42;
+    /* Inherited by everything that scrolls. Named outright: Firefox drew the sidebar's
+       scrollbar as a white strip, and color-scheme alone did not change that. */
+    scrollbar-color: var(--muted) var(--bg);
   }
 }
 
@@ -151,8 +154,9 @@ footer { padding-bottom: 3.75rem; }
 .short { margin: .3rem 0; }
 .meta { margin: .35rem 0 0; display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
 /* What a row of chips is. One width, so the chips line up. The fork's label has its own line
-   above it: beside it, it would take width the fork needs for its interface labels. */
-.rowlabel { flex: none; width: 5.5rem; color: var(--muted); font-size: .75rem; }
+   above it: beside it, it would take width the fork needs for its interface labels. Larger
+   than the chips: it was smaller than them, and grey, which was too hard to read. */
+.rowlabel { flex: none; width: 6.5rem; color: var(--muted); font-size: .9rem; font-weight: 600; }
 /* The row's entities, apart from the tags: the group it is listed in filled, any other one an
    outlined link to where the attribute is listed again. */
 .chip.entity.current { background: var(--accent); color: #fff; }
@@ -351,11 +355,21 @@ dd { margin: 0; }
 /*
  * PlantUML draws on a white canvas with dark ink, so the figure keeps a light background in
  * dark mode rather than rendering dark-on-dark. Inverting the SVG would wreck the system
- * colours, which carry meaning here.
+ * colours, which carry meaning here. With darkDiagrams set, the page has each diagram drawn
+ * both ways instead, and the same media query as the page's own colours picks one.
  */
-.diagram svg { max-width: 100%; height: auto; display: block; }
+/* !important, because PlantUML writes the height into the SVG's own style attribute, which
+   otherwise wins: a diagram wider than its column was narrowed but kept its full height. */
+.diagram svg { max-width: 100%; height: auto !important; display: block; }
+.diagram .in-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  .diagram.themed { background: var(--surface); }
+  .diagram.themed .in-light { display: none; }
+  .diagram.themed .in-dark { display: block; }
+  .mark { color: var(--mark-dark, var(--mark)); }
+}
 /*
- * Link colour is set once, in PlantUML (Puml.LINK_COLOR), so the exported SVG and the inlined
+ * Link colour is set once, in PlantUML (Theme.text), so the exported SVG and the inlined
  * copy cannot drift apart -- there is deliberately no CSS rule for it here.
  *
  * Diagram links are never underlined, including on hover. A hover underline looked stuck
