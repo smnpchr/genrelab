@@ -23,6 +23,7 @@ Useful extras:
 ./gradlew :web:run                       # serve data/example on http://127.0.0.1:8080
 ./gradlew :web:run --args="--data <dir> --port 9000 --no-cache"
 ./gradlew :web:run --args="--data <dir> --writable --git"
+./gradlew :web:run --args="--config <file>"   # default: genrelab.yaml, if there is one
 ./gradlew :model:run --args="validate <data-dir>"
 ./gradlew :model:run --args="migrate <metaData.json> <out.catalog.json> [DOMAIN_ID]"
 ./gradlew importDomain -Pclasses=<1.x classpath> -Pout=<file.yaml>   # see docs/DATA.md
@@ -61,6 +62,7 @@ diagram/               PlantUML generation and rendering
   PlantUml.java        source -> SVG, refusing to return a picture of a failure
   Diagrams.java        the facade, with an in-memory cache
 web/                   the UI, the JSON API, and the editor for catalog and domain
+  Settings.java        defaults < genrelab.yaml < command line; the only place for defaults
   Server.java          routing on the JDK's own HTTP server
   Renderer.java        one Page rendered as HTML (Mustache) or JSON
   CatalogView.java     the Attributes tab's web view and home page: facets + attributes

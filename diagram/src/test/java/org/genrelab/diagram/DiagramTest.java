@@ -206,6 +206,46 @@ class DiagramTest {
         }
     }
 
+    /** The legend's lines, empty when there is no legend. */
+    private static List<String> legendOf(String source) {
+        return source.lines().dropWhile(l -> !l.startsWith("legend")).skip(1)
+                .takeWhile(l -> !l.equals("endlegend")).toList();
+    }
+
+    @Test
+    @DisplayName("the tree diagrams explain their squares: the system, and how values reach it")
+    void legend() {
+        for (var kind : new DiagramKind[] {DiagramKind.WBS, DiagramKind.MINDMAP}) {
+            assertEquals(List.of(), legendOf(DIAGRAMS.source(spec(kind, "ENCOUNTER"))), "nothing marked");
+
+            var spec = asking(kind, "ENCOUNTER", null, "DIZ", "KIS");
+            var lines = legendOf(DIAGRAMS.source(spec));
+            assertEquals(2, lines.size(), lines.toString());
+            assertEquals(marker("KIS") + " " + CONTEXT.systemLabel("KIS", "de") + ": "
+                    + CONTEXT.modeLabel("IN", "de") + ", " + CONTEXT.modeLabel("MANUAL_IN", "de"), lines.get(0));
+            assertTrue(lines.get(1).startsWith(marker("DIZ")), lines.get(1));
+            // Drawn, not only written: the SVG splits text into words, so look for the mode.
+            assertTrue(DIAGRAMS.svg(spec).contains(CONTEXT.modeLabel("OUT", "de")), kind.id());
+        }
+    }
+
+    @Test
+    @DisplayName("a JSON diagram has no legend, and a picture of its parse error is refused")
+    void jsonHasNoLegend() {
+        assertEquals(List.of(), legendOf(DIAGRAMS.source(asking(DiagramKind.JSON, "ENCOUNTER", null, "KIS"))));
+        // What a legend in one does: PlantUML reports no error and draws one.
+        assertThrows(PlantUml.RenderException.class,
+                () -> PlantUml.toSvg("@startjson\nlegend\nx\nendlegend\n{\"a\": 1}\n@endjson\n"));
+    }
+
+    @Test
+    @DisplayName("the legend follows the picked modes and leaves out a system that marks nothing")
+    void legendFollowsMarks() {
+        var lines = legendOf(DIAGRAMS.source(asking(DiagramKind.WBS, "ENCOUNTER", "MANUAL_IN", "KIS", "DIZ")));
+        assertEquals(List.of(marker("KIS") + " " + CONTEXT.systemLabel("KIS", "de") + ": "
+                + CONTEXT.modeLabel("MANUAL_IN", "de")), lines);
+    }
+
     @Test
     @DisplayName("a marked WBS node is boxed and an unmarked one is not")
     void markedNodesAreBoxed() {

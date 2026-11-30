@@ -20,6 +20,7 @@ Needs a JDK 21. Nothing else -- no Node, no npm, no database, no Graphviz.
 ./gradlew check                                        # compile + tests + validate the fixtures
 ./gradlew :web:run                                     # browse at http://127.0.0.1:8080
 ./gradlew :web:run --args="--writable --git"           # ...and edit, committing each change
+cp genrelab.example.yaml genrelab.yaml                 # optional: settings in a file, not options
 ./gradlew :model:run --args="validate data/example"    # validate one data directory
 ```
 

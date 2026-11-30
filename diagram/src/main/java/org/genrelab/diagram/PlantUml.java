@@ -21,14 +21,16 @@ import net.sourceforge.plantuml.error.PSystemError;
  * <ul>
  *   <li>a syntax error produces a {@link PSystemError} diagram -- detectable before rendering
  *   <li>a missing Graphviz does <em>not</em>; it renders normally, with the message inside
- *       the SVG. Only a scan of the output finds it.
+ *       the SVG. Only a scan of the output finds it. A JSON diagram whose document does
+ *       not parse is the same.
  * </ul>
  */
 public final class PlantUml {
 
     /** Markers PlantUML writes into an otherwise successful image. */
     private static final String[] FAILURE_MARKERS = {
-        "Cannot find Graphviz", "Dot executable", "dot executable", "Syntax Error"
+        "Cannot find Graphviz", "Dot executable", "dot executable", "Syntax Error",
+        "Your data does not sound like JSON data"
     };
 
     /** Thrown instead of returning an image that shows an error message. */
@@ -67,8 +69,10 @@ public final class PlantUml {
         }
 
         var svg = out.toString(StandardCharsets.UTF_8);
+        // Error text is drawn with non-breaking spaces, which the markers would never match.
+        var text = svg.replace("&#160;", " ").replace('\u00A0', ' ');
         for (var marker : FAILURE_MARKERS) {
-            if (svg.contains(marker)) {
+            if (text.contains(marker)) {
                 throw new RenderException("PlantUML rendered an error image: " + marker, source);
             }
         }

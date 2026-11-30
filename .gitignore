@@ -14,3 +14,7 @@ dist
 # Gradle writes report HTML and the verification keyring here; neither belongs in git.
 gradle/verification-keyring.gpg
 gradle/verification-keyring.keys
+
+# This machine's server settings, which name its data directory. The template is
+# genrelab.example.yaml.
+/genrelab.yaml

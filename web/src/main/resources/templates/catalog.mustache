@@ -93,8 +93,11 @@
           <a class="itemname" href="{{href}}">{{label}}</a>
           <code class="itemid">{{id}}</code>
           {{#hasShortText}}<p class="short">{{shortText}}</p>{{/hasShortText}}
-          <p class="meta entities" aria-label="{{chrome.t.entitiesHeading}}">{{#entityChips}}{{#current}}<span class="chip entity current" aria-current="true">{{entity.label}}</span>{{/current}}{{^current}}<a class="chip entity" href="{{entity.href}}">{{entity.label}}</a>{{/current}}{{/entityChips}}</p>
-          {{#hasTags}}<p class="meta">{{#tags}}<span class="chip tag">{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</span>{{/tags}}</p>{{/hasTags}}
+          <p class="meta entities"><span class="rowlabel">{{chrome.t.entitiesHeading}}</span>{{#entityChips}}{{#current}}<span class="chip entity current" aria-current="true">{{entity.label}}</span>{{/current}}{{^current}}<a class="chip entity" href="{{entity.href}}">{{entity.label}}</a>{{/current}}{{/entityChips}}</p>
+          {{#hasTags}}<p class="meta"><span class="rowlabel">{{chrome.t.tagsHeading}}</span>{{#tags}}<span class="chip tag">{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</span>{{/tags}}</p>{{/hasTags}}
+          {{^hasFlow}}<p class="meta"><span class="rowlabel">{{chrome.t.dataFlow}}</span><span class="muted">{{chrome.t.notDocumented}}</span></p>{{/hasFlow}}
+          {{#hasFlow}}
+          <p class="meta"><span class="rowlabel">{{chrome.t.dataFlow}}</span></p>
           <div class="fork{{#hasInbound}} has-in{{/hasInbound}}{{#hasOutbound}} has-out{{/hasOutbound}}" role="group" aria-label="{{chrome.t.dataFlow}}">
             <ul class="fork-in">
               {{#inbound}}
@@ -116,6 +119,7 @@
               {{/outbound}}
             </ul>
           </div>
+          {{/hasFlow}}
         </li>
         {{/item}}{{/items}}
       </ul>

@@ -2,6 +2,7 @@ package org.genrelab.web;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.List;
 import org.genrelab.model.DataDirectory;
 import org.genrelab.model.Finding;
 
@@ -17,13 +18,17 @@ public final class Main {
 
     private static final String USAGE =
             """
-            usage: [--data <dir>] [--host <host>] [--port <port>] [--no-cache]
+            usage: [--config <file>] [--data <dir>] [--host <host>] [--port <port>]
+                   [--no-cache] [--writable | --read-only] [--git]
 
+              --config    YAML settings file (default: genrelab.yaml, if there is one);
+                          the options below override it
               --data      data directory to serve (default: data/example)
               --host      interface to bind (default: 127.0.0.1)
               --port      port to bind, 0 for any free port (default: 8080)
               --no-cache  recompile templates on every request, for development
               --writable  allow editing; read-only unless given
+              --read-only no editing, whatever the settings file says
               --git       commit each saved change (requires --writable and a git repository)
             """;
 
@@ -33,31 +38,23 @@ public final class Main {
         // The data is UTF-8, so say so explicitly rather than depending on the environment.
         useUtf8Console();
 
-        var dataDir = Path.of("data/example");
-        var host = "127.0.0.1";
-        var port = 8080;
-        var cacheTemplates = true;
-        var writable = false;
-        var useGit = false;
-
-        for (var i = 0; i < args.length; i++) {
-            switch (args[i]) {
-                case "--data" -> dataDir = Path.of(require(args, ++i, "--data"));
-                case "--host" -> host = require(args, ++i, "--host");
-                case "--port" -> port = Integer.parseInt(require(args, ++i, "--port"));
-                case "--no-cache" -> cacheTemplates = false;
-                case "--writable" -> writable = true;
-                case "--git" -> useGit = true;
-                case "--help", "-h" -> {
-                    System.out.print(USAGE);
-                    return;
-                }
-                default -> {
-                    System.err.printf("unknown option '%s'%n%n%s", args[i], USAGE);
-                    System.exit(2);
-                }
-            }
+        if (List.of(args).contains("--help") || List.of(args).contains("-h")) {
+            System.out.print(USAGE);
+            return;
         }
+
+        final Settings settings;
+        try {
+            settings = Settings.resolve(args, Path.of(""));
+        } catch (Settings.InvalidException invalid) {
+            System.err.printf("%s%n%n%s", invalid.getMessage(), USAGE);
+            System.exit(2);
+            return;
+        }
+        var dataDir = settings.data();
+        var host = settings.host();
+        var writable = settings.writable();
+        var useGit = settings.git();
 
         final AppModel model;
         try {
@@ -78,12 +75,15 @@ public final class Main {
         }
 
         if (useGit && !writable) {
-            System.err.println("--git has no effect without --writable");
+            System.err.println("git has no effect unless the server is writable");
         }
 
-        var server = new Server(model, host, port, cacheTemplates, writable, useGit && writable).start();
+        var server = new Server(model, host, settings.port(), settings.cache(), writable, useGit && writable).start();
         Runtime.getRuntime().addShutdownHook(new Thread(server::close));
 
+        if (settings.configFile() != null) {
+            System.out.printf("settings from %s%n", settings.configFile().toAbsolutePath());
+        }
         System.out.printf("%s: %d attribute(s) from %s%n",
                 model.text(model.domain().label(), model.domain().defaultLanguage(), model.domain().id()),
                 model.catalog().items().size(),
@@ -98,14 +98,6 @@ public final class Main {
                 new java.io.FileOutputStream(java.io.FileDescriptor.out), true, StandardCharsets.UTF_8));
         System.setErr(new java.io.PrintStream(
                 new java.io.FileOutputStream(java.io.FileDescriptor.err), true, StandardCharsets.UTF_8));
-    }
-
-    private static String require(String[] args, int index, String option) {
-        if (index >= args.length) {
-            System.err.printf("%s needs a value%n%n%s", option, USAGE);
-            System.exit(2);
-        }
-        return args[index];
     }
 
     private Main() {}
