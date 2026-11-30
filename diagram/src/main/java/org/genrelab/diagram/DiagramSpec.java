@@ -31,9 +31,12 @@ public record DiagramSpec(
          * Narrow {@code systems} to these transfer modes, combined; empty means any. A list
          * because "inbound and manual input" is an ordinary question.
          */
-        List<String> modes) {
+        List<String> modes,
+        /** Part of the spec, so the cache cannot hand a light picture to a dark page. */
+        Theme theme) {
 
     public DiagramSpec {
+        theme = theme == null ? Theme.LIGHT : theme;
         filter = filter == null ? CatalogFilter.NONE : filter;
         systems = systems == null
                 ? List.of()
@@ -41,6 +44,16 @@ public record DiagramSpec(
         modes = modes == null
                 ? List.of()
                 : modes.stream().filter(m -> m != null && !m.isBlank()).distinct().toList();
+    }
+
+    /** A light diagram. */
+    public DiagramSpec(DiagramKind kind, String entity, CatalogFilter filter, String lang,
+            List<String> systems, List<String> modes) {
+        this(kind, entity, filter, lang, systems, modes, Theme.LIGHT);
+    }
+
+    public DiagramSpec withTheme(Theme value) {
+        return new DiagramSpec(kind, entity, filter, lang, systems, modes, value);
     }
 
     /** A spec with nothing asked about: the plain picture. */

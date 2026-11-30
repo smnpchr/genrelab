@@ -106,5 +106,10 @@ public final class Links {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
+    /** A diagram download, dark. Its link always has a query already: the kind, at least. */
+    static String dark(String exportHref) {
+        return exportHref + "&theme=dark";
+    }
+
     private Links() {}
 }

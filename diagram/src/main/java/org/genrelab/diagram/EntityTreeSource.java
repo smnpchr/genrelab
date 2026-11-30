@@ -52,7 +52,7 @@ abstract class EntityTreeSource {
     protected static String markers(DiagramContext context, Catalog.Item item, String entityId, DiagramSpec spec) {
         var builder = new StringBuilder();
         for (var system : context.marks(item, entityId, spec)) {
-            builder.append(' ').append(marker(system.color()));
+            builder.append(' ').append(marker(system.color(), spec.theme()));
         }
         return builder.toString();
     }
@@ -61,8 +61,8 @@ abstract class EntityTreeSource {
      * One system's square as creole. Larger than the label text: at label size a square is
      * a speck, and telling two speck colours apart is exactly what the reader has to do.
      */
-    static String marker(String systemColor) {
-        return "<color:%s><size:16>%s</size></color>".formatted(Colors.marker(systemColor), MARKER);
+    static String marker(String systemColor, Theme theme) {
+        return "<color:%s><size:16>%s</size></color>".formatted(Colors.marker(systemColor, theme), MARKER);
     }
 
     /**
@@ -77,8 +77,9 @@ abstract class EntityTreeSource {
         if (used.isEmpty()) {
             return "";
         }
-        // White, because that is what Colors.marker makes the squares visible on.
-        var builder = new StringBuilder("skinparam legendBackgroundColor #FFFFFF\nlegend top left\n");
+        // The canvas, because Colors.marker makes the squares visible on it.
+        var builder = new StringBuilder(
+                "skinparam legendBackgroundColor %s\nlegend top left\n".formatted(spec.theme().canvas));
         for (var system : context.domain().systems()) {
             var modes = used.get(system.id());
             if (modes == null) {
@@ -89,7 +90,7 @@ abstract class EntityTreeSource {
             context.domain().transferModes().stream().map(m -> m.id()).filter(modes::contains).forEach(ordered::add);
             ordered.addAll(modes);
             var labels = ordered.stream().map(id -> Puml.text(context.modeLabel(id, spec.lang()))).toList();
-            builder.append("%s %s: %s\n".formatted(marker(system.color()),
+            builder.append("%s %s: %s\n".formatted(marker(system.color(), spec.theme()),
                     Puml.text(context.systemLabel(system.id(), spec.lang())), String.join(", ", labels)));
         }
         return builder.append("endlegend\n").toString();

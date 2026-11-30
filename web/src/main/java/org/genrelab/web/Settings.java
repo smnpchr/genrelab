@@ -17,12 +17,16 @@ import org.genrelab.model.DataDirectory;
  * <p>The defaults live here and nowhere else. The Gradle {@code run} task used to pass
  * {@code --data data/example} itself, so changing the default in the code had no effect.
  */
-record Settings(Path data, String host, int port, boolean cache, boolean writable, boolean git, Path configFile) {
+record Settings(Path data, String host, int port, boolean cache, boolean writable, boolean git,
+        boolean darkDiagrams, Path configFile) {
 
     static final String DEFAULT_FILE = "genrelab.yaml";
 
     /** What the file may say. Boxed, because a key left out means the default. */
-    record FileSettings(String data, String host, Integer port, Boolean cache, Boolean writable, Boolean git) {}
+    record FileSettings(String data, String host, Integer port, Boolean cache, Boolean writable, Boolean git,
+            Boolean darkDiagrams) {
+        static final FileSettings NONE = new FileSettings(null, null, null, null, null, null, null);
+    }
 
     /** Settings that cannot be used; the message is for the person starting the server. */
     static final class InvalidException extends RuntimeException {
@@ -50,7 +54,7 @@ record Settings(Path data, String host, int port, boolean cache, boolean writabl
         var found = workingDir.resolve(DEFAULT_FILE);
         var configFile = named != null ? named : Files.exists(found) ? found : null;
         var file = configFile == null
-                ? new FileSettings(null, null, null, null, null, null)
+                ? FileSettings.NONE
                 : read(configFile);
 
         // Relative to the file, not to wherever the server was started from, so the file
@@ -63,6 +67,7 @@ record Settings(Path data, String host, int port, boolean cache, boolean writabl
         var cache = file.cache() == null || file.cache();
         var writable = file.writable() != null && file.writable();
         var git = file.git() != null && file.git();
+        var darkDiagrams = file.darkDiagrams() == null || file.darkDiagrams();
 
         for (var i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -78,13 +83,15 @@ record Settings(Path data, String host, int port, boolean cache, boolean writabl
                     git = false;
                 }
                 case "--git" -> git = true;
+                case "--dark-diagrams" -> darkDiagrams = true;
+                case "--no-dark-diagrams" -> darkDiagrams = false;
                 default -> throw new InvalidException("unknown option '%s'".formatted(args[i]));
             }
         }
         if (port < 0 || port > 65535) {
             throw new InvalidException("port %d is not between 0 and 65535".formatted(port));
         }
-        return new Settings(data, host, port, cache, writable, git, configFile);
+        return new Settings(data, host, port, cache, writable, git, darkDiagrams, configFile);
     }
 
     private static FileSettings read(Path file) {
@@ -93,7 +100,7 @@ record Settings(Path data, String host, int port, boolean cache, boolean writabl
             var tree = mapper.readTree(Files.readString(file));
             // Empty, or every line commented out: nothing is set, which is not a mistake.
             if (tree == null || tree.isMissingNode() || tree.isNull()) {
-                return new FileSettings(null, null, null, null, null, null);
+                return FileSettings.NONE;
             }
             return mapper.treeToValue(tree, FileSettings.class);
         } catch (JsonProcessingException cause) {

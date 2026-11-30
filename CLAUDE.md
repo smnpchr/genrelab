@@ -58,7 +58,8 @@ diagram/               PlantUML generation and rendering
   MindMapSource.java    > PlantUML text for a root entity and its nested entities
   JsonSource.java      /
   FlowSource.java      systems and what moves between them
-  Colors.java          darkening pastel system colours so a marker shows on white
+  Theme.java           light and dark: every diagram colour that is not a system's
+  Colors.java          adapting system colours so markers and text show in either theme
   PlantUml.java        source -> SVG, refusing to return a picture of a failure
   Diagrams.java        the facade, with an in-memory cache
 web/                   the UI, the JSON API, and the editor for catalog and domain

@@ -20,6 +20,7 @@ public final class Main {
             """
             usage: [--config <file>] [--data <dir>] [--host <host>] [--port <port>]
                    [--no-cache] [--writable | --read-only] [--git]
+                   [--dark-diagrams | --no-dark-diagrams]
 
               --config    YAML settings file (default: genrelab.yaml, if there is one);
                           the options below override it
@@ -30,6 +31,11 @@ public final class Main {
               --writable  allow editing; read-only unless given
               --read-only no editing, whatever the settings file says
               --git       commit each saved change (requires --writable and a git repository)
+              --dark-diagrams
+                          draw diagrams dark for browsers set to dark, and offer both as
+                          SVG (default); overrides the settings file
+              --no-dark-diagrams
+                          light diagrams only, whatever the settings file says
             """;
 
     public static void main(String[] args) {
@@ -78,7 +84,8 @@ public final class Main {
             System.err.println("git has no effect unless the server is writable");
         }
 
-        var server = new Server(model, host, settings.port(), settings.cache(), writable, useGit && writable).start();
+        var server = new Server(model, host, settings.port(), settings.cache(), writable, useGit && writable,
+                settings.darkDiagrams()).start();
         Runtime.getRuntime().addShutdownHook(new Thread(server::close));
 
         if (settings.configFile() != null) {

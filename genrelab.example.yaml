@@ -9,3 +9,4 @@ port: 8080           # 0 for any free port
 cache: true          # false recompiles templates on every request, for development
 writable: false      # true allows editing; --read-only overrides it
 git: false           # true commits each save; needs writable and a Git repository
+darkDiagrams: true   # diagrams go dark in browsers set to dark, with both SVGs; false: light only

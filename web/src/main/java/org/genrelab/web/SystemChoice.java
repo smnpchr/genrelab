@@ -12,12 +12,13 @@ import org.genrelab.model.Catalog;
  * @param system the system, with its declared colour
  * @param marker the colour its marker is drawn in, which differs from the declared colour
  *     for pastels; see {@link org.genrelab.diagram.Colors#marker}
+ * @param darkMarker the same for a dark diagram
  * @param count attributes that move to or from it, in the current selection, by the selected
  *     transfer modes if any
  * @param central whether it is the documented system, which the page labels as such
  */
 public record SystemChoice(
-        Ref system, String marker, int count, boolean selected, String href, boolean central) {
+        Ref system, String marker, String darkMarker, int count, boolean selected, String href, boolean central) {
 
     /**
      * How many of {@code items} have a flow with {@code systemId} in one of {@code modes}, any

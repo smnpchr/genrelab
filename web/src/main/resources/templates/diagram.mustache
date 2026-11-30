@@ -24,7 +24,7 @@
         <li>
           <a href="{{href}}" class="toggle {{#selected}}selected{{/selected}}" aria-pressed="{{#selected}}true{{/selected}}{{^selected}}false{{/selected}}">
             <span class="check" aria-hidden="true"></span>
-            <span class="mark" style="--mark:{{marker}}" aria-hidden="true">&#9632;</span>
+            <span class="mark" style="--mark:{{marker}}{{#dark}};--mark-dark:{{darkMarker}}{{/dark}}" aria-hidden="true">&#9632;</span>
             <span class="name">{{system.label}}{{#central}} <span class="badge">{{chrome.t.documentedSystem}}</span>{{/central}}</span>
             <span class="count">{{count}}</span>
           </a>
@@ -82,11 +82,14 @@
       <h2>{{label}}</h2>
       {{#failed}}<p class="empty diagram-error">{{message}}</p>{{/failed}}
       {{^failed}}
-      <figure class="diagram">
-        {{{svg}}}
+      <figure class="diagram{{#dark}} themed{{/dark}}">
+        {{#dark}}<div class="in-light">{{{svg}}}</div><div class="in-dark">{{{darkSvg}}}</div>{{/dark}}
+        {{^dark}}{{{svg}}}{{/dark}}
       </figure>
       <p class="exports">
-        <a href="{{svgHref}}" download>{{chrome.t.downloadSvg}}</a>
+        {{^dark}}<a href="{{svgHref}}" download>{{chrome.t.downloadSvg}}</a>{{/dark}}
+        {{#dark}}<a href="{{svgHref}}" download>{{chrome.t.downloadSvgLight}}</a>
+        <a href="{{darkSvgHref}}" download="diagram-dark.svg">{{chrome.t.downloadSvgDark}}</a>{{/dark}}
         <a href="{{pumlHref}}">{{chrome.t.showSource}}</a>
       </p>
       {{/failed}}

@@ -118,6 +118,11 @@ for `./gradlew :web:run` -- and is ignored by Git, because it names where the re
 The command line overrides the file, which overrides the defaults. An unknown key or a value
 of the wrong type stops the server with a message. The file is read once, at startup.
 
+By default every diagram is drawn twice, light and dark. The page shows the one that matches
+the browser's light or dark setting, and offers both as SVG downloads. Each page therefore
+carries every diagram twice; `darkDiagrams: false` (or `--no-dark-diagrams`) draws only the
+light one. `--dark-diagrams` turns it back on over a file that turns it off.
+
 ## Editing
 
 ```
