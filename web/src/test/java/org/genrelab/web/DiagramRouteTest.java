@@ -414,14 +414,12 @@ class DiagramRouteTest {
         assertTrue(out.containsAll(List.of("DIZ", "FDPG", "PSEUDONYM_SERVICE", "TUMOR_REGISTRY")), out.toString());
         assertFalse(in.contains("DIZ"), "DIZ only receives");
         assertFalse(in.contains("BIOBANK_LIMS") || out.contains("BIOBANK_LIMS"), "the documented system is the hub");
-        assertEquals(List.of("MANUAL_IN", "DERIVED"), refIds(content.get("hub").get("origins"), "mode"));
-    }
-
-    /** The ids of a nested reference in each element, e.g. each mode group's mode. */
-    private static List<String> refIds(com.fasterxml.jackson.databind.JsonNode array, String field) {
-        var out = new ArrayList<String>();
-        array.forEach(node -> out.add(node.get(field).get("id").asText()));
-        return out;
+        var hubModes = new java.util.TreeSet<String>();
+        content.get("hub").get("entities").forEach(e -> e.get("items").forEach(i -> {
+            assertTrue(i.get("hasOrigin").asBoolean(), "everything in the hub originates there");
+            i.get("modes").forEach(m -> hubModes.add(m.get("id").asText()));
+        }));
+        assertEquals(java.util.Set.of("MANUAL_IN", "DERIVED"), hubModes);
     }
 
     @Test
@@ -443,26 +441,31 @@ class DiagramRouteTest {
         }
 
         var content = content("/flow");
-        var shown = new java.util.TreeMap<String, Integer>();
-        var hubId = content.get("hub").get("system").get("id").asText();
-        content.get("hub").get("origins").forEach(g -> shown.merge(hubId + "/" + g.get("mode").get("id").asText(),
-                listed(g), Integer::sum));
+        // system/mode -> attributes, collected from every entity group of every box.
+        var seen = new java.util.TreeMap<String, java.util.Set<String>>();
+        var hub = content.get("hub");
+        listed(hub.get("system").get("id").asText(), hub, seen);
         for (var side : List.of("inbound", "outbound")) {
-            content.get(side).forEach(node -> {
-                var system = node.get("system").get("id").asText();
-                node.get("modes").forEach(g -> shown.merge(system + "/" + g.get("mode").get("id").asText(),
-                        listed(g), Integer::sum));
-            });
+            content.get(side).forEach(node -> listed(node.get("system").get("id").asText(), node, seen));
         }
+        var shown = new java.util.TreeMap<String, Integer>();
+        seen.forEach((key, items) -> shown.put(key, items.size()));
         assertEquals(expected, shown);
     }
 
-    /** Distinct attributes a mode group lists, checked against the count it states. */
-    private static int listed(com.fasterxml.jackson.databind.JsonNode group) {
-        var items = new java.util.HashSet<String>();
-        group.get("entities").forEach(e -> e.get("items").forEach(i -> items.add(i.get("id").asText())));
-        assertEquals(group.get("count").asInt(), items.size(), group.get("mode").toString());
-        return items.size();
+    /** Files a box's attributes under system/mode, checking each count the box states. */
+    private static void listed(String system, com.fasterxml.jackson.databind.JsonNode box,
+            java.util.Map<String, java.util.Set<String>> seen) {
+        var distinct = new java.util.HashSet<String>();
+        box.get("entities").forEach(e -> {
+            assertEquals(e.get("count").asInt(), e.get("items").size(), e.get("entity").toString());
+            e.get("items").forEach(i -> {
+                distinct.add(i.get("id").asText());
+                i.get("modes").forEach(m -> seen.computeIfAbsent(system + "/" + m.get("id").asText(),
+                        k -> new java.util.HashSet<>()).add(i.get("id").asText()));
+            });
+        });
+        assertEquals(box.get("count").asInt(), distinct.size(), system);
     }
 
     @Test
@@ -471,12 +474,17 @@ class DiagramRouteTest {
         var kis = content("/flow?sys=KIS");
         assertEquals(List.of("KIS"), systemIds(kis.get("inbound")));
         assertEquals(0, kis.get("outbound").size());
-        assertEquals(0, kis.get("hub").get("origins").size(), "the LIMS was not ticked");
-        kis.get("inbound").get(0).get("modes").forEach(g -> assertTrue(g.get("open").asBoolean()));
+        assertEquals(0, kis.get("hub").get("entities").size(), "the LIMS was not ticked");
+        kis.get("inbound").get(0).get("entities").forEach(g -> assertTrue(g.get("open").asBoolean()));
 
-        var typed = content("/flow?sys=KIS&tm=MANUAL_IN").get("inbound").get(0);
-        assertEquals(List.of("MANUAL_IN"), refIds(typed.get("modes"), "mode"));
+        var typedPage = content("/flow?sys=KIS&tm=MANUAL_IN");
+        var typed = typedPage.get("inbound").get(0);
+        typed.get("entities").forEach(e -> e.get("items").forEach(i -> {
+            assertEquals(List.of("MANUAL_IN"), ids(i.get("modes"), "id"));
+            assertTrue(i.get("hasOrigin").asBoolean(), "typed into the KIS: marked as originating there");
+        }));
         assertFalse(typed.get("transfers").asBoolean(), "typed in, not transferred: a dashed wire");
+        assertEquals(0, typedPage.get("inModes").size(), "an origin labels no fork");
 
         assertTrue(content("/flow?sys=DIZ&tm=IN").get("empty").asBoolean());
     }
@@ -544,12 +552,11 @@ class DiagramRouteTest {
 
         var content = JSON.valueToTree(FlowWebView.build(AppModel.load(dir), new FlowQuery(
                 List.of("KIS"), List.of("IN"), "de")).content());
-        var groups = content.get("inbound").get(0).get("modes").get(0).get("entities");
+        var groups = content.get("inbound").get(0).get("entities");
         var last = groups.get(groups.size() - 1);
         assertEquals("", last.get("entity").get("id").asText(), "the unassigned group comes last");
         assertEquals(List.of("PAT_GENDER"), ids(last.get("items"), "id"));
         assertEquals(1, last.get("count").asInt(), "counts are in the JSON");
-        listed(content.get("inbound").get(0).get("modes").get(0));
     }
 
     @Test
@@ -573,7 +580,19 @@ class DiagramRouteTest {
     void flowWebHtml() throws Exception {
         var html = get("/flow?sys=KIS").body();
         assertTrue(html.contains("class=\"flowweb"));
-        assertTrue(html.contains("<details class=\"flowmode\" open>"));
+        assertTrue(html.contains("<details class=\"flowentity\" open>"));
+        assertFalse(html.contains("<summary>Eingehend"), "the transfer mode is on the fork, not in the box");
         assertTrue(html.contains("href=\"/items/PAT_GENDER?lang"));
+    }
+
+    @Test
+    @DisplayName("each fork is labelled with its side's transfer modes, and never with an origin")
+    void forkLabels() throws Exception {
+        var content = JSON.readTree(get("/flow?format=json&lang=en").body()).get("content");
+        assertEquals(List.of("IN"), ids(content.get("inModes"), "id"), "MANUAL_IN is an origin, not on a wire");
+        assertEquals(List.of("OUT"), ids(content.get("outModes"), "id"));
+        var html = get("/flow?lang=en").body();
+        assertTrue(html.contains("<div class=\"flowfork in\"><span class=\"forklabel\"><span>Inbound</span>"));
+        assertTrue(html.contains("<div class=\"flowfork out\"><span class=\"forklabel\"><span>Outbound</span>"));
     }
 }

@@ -159,10 +159,15 @@ The diagram pages:
 The data flow's web view, `/flow`, shares that sidebar and shows every system when none is
 ticked. The flow has a star's shape -- every flow runs between the documented system and one
 other -- so it is the list's fork one level up: sources in a column on the left, targets on
-the right, the documented system between them, wires in CSS. Each system lists its transfer
-modes, and each mode opens (a native `<details>`) to its attributes by entity, none cut off.
-No script: a layout engine would only be needed for lines between arbitrary boxes, which a
-star never has.
+the right, the documented system between them, wires in CSS. Each system lists its entities,
+and each entity opens (a native `<details>`) to its attributes, none cut off. No script: a
+layout engine would only be needed for lines between arbitrary boxes, which a star never has.
+
+Transfer modes label the forks, not the boxes. A mode is worded from the documented system's
+side, so "Inbound" as a heading inside the KIS read as a property of the KIS; on the fork
+into the documented system it reads as it does on the diagram's arrows. Origins are on no
+wire, so they label no fork: an attribute that comes into existence in a system is marked
+with a dot there instead.
 
 The first rewrite had the flow diagram as a fourth "kind" on the attribute page. It shared
 that page's entity and tag filters, and its "colour by" control -- which the flow diagram

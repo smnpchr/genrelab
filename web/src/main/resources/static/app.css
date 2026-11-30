@@ -482,9 +482,15 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
   --row-pad: .35rem;
   --head-h: 1.8rem;
   --wire-y: calc(var(--row-pad) + 1px + .45rem + var(--head-h) / 2);
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem) minmax(0, 1fr);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(11rem, 15rem) auto minmax(0, 1fr);
   align-items: start; font-size: .85rem;
 }
+/* Placed by column, so a side with nothing on it leaves its columns empty, not shifted. */
+.flowweb-in { grid-column: 1; }
+.flowfork.in { grid-column: 2; }
+.flowweb-hub { grid-column: 3; }
+.flowfork.out { grid-column: 4; }
+.flowweb-out { grid-column: 5; }
 .flowweb ul.flowweb-in, .flowweb ul.flowweb-out { list-style: none; margin: 0; padding: 0; }
 .flowweb-in > li, .flowweb-out > li {
   position: relative; display: flex; align-items: flex-start; padding: var(--row-pad) 0;
@@ -525,13 +531,22 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
 
 /* The hub lines up with the first row, so the stubs meet the bars at the first header. */
 .flowweb-hub { position: relative; padding: var(--row-pad) 0; }
-.flowweb.has-in .flowweb-hub { margin-left: 1rem; }
-.flowweb.has-out .flowweb-hub { margin-right: 1rem; }
-.flowweb.has-in .flowweb-hub::before, .flowweb.has-out .flowweb-hub::after {
-  content: ""; position: absolute; top: var(--wire-y); width: 1rem; border-top: 1.5px solid var(--wire);
+/* The stub between a side's bar and the hub: the one edge every wire on that side shares,
+   so it carries that side's transfer modes. The first label sits on the wire; more stack
+   below it. */
+.flowfork { position: relative; align-self: stretch; min-width: 1rem; max-width: 7rem; }
+.flowfork::before {
+  content: ""; position: absolute; left: 0; right: 0; top: var(--wire-y);
+  border-top: 1.5px solid var(--wire);
 }
-.flowweb.has-in .flowweb-hub::before { right: 100%; }
-.flowweb.has-out .flowweb-hub::after { left: 100%; }
+.forklabel {
+  position: relative; display: block; margin-top: calc(var(--wire-y) - .55rem);
+  padding: 0 .35rem; text-align: center; font-size: .72rem; font-weight: 600;
+  line-height: 1.1rem; color: var(--muted);
+}
+.forklabel > span { display: block; background: var(--bg); }
+/* Room for a bit of wire before the arrowhead, which reaches 6px in from the hub. */
+.flowfork.in .forklabel { padding-right: 1rem; }
 /* Arrowheads where values arrive: at the documented system, and at each target. */
 .flowweb.has-in .flowweb-hub > .sysnode, .flowweb-out .sysnode { position: relative; }
 .flowweb.has-in .flowweb-hub > .sysnode::before, .flowweb-out .sysnode::before {
@@ -540,27 +555,27 @@ legend { font-size: .8rem; color: var(--muted); text-transform: uppercase; lette
   border: 4px solid transparent; border-left: 5px solid var(--wire); border-right: 0;
 }
 
-.flowmode { margin-top: .3rem; border-top: 1px solid var(--border); padding-top: .3rem; }
-.flowmode summary { cursor: pointer; }
-.flowmode summary .count { float: right; }
-.flowmode .originmark { font-size: .7rem; color: var(--muted); }
+.flowentity { margin-top: .3rem; border-top: 1px solid var(--border); padding-top: .3rem; }
+.flowentity summary { cursor: pointer; position: relative; padding-right: 1.8rem; hyphens: auto; overflow-wrap: anywhere; }
+.flowentity summary .count { position: absolute; right: 0; top: 0; }
+/* Hung in the list's margin, so it never wraps away from its name and the names stay aligned. */
+.flowitems li { position: relative; }
+.flowentity .originmark { position: absolute; left: -.85rem; font-size: .7rem; color: var(--muted); }
 /* Read out, not shown: the mark's meaning for a screen reader. */
 .hidden-text {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
-.flowentity { margin: .35rem 0 0 .9rem; }
-.flowentity .entityname { font-weight: 600; font-size: .8rem; }
-.flowitems { list-style: none; margin: .1rem 0 0; padding: 0; font-size: .82rem; line-height: 1.4; }
+.flowitems { list-style: none; margin: .1rem 0 0 .9rem; padding: 0; font-size: .82rem; line-height: 1.4; }
 .flowitems a { overflow-wrap: anywhere; }
 
 /* A narrow results column keeps the three columns and drops the interface labels. */
 @container results (max-width: 760px) {
-  .flowweb { grid-template-columns: minmax(0, 1fr) minmax(8rem, 11rem) minmax(0, 1fr); }
+  .flowweb { grid-template-columns: minmax(0, 1fr) auto minmax(8rem, 11rem) auto minmax(0, 1fr); }
   .flowweb .wire { width: 1.6rem; }
   .flowweb .via { display: none; }
-  .flowweb.has-in .flowweb-hub { margin-left: .6rem; }
-  .flowweb.has-out .flowweb-hub { margin-right: .6rem; }
-  .flowweb.has-in .flowweb-hub::before, .flowweb.has-out .flowweb-hub::after { width: .6rem; }
+  .flowfork { min-width: .6rem; }
+  .forklabel { padding: 0 .2rem; font-size: .66rem; }
+  .flowfork.in .forklabel { padding-right: .7rem; }
 }
 
 /* ---- editing the domain on the model page -------------------------------------------- */
