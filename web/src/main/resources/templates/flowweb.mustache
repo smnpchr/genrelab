@@ -15,25 +15,27 @@
         <li class="{{^transfers}}untransferred{{/transfers}}">
           <div class="sysnode">
             <div class="sysnode-head"><span class="chip sys" style="--sys:{{system.color}}" title="{{system.label}}">{{system.label}}</span> <span class="count">{{count}}</span></div>
-            {{#modes}}{{>flowmode}}{{/modes}}
+            {{#entities}}{{>flowentity}}{{/entities}}
           </div>
           <span class="wire">{{#hasVia}}<span class="via">{{#via}}<span>{{label}}</span>{{/via}}</span>{{/hasVia}}</span>
         </li>
         {{/inbound}}
       </ul>
+      {{#hasInbound}}<div class="flowfork in">{{#hasInModes}}<span class="forklabel">{{#inModes}}<span>{{label}}</span>{{/inModes}}</span>{{/hasInModes}}</div>{{/hasInbound}}
       <div class="flowweb-hub">
         <div class="sysnode central">
           <div class="sysnode-head"><span class="chip sys central">{{hub.system.label}}</span>{{#hub.counted}} <span class="count">{{hub.count}}</span>{{/hub.counted}}</div>
-          {{#hub.origins}}{{>flowmode}}{{/hub.origins}}
+          {{#hub.entities}}{{>flowentity}}{{/hub.entities}}
         </div>
       </div>
+      {{#hasOutbound}}<div class="flowfork out">{{#hasOutModes}}<span class="forklabel">{{#outModes}}<span>{{label}}</span>{{/outModes}}</span>{{/hasOutModes}}</div>{{/hasOutbound}}
       <ul class="flowweb-out">
         {{#outbound}}
         <li>
           <span class="wire">{{#hasVia}}<span class="via">{{#via}}<span>{{label}}</span>{{/via}}</span>{{/hasVia}}</span>
           <div class="sysnode">
             <div class="sysnode-head"><span class="chip sys" style="--sys:{{system.color}}" title="{{system.label}}">{{system.label}}</span> <span class="count">{{count}}</span></div>
-            {{#modes}}{{>flowmode}}{{/modes}}
+            {{#entities}}{{>flowentity}}{{/entities}}
           </div>
         </li>
         {{/outbound}}
