@@ -6,10 +6,8 @@
     <h1>{{label}}</h1>
     <code class="itemid">{{id}}</code>
     {{#hasAliases}}<p class="aliases">{{chrome.t.alsoKnownAs}} <code>{{aliasText}}</code></p>{{/hasAliases}}
-    <p class="meta">
-      {{#entities}}<a class="chip entity" href="{{href}}">{{label}}</a>{{/entities}}
-      {{#hasTags}}{{#tags}}<a class="chip tag" href="{{href}}">{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</a>{{/tags}}{{/hasTags}}
-    </p>
+    <p class="meta"><span class="rowlabel">{{chrome.t.entitiesHeading}}</span>{{#entities}}<a class="chip entity" href="{{href}}">{{label}}</a>{{/entities}}</p>
+    {{#hasTags}}<p class="meta"><span class="rowlabel">{{chrome.t.tagsHeading}}</span>{{#tags}}<a class="chip tag" href="{{href}}">{{#hasIcon}}{{icon}} {{/hasIcon}}{{label}}</a>{{/tags}}</p>{{/hasTags}}
     {{#chrome.writable}}<p class="actions"><a class="button" href="{{editHref}}">{{chrome.t.edit}}</a></p>{{/chrome.writable}}
   </header>
 

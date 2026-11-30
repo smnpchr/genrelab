@@ -150,6 +150,9 @@ footer { padding-bottom: 3.75rem; }
 .itemid { color: var(--muted); margin-left: .5rem; }
 .short { margin: .3rem 0; }
 .meta { margin: .35rem 0 0; display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+/* What a row of chips is. One width, so the chips line up. The fork's label has its own line
+   above it: beside it, it would take width the fork needs for its interface labels. */
+.rowlabel { flex: none; width: 5.5rem; color: var(--muted); font-size: .75rem; }
 /* The row's entities, apart from the tags: the group it is listed in filled, any other one an
    outlined link to where the attribute is listed again. */
 .chip.entity.current { background: var(--accent); color: #fff; }

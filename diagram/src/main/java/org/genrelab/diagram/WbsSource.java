@@ -17,6 +17,7 @@ final class WbsSource extends EntityTreeSource {
     static String build(DiagramContext context, DiagramSpec spec) {
         var builder = new StringBuilder("@startwbs\n");
         builder.append(Puml.styles(null));
+        builder.append(legend(context, spec));
         builder.append("%s %s\n".formatted(ROOT, Puml.text(context.entityLabel(spec.entity(), spec.lang()))));
         append(context, spec, spec.entity(), ROOT, builder);
         return builder.append("@endwbs\n").toString();

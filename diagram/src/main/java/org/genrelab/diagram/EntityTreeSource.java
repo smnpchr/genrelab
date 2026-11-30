@@ -1,6 +1,10 @@
 package org.genrelab.diagram;
 
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.genrelab.model.Catalog;
 
 /**
@@ -59,6 +63,47 @@ abstract class EntityTreeSource {
      */
     static String marker(String systemColor) {
         return "<color:%s><size:16>%s</size></color>".formatted(Colors.marker(systemColor), MARKER);
+    }
+
+    /**
+     * What each square stands for: the system, and the transfer modes by which the marked
+     * attributes reach it. Part of the picture, because an exported SVG is read without the
+     * sidebar. Only what is marked in this picture is listed; with nothing marked there is no
+     * legend.
+     */
+    protected static String legend(DiagramContext context, DiagramSpec spec) {
+        var used = new LinkedHashMap<String, Set<String>>();
+        collectMarks(context, spec, spec.entity(), used);
+        if (used.isEmpty()) {
+            return "";
+        }
+        // White, because that is what Colors.marker makes the squares visible on.
+        var builder = new StringBuilder("skinparam legendBackgroundColor #FFFFFF\nlegend top left\n");
+        for (var system : context.domain().systems()) {
+            var modes = used.get(system.id());
+            if (modes == null) {
+                continue;
+            }
+            // The domain's order, then any mode it does not declare (a validation error).
+            var ordered = new LinkedHashSet<String>();
+            context.domain().transferModes().stream().map(m -> m.id()).filter(modes::contains).forEach(ordered::add);
+            ordered.addAll(modes);
+            var labels = ordered.stream().map(id -> Puml.text(context.modeLabel(id, spec.lang()))).toList();
+            builder.append("%s %s: %s\n".formatted(marker(system.color()),
+                    Puml.text(context.systemLabel(system.id(), spec.lang())), String.join(", ", labels)));
+        }
+        return builder.append("endlegend\n").toString();
+    }
+
+    private static void collectMarks(
+            DiagramContext context, DiagramSpec spec, String entityId, Map<String, Set<String>> used) {
+        for (var item : itemsOf(context, entityId, spec)) {
+            for (var system : context.marks(item, entityId, spec)) {
+                used.computeIfAbsent(system.id(), k -> new LinkedHashSet<>())
+                        .addAll(context.markingModes(item, entityId, system.id(), spec));
+            }
+        }
+        childrenOf(context, entityId, spec).forEach(child -> collectMarks(context, spec, child, used));
     }
 
     /** One more level of the WBS/mindmap prefix: {@code *} then {@code **}. */

@@ -57,10 +57,21 @@ public record DiagramContext(Domain domain, Catalog catalog, DomainIndex index) 
         }
         return domain.systems().stream()
                 .filter(system -> spec.systems().contains(system.id()))
-                .filter(system -> item.flows().stream().anyMatch(flow ->
-                        flow.system().equals(system.id())
-                                && spec.asksMode(flow.mode())
-                                && (entityId == null || Flows.appliesTo(flow, item, entityId))))
+                .filter(system -> !markingModes(item, entityId, system.id(), spec).isEmpty())
+                .toList();
+    }
+
+    /**
+     * The modes that make {@link #marks} mark an item for one system, for the legend. Both
+     * ask here, so the legend cannot name a mode that marked nothing.
+     */
+    List<String> markingModes(Catalog.Item item, String entityId, String systemId, DiagramSpec spec) {
+        return item.flows().stream()
+                .filter(flow -> flow.system().equals(systemId)
+                        && spec.asksMode(flow.mode())
+                        && (entityId == null || Flows.appliesTo(flow, item, entityId)))
+                .map(Catalog.Flow::mode)
+                .distinct()
                 .toList();
     }
 }

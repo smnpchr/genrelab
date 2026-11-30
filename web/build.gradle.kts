@@ -43,8 +43,10 @@ tasks.test {
     )
 }
 
-/** `./gradlew :web:run` serves data/example on http://127.0.0.1:8080 by default. */
+/**
+ * `./gradlew :web:run` serves data/example on http://127.0.0.1:8080 by default. The defaults
+ * are in Settings: arguments set here would override them, and genrelab.yaml as well.
+ */
 tasks.named<JavaExec>("run") {
     workingDir = rootProject.layout.projectDirectory.asFile
-    args("--data", "data/example")
 }

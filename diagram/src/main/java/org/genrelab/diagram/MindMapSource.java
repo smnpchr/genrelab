@@ -11,6 +11,7 @@ final class MindMapSource extends EntityTreeSource {
     static String build(DiagramContext context, DiagramSpec spec) {
         var right = new StringBuilder("@startmindmap\n");
         right.append(Puml.styles(null));
+        right.append(legend(context, spec));
         right.append("%s %s\n".formatted(ROOT, Puml.text(context.entityLabel(spec.entity(), spec.lang()))));
 
         var level = deeper(ROOT);

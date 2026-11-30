@@ -10,6 +10,10 @@ import java.util.List;
  * built in exactly the order the document is written. Keeping both in one walk is what stops
  * them drifting -- in 1.x the document and the highlight indices were produced by two
  * separate recursions over the same data.
+ *
+ * <p>No {@link #legend}, unlike the tree diagrams: PlantUML 1.2024.8 reads one as part of the
+ * document and draws "Your data does not sound like JSON data" instead of the diagram. A
+ * {@code title} would draw, but its markup ends up in the SVG's tooltip.
  */
 final class JsonSource extends EntityTreeSource {
 

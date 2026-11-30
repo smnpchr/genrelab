@@ -102,6 +102,22 @@ The migration is faithful by design: it converts the shape, reports anything tha
 and changes nothing. Expect to then fix what `validate` reports -- that is the point, and those
 findings are real problems 1.x could not surface.
 
+## Server settings
+
+Settings can be kept in a YAML file instead of on the command line:
+
+```
+cp genrelab.example.yaml genrelab.yaml     # then edit it
+./gradlew :web:run
+```
+
+`genrelab.yaml` is picked up from the directory the server starts in -- the repository root,
+for `./gradlew :web:run` -- and is ignored by Git, because it names where the real data is.
+`--config <file>` uses another file instead. A relative `data` path is relative to the file.
+
+The command line overrides the file, which overrides the defaults. An unknown key or a value
+of the wrong type stops the server with a message. The file is read once, at startup.
+
 ## Editing
 
 ```
@@ -121,9 +137,12 @@ still succeeds and the missing commit is reported.
 Two servers can share one data directory:
 
 ```
-./gradlew :web:run --args="--data /path/to/private-data --host 0.0.0.0 --port 8080"   # the network
-./gradlew :web:run --args="--data /path/to/private-data --writable --port 8081"       # this machine
+./gradlew :web:run --args="--data /path/to/private-data --read-only --host 0.0.0.0 --port 8080"   # the network
+./gradlew :web:run --args="--data /path/to/private-data --writable --port 8081"                   # this machine
 ```
+
+Keep `--read-only` on the network server: without it, a `genrelab.yaml` with `writable: true`
+would make that server editable too.
 
 Every server looks at its data files at most every two seconds, on a page request, and
 reloads when their contents changed, so the read-only one shows a save within moments, with

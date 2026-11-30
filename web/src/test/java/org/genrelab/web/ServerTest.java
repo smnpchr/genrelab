@@ -72,6 +72,28 @@ class ServerTest {
         assertTrue(body.contains("id=\"e-SPECIMEN\""));
         assertTrue(body.contains("href=\"#e-SPECIMEN\""));
         assertTrue(body.contains("class=\"fork"), "the data flow is a fork, not a line of chips");
+        for (var label : new String[] {"Entitäten", "Tags", "Datenfluss"}) {
+            assertTrue(body.contains("<span class=\"rowlabel\">" + label + "</span>"), label);
+        }
+    }
+
+    @Test
+    @DisplayName("an attribute without a data flow says so instead of drawing a lone system")
+    void noFlow(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        var loaded = org.genrelab.model.DataDirectory.load(ViewTest.DATA.resolve("example"));
+        java.nio.file.Files.copy(loaded.domainFile(), dir.resolve(loaded.domainFile().getFileName()));
+        var item = loaded.catalog().items().get(0);
+        var bare = new org.genrelab.model.Catalog.Item(item.id(), item.label(), item.aliases(), item.entities(),
+                item.tags(), item.documentation(), java.util.List.of(), item.meta());
+        org.genrelab.model.DataDirectory.jsonMapper().writeValue(
+                dir.resolve(loaded.catalogFile().getFileName()).toFile(),
+                new org.genrelab.model.Catalog(loaded.catalog().domain(), loaded.catalog().schemaVersion(),
+                        java.util.List.of(bare)));
+        var page = CatalogView.build(AppModel.load(dir),
+                org.genrelab.model.CatalogFilter.NONE, "de");
+        var html = new String(new Renderer(true).render(page, false), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(html.contains("nicht dokumentiert"));
+        assertFalse(html.contains("class=\"fork"));
     }
 
     @Test

@@ -167,6 +167,11 @@ public final class CatalogView {
         public boolean hasOrigins() {
             return !origins.isEmpty();
         }
+
+        /** Without one the fork would be the documented system alone, which says nothing. */
+        public boolean hasFlow() {
+            return hasInbound() || hasOutbound() || hasOrigins();
+        }
     }
 
     public static Page build(AppModel model, CatalogFilter filter, String lang) {

@@ -1,0 +1,11 @@
+# Server settings. Copy to genrelab.yaml, which is picked up from the directory the server
+# starts in (the repository root, for ./gradlew :web:run) and is not committed. Or name any
+# file with --config <file>. Every key is optional; the values here are the defaults.
+# An option on the command line overrides the file.
+
+data: data/example   # the data directory; a relative path is relative to this file
+host: 127.0.0.1      # the interface to bind; 0.0.0.0 is the whole network
+port: 8080           # 0 for any free port
+cache: true          # false recompiles templates on every request, for development
+writable: false      # true allows editing; --read-only overrides it
+git: false           # true commits each save; needs writable and a Git repository
