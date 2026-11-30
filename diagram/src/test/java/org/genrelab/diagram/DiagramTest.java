@@ -428,6 +428,20 @@ class DiagramTest {
     }
 
     @Test
+    @DisplayName("every kind keeps its proportions, in both themes")
+    void keepsProportions() {
+        for (var kind : DiagramKind.values()) {
+            var spec = asking(kind, kind.isPerEntity() ? "SPECIMEN" : null, null, "KIS", "DIZ");
+            for (var theme : Theme.values()) {
+                var svg = DIAGRAMS.svg(spec.withTheme(theme));
+                var root = svg.substring(0, svg.indexOf('>'));
+                assertTrue(root.contains("preserveAspectRatio=\"xMidYMid meet\""), kind + " " + theme + ": " + root);
+                assertTrue(root.contains("viewBox="), "there are proportions to keep: " + root);
+            }
+        }
+    }
+
+    @Test
     @DisplayName("every kind draws dark, with none of the light colours left")
     void everyKindDrawsDark() {
         for (var kind : DiagramKind.values()) {
