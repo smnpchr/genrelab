@@ -114,7 +114,7 @@ this repository. Migration from a 1.x `metaData.json` is one command. See
 ## Dependencies
 
 Deliberately few, and verified. `gradle/verification-metadata.xml` pins a SHA-256 for every
-artifact in the build, so a substituted jar fails it. Runtime: PlantUML, Jackson, snakeyaml.
+artifact in the build, so a substituted jar fails it. Runtime: PlantUML, Jackson, snakeyaml, jmustache.
 Nothing is fetched from a CDN at runtime.
 
 ## Documentation

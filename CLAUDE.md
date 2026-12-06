@@ -222,7 +222,8 @@ regeneration that adds artifacts you did not expect is worth understanding, not 
 through.
 
 Keep the dependency count small and justify additions. Current runtime set: PlantUML, Jackson
-(databind, yaml) and snakeyaml.
+(databind, yaml), snakeyaml and jmustache. `NOTICE` lists each one with its licence; keep it in
+step when that set changes.
 
 The project is Apache-2.0, so every runtime dependency must be permissively licensed. PlantUML
 is the `plantuml-asl` artifact, its Apache-2.0 build; the default `plantuml` artifact is GPL-3.0

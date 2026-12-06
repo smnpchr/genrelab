@@ -3,5 +3,20 @@ Copyright 2026 Simon Pecher
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-It bundles PlantUML (net.sourceforge.plantuml:plantuml-asl), the Apache-2.0
-licensed distribution of PlantUML, https://plantuml.com.
+Binary distributions bundle the following third-party components:
+
+PlantUML (net.sourceforge.plantuml:plantuml-asl), https://plantuml.com
+  Copyright 2009-2024, Arnaud Roques
+  Apache License, Version 2.0 -- the Apache-licensed build of PlantUML.
+
+Jackson (com.fasterxml.jackson.core and com.fasterxml.jackson.dataformat:jackson-dataformat-yaml)
+  Copyright 2007-, Tatu Saloranta
+  Apache License, Version 2.0
+
+SnakeYAML (org.yaml:snakeyaml)
+  Copyright 2008, SnakeYAML
+  Apache License, Version 2.0
+
+JMustache (com.samskivert:jmustache)
+  Copyright 2010, Michael Bayne
+  BSD 3-Clause License -- full text in licenses/jmustache-BSD-3-Clause.txt
