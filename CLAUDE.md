@@ -224,6 +224,10 @@ through.
 Keep the dependency count small and justify additions. Current runtime set: PlantUML, Jackson
 (databind, yaml) and snakeyaml.
 
+The project is Apache-2.0, so every runtime dependency must be permissively licensed. PlantUML
+is the `plantuml-asl` artifact, its Apache-2.0 build; the default `plantuml` artifact is GPL-3.0
+and would put any distributed jar under the GPL. Do not "simplify" it back.
+
 Groovy is declared too, in a `legacyImport` configuration of its own at the repository root.
 It exists only for `tools/import-domain.groovy`, which has to load Groovy-compiled 1.x
 classes, and it is deliberately not a dependency of any module -- `./gradlew :web:run` must

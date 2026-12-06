@@ -11,7 +11,7 @@ jmustache = "1.16"
 groovy = "5.1.3"
 
 [libraries]
-plantuml = { module = "net.sourceforge.plantuml:plantuml", version.ref = "plantuml" }
+plantuml = { module = "net.sourceforge.plantuml:plantuml-asl", version.ref = "plantuml" }
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
 jackson-yaml = { module = "com.fasterxml.jackson.dataformat:jackson-dataformat-yaml", version.ref = "jackson" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }

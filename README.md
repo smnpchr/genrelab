@@ -128,4 +128,8 @@ Nothing is fetched from a CDN at runtime.
 
 ## Licence
 
-MIT.
+Apache License 2.0 -- see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+Every runtime dependency is permissively licensed too. PlantUML in particular is the
+`plantuml-asl` artifact, its Apache-2.0 distribution, rather than the default GPL one;
+keep it that way, or a distributed jar falls under the GPL.
