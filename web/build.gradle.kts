@@ -29,6 +29,17 @@ application {
     mainClass = "org.genrelab.web.Main"
 }
 
+// The distribution bundles third-party jars, whose licences require their notices to travel
+// with it -- jmustache's BSD licence in particular, for binary redistribution.
+distributions {
+    main {
+        contents {
+            from(rootProject.file("LICENSE"), rootProject.file("NOTICE"))
+            into("licenses") { from(rootProject.file("licenses")) }
+        }
+    }
+}
+
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))

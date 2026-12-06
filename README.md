@@ -114,7 +114,7 @@ this repository. Migration from a 1.x `metaData.json` is one command. See
 ## Dependencies
 
 Deliberately few, and verified. `gradle/verification-metadata.xml` pins a SHA-256 for every
-artifact in the build, so a substituted jar fails it. Runtime: PlantUML, Jackson, snakeyaml.
+artifact in the build, so a substituted jar fails it. Runtime: PlantUML, Jackson, snakeyaml, jmustache.
 Nothing is fetched from a CDN at runtime.
 
 ## Documentation
@@ -128,4 +128,8 @@ Nothing is fetched from a CDN at runtime.
 
 ## Licence
 
-MIT.
+Apache License 2.0 -- see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+Every runtime dependency is permissively licensed too. PlantUML in particular is the
+`plantuml-asl` artifact, its Apache-2.0 distribution, rather than the default GPL one;
+keep it that way, or a distributed jar falls under the GPL.
